@@ -30,7 +30,7 @@ function sahte(d) {
 
 test("elizaOS action triggers only on address + intent, and pays", async () => {
   const { checkLpLockAction, lpLockPlugin } = await import("../src/lp-lock-eliza.js");
-  assert.equal(lpLockPlugin.actions.length, 2);
+  assert.equal(lpLockPlugin.actions.length, 3);
   const rt = (k) => ({ getSetting: (x) => k[x] });
   const m = (text) => ({ content: { text } });
   assert.equal(await checkLpLockAction.validate(rt({}), m(`rug check ${TOKEN}`)), true);
@@ -53,7 +53,7 @@ test("AgentKit check_lp_lock pays through the wallet provider", async () => {
   const p = lpLockActionProvider();
   const wp = { getName: () => "mock", getNetwork: () => ({ chainId: "8453" }), getAddress: () => acct.address, signTypedData: (td) => acct.signTypedData(td), readContract: async () => { throw new Error("no rpc"); } };
   const acts = p.getActions(wp);
-  assert.equal(acts.length, 2); const lpAct = acts.find((a) => a.name.endsWith("check_lp_lock")); assert.ok(lpAct);
+  assert.equal(acts.length, 3); const lpAct = acts.find((a) => a.name.endsWith("check_lp_lock")); assert.ok(lpAct);
   const d = {}; const eski = globalThis.fetch; globalThis.fetch = sahte(d);
   try {
     const s = await lpAct.invoke({ token: TOKEN });

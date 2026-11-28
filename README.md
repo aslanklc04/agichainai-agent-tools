@@ -10,6 +10,16 @@ Lets AI agents use the **AGI token on Base mainnet**. One shared set of 13 tools
 | Coinbase AgentKit | `import { agiActionProvider } from "agichainai-agent-tools/agentkit"` |
 | elizaOS | `import { agiPlugin } from "agichainai-agent-tools/eliza"` |
 
+## Check a transaction before signing it
+
+`agi_tx_check` sends the transaction your agent is about to sign to a simulator that runs it **from the agent's own wallet address** (an `eth_call` with a state override; nothing is sent) and answers **ALLOW / WARN / BLOCK** with the balance changes and the reasons: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to a token contract or a never-used address, calls that take funds and give nothing back, reverts, and your own limits (`maxSpendEth`, `mustReceive`). Don't sign on BLOCK — this is the guard against prompt-injected transfers and drainer approvals.
+
+- Free with a 30-day AGI pass (up to 200 a day), otherwise **$0.01 USDC** over x402.
+- `agi_tx_check_lite` is free with no wallet: verdict and finding codes.
+- `agi_exit_check_lite`: can each position a wallet holds still be sold in full from that wallet?
+- AgentKit: `lpLockActionProvider()` adds `check_transaction_before_signing`. elizaOS: `CHECK_EXIT`.
+- Raw HTTP: `POST https://agichainai-notary.aslanklc04.workers.dev/tx-check` with `{"from","to","data","value","expect"}`.
+
 ## Pre-trade token safety check (honeypot, taxes, owner powers, LP)
 
 `agi_token_check` simulates buy → wallet transfer → sell against the token's real Base pool (inside an `eth_call`, nothing is sent), so honeypots and buy/sell/transfer taxes show up as measured numbers. It also flags owner powers (mint, blacklist, pause, fee change, trading switch), upgradeable proxies and removable liquidity, and returns **SAFE / CAUTION / DANGER / UNVERIFIED** with a 0-100 score.

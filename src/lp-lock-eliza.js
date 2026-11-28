@@ -124,10 +124,46 @@ export const checkTokenSafetyAction = {
   ],
 };
 
+export const checkExitAction = {
+  name: "CHECK_EXIT",
+  similes: ["CAN_I_EXIT", "EXIT_CHECK", "CAN_I_SELL_MY_BAG", "POSITION_CHECK"],
+  description:
+    "For a Base wallet: can each held position still be sold in full from that wallet? Simulated from the wallet itself (catches blacklists, taxes raised after buying, removed liquidity). Free summary: positions, blocked, token risk, low exit liquidity.",
+  validate: async (_runtime, message) => {
+    const t = message?.content?.text || "";
+    return ADDRESS.test(t) && /\b(exit|sell all|positions?|bags?|holdings?|stuck|portfolio)\b/i.test(t);
+  },
+  handler: async (runtime, message, _state, _options, callback) => {
+    const wallet = (message?.content?.text || "").match(ADDRESS)?.[0];
+    try {
+      const j = await tools(runtime).agi_exit_check_lite.run({ wallet });
+      const s = j.summary || {};
+      const lines = [`Exit check for ${wallet}: ${s.positions ?? 0} positions, ${s.sellable ?? 0} sellable, ${s.blocked ?? 0} blocked, ${s.tokenRisk ?? 0} with token risk.`];
+      for (const r of j.tokenRisk || []) lines.push(`• ${r.token}: ${r.flags.join(", ")}`);
+      for (const r of j.lowExitLiquidity || []) lines.push(`• ${r.token}: selling it all at once loses ~${r.exitLossPct}% to price impact`);
+      if (s.exitValueUsd != null) lines.push(`Total exit value now: ~$${s.exitValueUsd}`);
+      lines.push("Simulation, not financial advice.");
+      const text = lines.join("\n");
+      await callback?.({ text, actions: ["CHECK_EXIT"] });
+      return { success: true, text, data: j };
+    } catch (e) {
+      const text = `Exit check failed: ${e.shortMessage || e.message}`;
+      await callback?.({ text });
+      return { success: false, text, error: text };
+    }
+  },
+  examples: [
+    [
+      { name: "{{user1}}", content: { text: "can I still exit my positions? wallet 0x70997970C51812dc3A010C7d01b50e0d17dc79C8" } },
+      { name: "{{agent}}", content: { text: "Simulating a full sell of each position from your wallet…", actions: ["CHECK_EXIT"] } },
+    ],
+  ],
+};
+
 export const lpLockPlugin = {
   name: "base-token-safety",
   description: "Pre-trade safety for Base tokens: honeypot/tax simulation, owner powers, LP lock (burned, locked with unlock dates, removable). Free lite verdict; full report via x402 or free for AGI holders.",
-  actions: [checkTokenSafetyAction, checkLpLockAction],
+  actions: [checkTokenSafetyAction, checkLpLockAction, checkExitAction],
 };
 export const tokenSafetyPlugin = lpLockPlugin;
 export default lpLockPlugin;
