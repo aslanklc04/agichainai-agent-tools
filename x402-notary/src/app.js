@@ -16,9 +16,10 @@ import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/
 import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
+import { txKontrol } from "./txcheck.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.4.0";
+export const SURUM = "1.5.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -206,6 +207,8 @@ export function uygulamaKur(ay) {
       "/base/gas": { get: { operationId: "baseGas", summary: "Live Base gas and suggested EIP-1559 fees", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, responses: { "200": { description: "Gas" }, "402": { description: "Payment required" } } } },
       "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest V2-style pool", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
       "/base/balance": { get: { operationId: "baseBalance", summary: "ETH and ERC-20 balances of a Base address", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Balances" }, "402": { description: "Payment required" } } } },
+      "/tx-check": { post: { operationId: "txCheck", summary: "Pre-sign transaction check: simulate from the signer and return ALLOW / WARN / BLOCK with reasons", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "0.01" } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, data: { type: "string" }, value: { type: "string" }, expect: { type: "object" } } } } } }, responses: { "200": { description: "Verdict" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
+      "/tx-check/lite": { post: { operationId: "txCheckLite", summary: "Free pre-sign verdict (codes only)", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"] } } } }, responses: { "200": { description: "Verdict" }, "429": { description: "Daily free limit reached" } } } },
       "/exit-check": { get: { operationId: "exitCheck", summary: "Can this wallet still sell each of its positions? (full-balance sell simulated from the wallet)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "0.02" } }, parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Exit report" }, "402": { description: "Payment required" } } } },
       "/exit-check/lite": { get: { operationId: "exitCheckLite", summary: "Free exit summary for a wallet", parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Summary" }, "429": { description: "Daily free limit reached" } } } },
       "/exit-guard": { post: { operationId: "exitGuard", summary: "30-day Exit Guard: webhook when a held position can no longer be sold cleanly", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "3" } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string" }, webhook: { type: "string" }, tokens: { type: "array", items: { type: "string" } } } } } } }, responses: { "200": { description: "Guard created" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
@@ -235,7 +238,7 @@ export function uygulamaKur(ay) {
     },
     "x-discovery": { ownershipProofs: [] },
   }));
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, resources: [ay.publicUrl + "/exit-check", ay.publicUrl + "/exit-guard", ay.publicUrl + "/token-check", ay.publicUrl + "/base/gas", ay.publicUrl + "/base/price", ay.publicUrl + "/base/balance", ay.publicUrl + "/notarize", ay.publicUrl + "/lp-lock", ay.publicUrl + "/lp-watch"], instructions: "POST JSON {hash, label?}. Free lookup: GET /record/{hash}." }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, resources: [ay.publicUrl + "/tx-check", ay.publicUrl + "/exit-check", ay.publicUrl + "/exit-guard", ay.publicUrl + "/token-check", ay.publicUrl + "/base/gas", ay.publicUrl + "/base/price", ay.publicUrl + "/base/balance", ay.publicUrl + "/notarize", ay.publicUrl + "/lp-lock", ay.publicUrl + "/lp-watch"], instructions: "POST JSON {hash, label?}. Free lookup: GET /record/{hash}." }));
 
   app.get("/", async (c) => {
     return json(c, {
@@ -245,6 +248,8 @@ export function uygulamaKur(ay) {
       endpoints: {
         "POST /notarize": { price: typeof ay.price === "string" ? ay.price + " USDC" : ay.price, body: { hash: "0x + 64 hex chars (SHA-256 of your data)", label: "optional, up to ~50 characters" }, paid: "x402 (exact, USDC on Base)" },
         "POST /pass/activate": { price: "free", body: { tx: "0x… hash of a transaction that burned at least 1,000,000 AGI (transfer to 0x…dEaD)" }, description: "Activates a 30-day AGI pass for the burning wallet (2x burn = 60 days, up to 12x). With a pass, send the signed AGI-HOLDER header for free paid-endpoint calls within daily limits. Status: GET /pass/{address}" },
+        "POST /tx-check": { price: "$0.01 USDC", body: { from: "0x… (signer)", to: "0x…", data: "0x…", value: "wei", expect: { maxSpendEth: "optional", mustReceive: "optional token" } }, description: "Pre-sign check: the transaction is simulated from the signer's own address; ALLOW / WARN / BLOCK with balance changes, approvals and reasons", paid: "x402 (exact, USDC on Base)" },
+        "POST /tx-check/lite": { price: "free (20/day per IP)", description: "Verdict and finding codes only" },
         "GET /exit-check?wallet=0x…": { price: "$0.02 USDC", description: "For every token a wallet holds: can the FULL balance still be sold from that wallet, sell tax for that wallet, price impact, exit value, LP rug risk", paid: "x402 (exact, USDC on Base)" },
         "GET /exit-check/lite?wallet=0x…": { price: "free (10/day per IP)", description: "Summary only: positions, blocked, at risk" },
         "POST /exit-guard": { price: "$3 USDC for 30 days (or free with an AGI pass)", body: { wallet: "0x…", webhook: "https://…", tokens: "optional array" }, description: "Exit Guard: every position is sold in simulation from your wallet ~every 10 minutes; webhook on SELL_BLOCKED, SELL_TAX_UP, EXIT_VALUE_DROP, PROTECTION_DROP, UNLOCK_SOON, UNLOCKED. Status: GET /exit-guard/{id}" },
@@ -643,6 +648,30 @@ export function uygulamaKur(ay) {
     if (!w) return json(c, { error: "not found or expired" }, 404);
     return json(c, { watchId: w.id, token: w.token, expiresAt: new Date(w.bitis * 1000).toISOString(), lastCheck: new Date(w.son.t * 1000).toISOString(), current: { verdict: w.son.verdict, rugRisk: w.son.rugRisk, protectedPct: w.son.protectedPct, liquidityUsd: w.son.liquidityUsd, locks: w.son.kilitler }, eventsSent: w.olaySayisi });
   });
+  // ───────── İmza öncesi işlem kontrolü ─────────
+  const T_FIYAT = ay.txCheckPrice || "$0.01";
+  const T_USD = T_FIYAT.replace("$", "");
+  const T_SEMA = { type: "object", required: ["from", "to"], properties: { from: { type: "string", description: "address that will sign" }, to: { type: "string" }, data: { type: "string", description: "0x calldata" }, value: { type: "string", description: "wei" }, expect: { type: "object", properties: { maxSpendEth: { type: "number" }, mustReceive: { type: "string", description: "token you expect to receive" } } } } };
+  const T_ORNEK = { verdict: "BLOCK", call: "approve", simulated: true, balanceChanges: [], findings: [{ level: "BLOCK", code: "APPROVE_TO_NON_CONTRACT", detail: "Approves UNLIMITED USDC to 0x…, an address with no code (a wallet, not a protocol): it could take the tokens at any time." }] };
+  const tBazaar = declareDiscoveryExtension({ method: "POST", input: { from: "0x0000000000000000000000000000000000000001", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x095ea7b3" }, inputSchema: T_SEMA, bodyType: "json", output: { example: T_ORNEK } });
+  const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given and why: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to the token contract or a never-used address, calls that pay and receive nothing, reverts, and your own limits (maxSpendEth, mustReceive). $${T_USD} USDC per check, no API key; nothing is charged for invalid input or if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "transaction-simulation", "wallet-security", "approvals", "prompt-injection", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  app.post("/tx-check", async (c) => {
+    let govde = {}; try { govde = await c.req.json(); } catch {}
+    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", bazaar: tBazaar, kaynak: tKaynak(), uret: async () => txKontrol(okur, ay.lp, govde) });
+  });
+  app.post("/tx-check/lite", async (c) => {
+    const s = await ipSiniri(c.env?.WATCH_KV, "t" + (c.req.header("CF-Connecting-IP") || ""), 20);
+    if (!s.ok) return json(c, { error: `free lite limit reached; full check: POST ${ay.publicUrl}/tx-check ($${T_USD})` }, 429);
+    let govde = {}; try { govde = await c.req.json(); } catch {}
+    try {
+      const r = await txKontrol(okur, ay.lp, govde);
+      return json(c, { verdict: r.verdict, findings: r.findings.map((f) => f.code), full: `POST ${ay.publicUrl}/tx-check ($${T_USD}: balance changes and reasons)`, remainingToday: s.remaining, checkedAt: r.checkedAt });
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message }, 400);
+      return json(c, { error: "Could not read the chain right now." }, 503);
+    }
+  });
+
   // ───────── Exit Guard: elde tutulan pozisyonların çıkış ölçümü ve izlenmesi ─────────
   const X_FIYAT = ay.exitCheckPrice || "$0.02";
   const X_USD = X_FIYAT.replace("$", "");

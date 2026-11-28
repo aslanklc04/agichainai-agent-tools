@@ -46,6 +46,7 @@ function kur(env, url) {
     liteDaily: env.LITE_DAILY || "20",
     dataPrice: env.DATA_PRICE || "$0.001",
     holderDataDaily: env.HOLDER_DATA_DAILY || "2000",
+    txCheckPrice: env.TX_CHECK_PRICE || "$0.01",
     exitCheckPrice: env.EXIT_CHECK_PRICE || "$0.02",
     exitGuardPrice: env.EXIT_GUARD_PRICE || "$3",
     toolManifests: TOOL_MANIFESTS,
