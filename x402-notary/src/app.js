@@ -20,7 +20,7 @@ import { txKontrol } from "./txcheck.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik } from "./receipt.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.0";
+export const SURUM = "1.6.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -301,7 +301,7 @@ export function uygulamaKur(ay) {
       description: "Notarize any file, report, dataset or AI agent output on Base: send only its SHA-256 hash (content never leaves you) and get an on-chain proof of existence and integrity with block, time and BaseScan tx, verifiable by anyone for free via GET /record/{hash}. $0.02 USDC, no account or API key. Nothing is charged for an already-recorded hash or if the write would fail. Part of the fee buys and burns AGI.",
       mimeType: "application/json",
       serviceName: "AGIChainAI Notary",
-      tags: ["notary", "notarize", "timestamp", "proof-of-existence", "sha256", "audit-trail"],
+      tags: ["notary", "notarize", "timestamp", "proof-of-existence", "sha256"],
       iconUrl: "https://agichainai.com/assets/agi-token-256.png",
     };
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: ay.price, network: ay.network, maxTimeoutSeconds: 120 });
@@ -385,7 +385,7 @@ export function uygulamaKur(ay) {
     url: ay.publicUrl + "/lp-lock",
     description: "Is this Base token's liquidity really locked? One call checks every V2-style pool (Uniswap V2, Aerodrome, AGIChainAI) against WETH and USDC. It returns the share of LP burned, the share in known lockers (UNCX, Team Finance and others) with unlock dates, the share still removable, Aerodrome gauge staking, pool liquidity in USD, a rug-pull verdict and any V3 pools. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged for an invalid token.",
     mimeType: "application/json", serviceName: "AGIChainAI LP Lock Check",
-    tags: ["rug-pull", "liquidity-lock", "token-safety", "base", "lp", "due-diligence"],
+    tags: ["rug-pull", "liquidity-lock", "token-safety", "base", "lp"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
   });
 
@@ -478,7 +478,7 @@ export function uygulamaKur(ay) {
     url: ay.publicUrl + "/token-check",
     description: `Pre-trade safety check for any Base ERC-20 before your agent buys: simulates buy → wallet transfer → sell against the real pool (honeypot, buy/sell/transfer tax), detects owner powers (mint, blacklist, pause, fee change, trading switch), upgradeable proxies, and whether LP is burned, locked (UNCX/Team Finance, with unlock dates) or removable. Verdict SAFE / CAUTION / DANGER / UNVERIFIED with a 0-100 score. $${TC_USD} USDC, or free (${H_GUN}/day) with a 30-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI, then send the AGI-HOLDER header); free lite verdict at /token-check/lite. Nothing is charged for an invalid token.`,
     mimeType: "application/json", serviceName: "AGIChainAI Token Check",
-    tags: ["token-safety", "honeypot", "rug-pull", "pre-trade", "sell-simulation", "base", "security"],
+    tags: ["token-safety", "honeypot", "rug-pull", "pre-trade", "sell-simulation"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
   });
   const tcIsle = async (c, token) => {
@@ -580,7 +580,7 @@ export function uygulamaKur(ay) {
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     return json(c, { ...sonuc, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
-  const veriKaynak = (yol, aciklama, etiketler) => ({ url: ay.publicUrl + yol, description: aciklama + ` $${D_USD} USDC per call, or free (${D_GUN}/day) with a ${GECIS_GUN}-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI).`, mimeType: "application/json", serviceName: "AGIChainAI Base Data", tags: ["base", "data", ...etiketler], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const veriKaynak = (yol, aciklama, etiketler) => ({ url: ay.publicUrl + yol, description: aciklama + ` $${D_USD} USDC per call, or free (${D_GUN}/day) with a ${GECIS_GUN}-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI).`, mimeType: "application/json", serviceName: "AGIChainAI Base Data", tags: ["base", "data", ...etiketler].slice(0, 5), iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   const gasB = declareDiscoveryExtension({ input: {}, output: { example: { block: 38500000, baseFeeGwei: "0.006", priorityFeeGwei: "0.001", suggested: { standard: { maxFeePerGasGwei: "0.01", maxPriorityFeePerGasGwei: "0.001" } } } } });
   const fiyatB = declareDiscoveryExtension({ input: { token: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { token: { type: "string" } }, required: ["token"] }, output: { example: { priceUsd: 0.0123, source: { dex: "uniswap-v2", quote: "WETH", liquidityUsd: 152000 } } } });
   const bakiyeB = declareDiscoveryExtension({ input: { address: "0x4200000000000000000000000000000000000006", tokens: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }, inputSchema: { properties: { address: { type: "string" }, tokens: { type: "string", description: "comma-separated ERC-20 addresses (max 20)" } }, required: ["address"] }, output: { example: { eth: "0.42", tokens: [{ symbol: "USDC", balance: "12.5" }] } } });
@@ -622,7 +622,7 @@ export function uygulamaKur(ay) {
     url: ay.publicUrl + "/lp-watch",
     description: `Watch a Base token's liquidity for ${IZLEME_GUN} days and get a webhook before it can be pulled: alerts when an LP lock (UNCX) is 7 days from unlocking or unlocks, when the burned/locked LP share drops, when liquidity falls 30%+, or when the rug-risk verdict changes. Checked hourly from live on-chain data. $${W_USD} USDC once, no API key. Nothing is charged for an invalid token or webhook.`,
     mimeType: "application/json", serviceName: "AGIChainAI LP Watch",
-    tags: ["rug-pull", "liquidity-lock", "monitoring", "alerts", "webhook", "base", "token-safety"],
+    tags: ["rug-pull", "liquidity-lock", "monitoring", "alerts", "webhook"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
   });
   app.post("/lp-watch", async (c) => {
@@ -684,7 +684,7 @@ export function uygulamaKur(ay) {
   const T_SEMA = { type: "object", required: ["from", "to"], properties: { from: { type: "string", description: "address that will sign" }, to: { type: "string" }, data: { type: "string", description: "0x calldata" }, value: { type: "string", description: "wei" }, expect: { type: "object", properties: { maxSpendEth: { type: "number" }, mustReceive: { type: "string", description: "token you expect to receive" } } } } };
   const T_ORNEK = { verdict: "BLOCK", call: "approve", simulated: true, balanceChanges: [], findings: [{ level: "BLOCK", code: "APPROVE_TO_NON_CONTRACT", detail: "Approves UNLIMITED USDC to 0x…, an address with no code (a wallet, not a protocol): it could take the tokens at any time." }] };
   const tBazaar = declareDiscoveryExtension({ method: "POST", input: { from: "0x0000000000000000000000000000000000000001", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x095ea7b3" }, inputSchema: T_SEMA, bodyType: "json", output: { example: T_ORNEK } });
-  const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given and why: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to the token contract or a never-used address, calls that pay and receive nothing, reverts, and your own limits (maxSpendEth, mustReceive). $${T_USD} USDC per check, no API key; nothing is charged for invalid input or if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "transaction-simulation", "wallet-security", "approvals", "prompt-injection", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given and why: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to the token contract or a never-used address, calls that pay and receive nothing, reverts, and your own limits (maxSpendEth, mustReceive). $${T_USD} USDC per check, no API key; nothing is charged for invalid input or if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "tx-simulation", "wallet-security", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/tx-check", async (c) => {
     let govde = {}; try { govde = await c.req.json(); } catch {}
     return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => txKontrol(okur, ay.lp, govde) });
@@ -741,7 +741,7 @@ export function uygulamaKur(ay) {
   };
   const X_ORNEK = { wallet: "0x…", summary: { positions: 3, sellable: 2, blocked: 1, tokenRisk: 1, lowExitLiquidity: 0, exitValueEth: 0.41, exitValueUsd: 1230.5 }, positions: [{ token: "0x…", symbol: "MEME", balance: "1250000", sellable: true, sellTaxPct: 0, priceImpactPct: 2.1, exitLossPct: 2.4, exitValueEth: 0.4, exitValueUsd: 1200, rugRisk: "LOW" }, { token: "0x…", symbol: "TRAP", sellable: false, error: "transfer: BLOCKED", rugRisk: "HIGH" }] };
   const xBazaar = declareDiscoveryExtension({ input: { wallet: "0x0000000000000000000000000000000000000001", tokens: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { wallet: { type: "string", description: "Base wallet that holds the tokens" }, tokens: { type: "string", description: "optional comma-separated token addresses (max 20); recent incoming tokens are found automatically" } }, required: ["wallet"] }, output: { example: X_ORNEK } });
-  const xKaynak = () => ({ url: ay.publicUrl + "/exit-check", description: `Can your agent still get out? For every token a Base wallet holds, simulates selling the FULL balance from that wallet (catches blacklists, wallet-specific taxes and taxes raised after you bought) and returns sellable / sell tax / price impact / what you would receive, plus LP rug risk. $${X_USD} USDC per wallet check, no API key. Nothing is charged if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "honeypot", "rug-pull", "portfolio", "positions", "base", "trading-bot", "token-safety"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const xKaynak = () => ({ url: ay.publicUrl + "/exit-check", description: `Can your agent still get out? For every token a Base wallet holds, simulates selling the FULL balance from that wallet (catches blacklists, wallet-specific taxes and taxes raised after you bought) and returns sellable / sell tax / price impact / what you would receive, plus LP rug risk. $${X_USD} USDC per wallet check, no API key. Nothing is charged if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "honeypot", "rug-pull", "trading-bot", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.get("/exit-check", (c) => odemeli(c, { etiket: "EXIT_CHECK", fiyat: X_FIYAT, gunluk: 100, onek: "x", makbuz: { servis: "exit-check", istek: () => ({ wallet: String(c.req.query("wallet") || ""), tokens: String(c.req.query("tokens") || "") }) }, bazaar: xBazaar, kaynak: xKaynak(), uret: async () => { const cz = String(c.req.query("wallet") || ""); return xRapor(cz, await cuzdanKontrol(cz, c.req.query("tokens"))); } }));
 
   // Ücretsiz özet: kaç pozisyon, kaçı satılamıyor/riskli (token ayrıntısı yok), IP başına günde 10.
@@ -762,7 +762,7 @@ export function uygulamaKur(ay) {
   const G_SEMA = { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" }, webhook: { type: "string", description: "https URL that receives a JSON POST for each event" }, tokens: { type: "array", items: { type: "string" }, description: "optional; tokens received later are added automatically (max 20)" } } };
   const G_ORNEK = { guardId: "3f2a…", wallet: "0x…", expiresAt: "2026-12-27T00:00:00.000Z", watching: 4, events: OLAY_TURLERI, baseline: X_ORNEK.summary };
   const gBazaar = declareDiscoveryExtension({ method: "POST", input: { wallet: "0x0000000000000000000000000000000000000001", webhook: "https://example.com/hooks/exit" }, inputSchema: G_SEMA, bodyType: "json", output: { example: G_ORNEK } });
-  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook gets an event when a sell starts failing (blacklist/honeypot switch), the sell tax for your wallet rises, what you would receive drops 30%+, the LP lock protection falls, or an LP lock is about to unlock. Changes are confirmed by a second independent read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "honeypot", "rug-pull", "portfolio", "base", "trading-bot"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook gets an event when a sell starts failing (blacklist/honeypot switch), the sell tax for your wallet rises, what you would receive drops 30%+, the LP lock protection falls, or an LP lock is about to unlock. Changes are confirmed by a second independent read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "rug-pull", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/exit-guard", async (c) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = c.req.header("AGI-HOLDER");
