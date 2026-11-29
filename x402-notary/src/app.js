@@ -20,7 +20,7 @@ import { txKontrol } from "./txcheck.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik } from "./receipt.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.1";
+export const SURUM = "1.6.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -165,6 +165,12 @@ export function uygulamaKur(ay) {
   };
 
   const app = new Hono();
+  // İstemcinin geri yolladığı ödeme paketini kolaylaştırıcıya göndermeden önce sadeleştirir: "resource"
+  // yalnızca url/description/mimeType taşır (imza bu alanları kapsamaz; keşif bilgisi extensions'ta kalır).
+  const paketTemizle = (yuk) => {
+    if (yuk && yuk.resource && typeof yuk.resource === "object") yuk.resource = { url: yuk.resource.url, description: yuk.resource.description, mimeType: yuk.resource.mimeType };
+    return yuk;
+  };
   // Tarayıcıdaki ödeme sayfaları ve ajanlar için CORS: ödeme başlıkları gönderilebilir ve okunabilir.
   app.use("*", cors({
     origin: "*",
@@ -336,7 +342,7 @@ export function uygulamaKur(ay) {
     if (!baslik) return odemeIste();
 
     let yuk;
-    try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+    try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((s) => s.scheme === yuk.accepted?.scheme && s.network === yuk.accepted?.network) || sartlar[0];
 
     // 3) Doğrula, sonra TAHSİL ET; ancak tahsilattan sonra zincire yazılır.
@@ -348,7 +354,7 @@ export function uygulamaKur(ay) {
     try {
       const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, bazaar);
       yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) };
-      if (!yuk.resource) yuk.resource = pr.resource;
+      if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource;
     } catch (e) { console.error("BAZAAR_ENRICH_FAILED", String(e.message || e)); }
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, bazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
@@ -435,7 +441,7 @@ export function uygulamaKur(ay) {
     }
 
     let yuk;
-    try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+    try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     let dog;
     try { dog = await sunucu.verifyPayment(yuk, sart, lpBazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
@@ -443,7 +449,7 @@ export function uygulamaKur(ay) {
     try {
       const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, lpBazaar);
       yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) };
-      if (!yuk.resource) yuk.resource = pr.resource;
+      if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource;
     } catch {}
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, lpBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
@@ -504,12 +510,12 @@ export function uygulamaKur(ay) {
       return json(c, { ...analiz, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
-    try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+    try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     let dog;
     try { dog = await sunucu.verifyPayment(yuk, sart, tcBazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
     if (!dog.isValid) return odemeIste(dog.invalidReason || "payment invalid");
-    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, tcKaynak(), undefined, tcBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = pr.resource; } catch {}
+    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, tcKaynak(), undefined, tcBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, tcBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
@@ -567,12 +573,12 @@ export function uygulamaKur(ay) {
       return json(c, { ...sonuc, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
-    try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+    try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     let dog;
     try { dog = await sunucu.verifyPayment(yuk, sart, bazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
     if (!dog.isValid) return odemeIste(dog.invalidReason || "payment invalid");
-    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, bazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = pr.resource; } catch {}
+    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, bazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, bazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
@@ -639,11 +645,11 @@ export function uygulamaKur(ay) {
     let ilk;
     try { ilk = await lpKilitAnalizi(okur, ay.lp, token); }
     catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503); }
-    let yuk; try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+    let yuk; try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     let dog; try { dog = await sunucu.verifyPayment(yuk, sart, wBazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
     if (!dog.isValid) return odemeIste(dog.invalidReason || "payment invalid");
-    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, wKaynak(), undefined, wBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = pr.resource; } catch {}
+    try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, wKaynak(), undefined, wBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
     let tahsil; try { tahsil = await sunucu.settlePayment(yuk, sart, wBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     const simdi = Math.floor(Date.now() / 1000);
@@ -783,11 +789,11 @@ export function uygulamaKur(ay) {
       if (!h.ok) return odemeIste(h.reason);
       erisim = "agi-pass"; odeyen = h.address; bitisUst = h.passExpiresAt ? Math.floor(Date.parse(h.passExpiresAt) / 1000) : null;
     } else {
-      let yuk; try { yuk = decodePaymentSignatureHeader(baslik); } catch { return odemeIste("invalid payment header"); }
+      let yuk; try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
       const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
       let dog; try { dog = await sunucu.verifyPayment(yuk, sart, gBazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
       if (!dog.isValid) return odemeIste(dog.invalidReason || "payment invalid");
-      try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, gKaynak(), undefined, gBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = pr.resource; } catch {}
+      try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, gKaynak(), undefined, gBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
       let tahsil; try { tahsil = await sunucu.settlePayment(yuk, sart, gBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
       if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
       odeyen = tahsil.payer || dog.payer; odemeTx = tahsil.transaction; odeme = tahsil;
