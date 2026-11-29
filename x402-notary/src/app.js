@@ -20,7 +20,7 @@ import { txKontrol } from "./txcheck.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik } from "./receipt.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.2";
+export const SURUM = "1.6.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -166,9 +166,9 @@ export function uygulamaKur(ay) {
 
   const app = new Hono();
   // İstemcinin geri yolladığı ödeme paketini kolaylaştırıcıya göndermeden önce sadeleştirir: "resource"
-  // yalnızca url/description/mimeType taşır (imza bu alanları kapsamaz; keşif bilgisi extensions'ta kalır).
+  // yalnızca url/description (CDP şeması: en çok 500 karakter)/mimeType taşır (imza bu alanları kapsamaz; keşif bilgisi extensions'ta kalır).
   const paketTemizle = (yuk) => {
-    if (yuk && yuk.resource && typeof yuk.resource === "object") yuk.resource = { url: yuk.resource.url, description: yuk.resource.description, mimeType: yuk.resource.mimeType };
+    if (yuk && yuk.resource && typeof yuk.resource === "object") yuk.resource = { url: yuk.resource.url, description: yuk.resource.description == null ? undefined : String(yuk.resource.description).slice(0, 500), mimeType: yuk.resource.mimeType };
     return yuk;
   };
   // Tarayıcıdaki ödeme sayfaları ve ajanlar için CORS: ödeme başlıkları gönderilebilir ve okunabilir.
