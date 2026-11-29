@@ -51,23 +51,29 @@ export async function makbuzDogrula(makbuz, beklenenImzaci) {
 export const sonucOzeti = ozetle;
 export const istekOzeti = ozetle;
 
-/** Açık doğruluk kaydı: makbuzu ve sayaçları KV'ye yazar (180 gün). */
-export async function kararKaydet(kv, makbuz) {
+/** Açık doğruluk kaydı: yalnızca ödemesi tamamlanmış (ya da AGI geçişiyle alınmış) makbuzlar, 180 gün.
+ *  Anahtarlar: r:<makbuz> kayıt, rs:<servis>:<karar> sayaç, rd:<gün> günlük sayaç. */
+export async function kararKaydet(kv, makbuz, odeyen = null) {
   if (!kv) return;
+  if (await kv.get("r:" + makbuz.receiptHash)) return; // aynı makbuz iki kez sayılmaz
   const gun = makbuz.issuedAt.slice(0, 10);
-  await kv.put("v:" + makbuz.receiptHash, JSON.stringify({ service: makbuz.service, verdict: makbuz.verdict, codes: makbuz.codes, issuedAt: makbuz.issuedAt, requestHash: makbuz.requestHash, resultHash: makbuz.resultHash }), { expirationTtl: 180 * 86400 });
-  const k = `vs:${makbuz.service}:${makbuz.verdict}`;
-  const n = Number((await kv.get(k)) || 0) + 1;
-  await kv.put(k, String(n));
-  const kg = `vd:${gun}`;
-  const g = Number((await kv.get(kg)) || 0) + 1;
-  await kv.put(kg, String(g), { expirationTtl: 400 * 86400 });
+  await kv.put("r:" + makbuz.receiptHash, JSON.stringify({ service: makbuz.service, verdict: makbuz.verdict, codes: makbuz.codes, issuedAt: makbuz.issuedAt, requestHash: makbuz.requestHash, resultHash: makbuz.resultHash, paidBy: odeyen }), { expirationTtl: 180 * 86400 });
+  const k = `rs:${makbuz.service}:${makbuz.verdict}`;
+  await kv.put(k, String(Number((await kv.get(k)) || 0) + 1));
+  const kg = `rd:${gun}`;
+  await kv.put(kg, String(Number((await kv.get(kg)) || 0) + 1), { expirationTtl: 400 * 86400 });
+}
+
+export async function kararOku(kv, hash) {
+  if (!kv) return null;
+  const k = await kv.get("r:" + hash);
+  return k ? JSON.parse(k) : null;
 }
 
 export async function kararIstatistik(kv) {
   if (!kv) return null;
   const sayac = {};
-  for (const onek of ["vs:", "vd:"]) {
+  for (const onek of ["rs:", "rd:"]) {
     let cursor;
     do {
       const r = await kv.list({ prefix: onek, cursor });
@@ -76,7 +82,22 @@ export async function kararIstatistik(kv) {
     } while (cursor);
   }
   const hizmet = {};
-  for (const [k, v] of Object.entries(sayac)) if (k.startsWith("vs:")) { const [, s, karar] = k.split(":"); (hizmet[s] ||= {})[karar] = v; }
-  const gunluk = Object.entries(sayac).filter(([k]) => k.startsWith("vd:")).map(([k, v]) => ({ day: k.slice(3), receipts: v })).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 60);
-  return { byService: hizmet, daily: gunluk, total: Object.entries(sayac).filter(([k]) => k.startsWith("vs:")).reduce((a, [, v]) => a + v, 0) };
+  for (const [k, v] of Object.entries(sayac)) if (k.startsWith("rs:")) { const [, s, karar] = k.split(":"); (hizmet[s] ||= {})[karar] = v; }
+  const gunluk = Object.entries(sayac).filter(([k]) => k.startsWith("rd:")).map(([k, v]) => ({ day: k.slice(3), receipts: v })).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 60);
+  return { byService: hizmet, daily: gunluk, total: Object.entries(sayac).filter(([k]) => k.startsWith("rs:")).reduce((a, [, v]) => a + v, 0) };
+}
+
+/** Tek seferlik geçiş: eski (ödeme öncesi yazılmış) kayıttan, ödemesi doğrulanmış makbuzları yeni kayda taşır. */
+export async function odenmisleriTasi(kv, liste) {
+  if (!kv || (await kv.get("mig:r1"))) return 0;
+  let n = 0;
+  for (const { hash, odeyen } of liste) {
+    const eski = await kv.get("v:" + hash);
+    if (!eski) continue;
+    const e = JSON.parse(eski);
+    await kararKaydet(kv, { ...e, receiptHash: hash }, odeyen);
+    n++;
+  }
+  await kv.put("mig:r1", String(n));
+  return n;
 }

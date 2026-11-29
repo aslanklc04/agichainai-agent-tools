@@ -19,9 +19,9 @@ await k("karar değiştirilirse geçersiz", async () => { const d = await makbuz
 await k("başka bir cüzdanın imzaladığı makbuz reddedilir", async () => { const s = await makbuzOlustur(baska, "tx-check", istek, sonuc); const d = await makbuzDogrula(s, hesap.address); assert.equal(d.valid, false); assert.match(d.reason, /different address/); });
 await k("imza değiştirilirse geçersiz", async () => { const d = await makbuzDogrula({ ...r, signature: r.signature.slice(0, -2) + (r.signature.endsWith("1b") ? "1c" : "1b") }, hesap.address); assert.equal(d.valid, false); });
 await k("açık kayıt: sayaçlar ve günlük sayım", async () => {
-  await kararKaydet(kv, r); await kararKaydet(kv, await makbuzOlustur(hesap, "token-check", { token: "0x3" }, { verdict: "SAFE", risks: [] }));
+  await kararKaydet(kv, r, "0xPAYER"); await kararKaydet(kv, r, "0xPAYER"); await kararKaydet(kv, await makbuzOlustur(hesap, "token-check", { token: "0x3" }, { verdict: "SAFE", risks: [] }));
   const s = await kararIstatistik(kv);
   assert.equal(s.total, 2); assert.equal(s.byService["tx-check"].BLOCK, 1); assert.equal(s.byService["token-check"].SAFE, 1); assert.equal(s.daily[0].receipts, 2);
-  assert.ok(m.has("v:" + r.receiptHash));
+  assert.ok(m.has("r:" + r.receiptHash)); assert.equal(JSON.parse(m.get("r:" + r.receiptHash)).paidBy, "0xPAYER");
 });
 console.log(`receipt: ${n}/6`);

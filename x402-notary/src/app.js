@@ -17,10 +17,10 @@ import { createPublicClient, createWalletClient, http, fallback, getAddress, isH
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
 import { txKontrol } from "./txcheck.js";
-import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik } from "./receipt.js";
+import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, odenmisleriTasi } from "./receipt.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.3";
+export const SURUM = "1.6.4";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -456,6 +456,7 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     console.log("SETTLED_LP", JSON.stringify({ tx: tahsil.transaction, token }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
     return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "Half of accumulated fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   app.get("/lp-lock", (c) => lpIsle(c, String(c.req.query("token") || "")));
@@ -507,6 +508,7 @@ export function uygulamaKur(ay) {
       const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk: H_GUN, baslik: holder });
       if (!h.ok) return odemeIste(h.reason);
       console.log("HOLDER_CHECK", JSON.stringify({ address: h.address, token }));
+      makbuzKaydet(c, analiz, h.address);
       return json(c, { ...analiz, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
@@ -521,6 +523,7 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     console.log("SETTLED_TC", JSON.stringify({ tx: tahsil.transaction, token, payer: tahsil.payer || dog.payer }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
     return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "Half of accumulated fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   app.get("/token-check", (c) => tcIsle(c, String(c.req.query("token") || "")));
@@ -548,9 +551,14 @@ export function uygulamaKur(ay) {
   // Ücretli karara imzalı makbuz ekler ve açık kayda yazar (kayıt hatası yanıtı bozmaz).
   const makbuzEkle = async (c, servis, istek, sonuc) => {
     const receipt = await makbuzOlustur(hesap, servis, istek, sonuc);
-    const yaz = kararKaydet(c.env?.WATCH_KV, receipt).catch(() => {});
-    try { c.executionCtx.waitUntil(yaz); } catch {}
     return { ...sonuc, receipt, receiptVerify: ay.publicUrl + "/receipt/verify" };
+  };
+  // Açık kayda yalnızca ödeme (ya da AGI geçişi) tamamlandıktan sonra yazılır; reddedilen denemeler sayılmaz.
+  const makbuzKaydet = (c, sonuc, odeyen) => {
+    if (!sonuc?.receipt) return;
+    const yaz = kararKaydet(c.env?.WATCH_KV, sonuc.receipt, odeyen).catch(() => {});
+    try { c.executionCtx.waitUntil(yaz); } catch {}
+  };
   };
   const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
@@ -570,6 +578,7 @@ export function uygulamaKur(ay) {
       const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk, baslik: holder, onek });
       if (!h.ok) return odemeIste(h.reason);
       console.log("HOLDER_" + etiket, h.address);
+      makbuzKaydet(c, sonuc, h.address);
       return json(c, { ...sonuc, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
@@ -584,6 +593,7 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     console.log("SETTLED_" + etiket, JSON.stringify({ tx: tahsil.transaction, payer: tahsil.payer || dog.payer }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    makbuzKaydet(c, sonuc, tahsil.payer || dog.payer);
     return json(c, { ...sonuc, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   const veriKaynak = (yol, aciklama, etiketler) => ({ url: ay.publicUrl + yol, description: aciklama + ` $${D_USD} USDC per call, or free (${D_GUN}/day) with a ${GECIS_GUN}-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI).`, mimeType: "application/json", serviceName: "AGIChainAI Base Data", tags: ["base", "data", ...etiketler].slice(0, 5), iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
@@ -669,19 +679,20 @@ export function uygulamaKur(ay) {
     let b = {}; try { b = await c.req.json(); } catch {}
     const r = await makbuzDogrula(b.receipt || b, hesap.address);
     let kayit = null;
-    if (r.valid && c.env?.WATCH_KV) { const k = await c.env.WATCH_KV.get("v:" + r.receiptHash); kayit = k ? JSON.parse(k) : null; }
+    if (r.valid) kayit = await kararOku(c.env?.WATCH_KV, r.receiptHash);
     return json(c, { ...r, serviceWallet: hesap.address, inPublicLog: !!kayit });
   });
   app.get("/receipt/:hash", async (c) => {
     const h = c.req.param("hash");
     if (!/^0x[0-9a-f]{64}$/.test(h)) return json(c, { error: "receipt hash must be 0x + 64 hex" }, 400);
-    const k = c.env?.WATCH_KV ? await c.env.WATCH_KV.get("v:" + h) : null;
-    if (!k) return json(c, { error: "not in the public log (older than 180 days, or never issued)" }, 404);
-    return json(c, { receiptHash: h, ...JSON.parse(k), serviceWallet: hesap.address });
+    const k = await kararOku(c.env?.WATCH_KV, h);
+    if (!k) return json(c, { error: "not in the public log (unpaid, older than 180 days, or never issued)" }, 404);
+    return json(c, { receiptHash: h, ...k, serviceWallet: hesap.address });
   });
   app.get("/verdicts/stats", async (c) => {
+    try { await odenmisleriTasi(c.env?.WATCH_KV, [{ hash: "0xe7d2fd476659c4489084b6fdebc42ef29d09c233cd9d6851159068ae796c76ac", odeyen: "0x0F3A5d0f1977c2b3863a6903eD18568C55700426" }]); } catch {}
     const s = await kararIstatistik(c.env?.WATCH_KV);
-    return json(c, { serviceWallet: hesap.address, note: "Every paid verdict carries a receipt signed by the service wallet and is counted here. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.", ...(s || { total: 0 }) });
+    return json(c, { serviceWallet: hesap.address, note: "Every paid verdict carries a receipt signed by the service wallet and is counted here once its payment has settled (verdicts whose payment failed are not counted). The first entry, on 2026-11-29, is a one-time test purchase by the operator. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.", ...(s || { total: 0 }) });
   });
 
   // ───────── İmza öncesi işlem kontrolü ─────────
