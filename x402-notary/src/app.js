@@ -17,9 +17,10 @@ import { createPublicClient, createWalletClient, http, fallback, getAddress, isH
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
 import { txKontrol } from "./txcheck.js";
+import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik } from "./receipt.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.5.0";
+export const SURUM = "1.6.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -248,6 +249,8 @@ export function uygulamaKur(ay) {
       endpoints: {
         "POST /notarize": { price: typeof ay.price === "string" ? ay.price + " USDC" : ay.price, body: { hash: "0x + 64 hex chars (SHA-256 of your data)", label: "optional, up to ~50 characters" }, paid: "x402 (exact, USDC on Base)" },
         "POST /pass/activate": { price: "free", body: { tx: "0x… hash of a transaction that burned at least 1,000,000 AGI (transfer to 0x…dEaD)" }, description: "Activates a 30-day AGI pass for the burning wallet (2x burn = 60 days, up to 12x). With a pass, send the signed AGI-HOLDER header for free paid-endpoint calls within daily limits. Status: GET /pass/{address}" },
+        "GET /verdicts/stats": { price: "free", description: "Public log: paid verdicts by service and verdict, receipts per day" },
+        "POST /receipt/verify": { price: "free", body: { receipt: "the receipt object from a paid response" }, description: "Checks a verdict receipt: hash intact, signed by the AGIChainAI service wallet, present in the public log" },
         "POST /tx-check": { price: "$0.01 USDC", body: { from: "0x… (signer)", to: "0x…", data: "0x…", value: "wei", expect: { maxSpendEth: "optional", mustReceive: "optional token" } }, description: "Pre-sign check: the transaction is simulated from the signer's own address; ALLOW / WARN / BLOCK with balance changes, approvals and reasons", paid: "x402 (exact, USDC on Base)" },
         "POST /tx-check/lite": { price: "free (20/day per IP)", description: "Verdict and finding codes only" },
         "GET /exit-check?wallet=0x…": { price: "$0.02 USDC", description: "For every token a wallet holds: can the FULL balance still be sold from that wallet, sell tax for that wallet, price impact, exit value, LP rug risk", paid: "x402 (exact, USDC on Base)" },
@@ -488,7 +491,7 @@ export function uygulamaKur(ay) {
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
     let analiz;
-    try { analiz = await tokenKontrol(okur, ay.lp, token); }
+    try { analiz = await tokenKontrol(okur, ay.lp, token); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("TOKENCHECK_FAILED", String(e.shortMessage || e.message || e));
@@ -536,7 +539,14 @@ export function uygulamaKur(ay) {
   const D_FIYAT = ay.dataPrice || "$0.001";
   const D_USD = typeof D_FIYAT === "string" ? D_FIYAT.replace("$", "") : "0.001";
   const D_GUN = Number(ay.holderDataDaily || 2000);
-  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d" }) => {
+  // Ücretli karara imzalı makbuz ekler ve açık kayda yazar (kayıt hatası yanıtı bozmaz).
+  const makbuzEkle = async (c, servis, istek, sonuc) => {
+    const receipt = await makbuzOlustur(hesap, servis, istek, sonuc);
+    const yaz = kararKaydet(c.env?.WATCH_KV, receipt).catch(() => {});
+    try { c.executionCtx.waitUntil(yaz); } catch {}
+    return { ...sonuc, receipt, receiptVerify: ay.publicUrl + "/receipt/verify" };
+  };
+  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = c.req.header("AGI-HOLDER");
     await hazirla();
@@ -544,7 +554,7 @@ export function uygulamaKur(ay) {
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, docs: "https://agichainai.com/pages/agi.html" } }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     if (!baslik && !holder) return odemeIste();
     let sonuc;
-    try { sonuc = await uret(); }
+    try { sonuc = await uret(); if (makbuz) sonuc = await makbuzEkle(c, makbuz.servis, makbuz.istek(), sonuc); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error(etiket + "_FAILED", String(e.shortMessage || e.message || e));
@@ -648,6 +658,26 @@ export function uygulamaKur(ay) {
     if (!w) return json(c, { error: "not found or expired" }, 404);
     return json(c, { watchId: w.id, token: w.token, expiresAt: new Date(w.bitis * 1000).toISOString(), lastCheck: new Date(w.son.t * 1000).toISOString(), current: { verdict: w.son.verdict, rugRisk: w.son.rugRisk, protectedPct: w.son.protectedPct, liquidityUsd: w.son.liquidityUsd, locks: w.son.kilitler }, eventsSent: w.olaySayisi });
   });
+  // ───────── Kanıtlı kararlar: makbuz doğrulama ve açık kayıt ─────────
+  app.post("/receipt/verify", async (c) => {
+    let b = {}; try { b = await c.req.json(); } catch {}
+    const r = await makbuzDogrula(b.receipt || b, hesap.address);
+    let kayit = null;
+    if (r.valid && c.env?.WATCH_KV) { const k = await c.env.WATCH_KV.get("v:" + r.receiptHash); kayit = k ? JSON.parse(k) : null; }
+    return json(c, { ...r, serviceWallet: hesap.address, inPublicLog: !!kayit });
+  });
+  app.get("/receipt/:hash", async (c) => {
+    const h = c.req.param("hash");
+    if (!/^0x[0-9a-f]{64}$/.test(h)) return json(c, { error: "receipt hash must be 0x + 64 hex" }, 400);
+    const k = c.env?.WATCH_KV ? await c.env.WATCH_KV.get("v:" + h) : null;
+    if (!k) return json(c, { error: "not in the public log (older than 180 days, or never issued)" }, 404);
+    return json(c, { receiptHash: h, ...JSON.parse(k), serviceWallet: hesap.address });
+  });
+  app.get("/verdicts/stats", async (c) => {
+    const s = await kararIstatistik(c.env?.WATCH_KV);
+    return json(c, { serviceWallet: hesap.address, note: "Every paid verdict carries a receipt signed by the service wallet and is counted here. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.", ...(s || { total: 0 }) });
+  });
+
   // ───────── İmza öncesi işlem kontrolü ─────────
   const T_FIYAT = ay.txCheckPrice || "$0.01";
   const T_USD = T_FIYAT.replace("$", "");
@@ -657,7 +687,7 @@ export function uygulamaKur(ay) {
   const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given and why: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to the token contract or a never-used address, calls that pay and receive nothing, reverts, and your own limits (maxSpendEth, mustReceive). $${T_USD} USDC per check, no API key; nothing is charged for invalid input or if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "transaction-simulation", "wallet-security", "approvals", "prompt-injection", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/tx-check", async (c) => {
     let govde = {}; try { govde = await c.req.json(); } catch {}
-    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", bazaar: tBazaar, kaynak: tKaynak(), uret: async () => txKontrol(okur, ay.lp, govde) });
+    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => txKontrol(okur, ay.lp, govde) });
   });
   app.post("/tx-check/lite", async (c) => {
     const s = await ipSiniri(c.env?.WATCH_KV, "t" + (c.req.header("CF-Connecting-IP") || ""), 20);
@@ -712,7 +742,7 @@ export function uygulamaKur(ay) {
   const X_ORNEK = { wallet: "0x…", summary: { positions: 3, sellable: 2, blocked: 1, tokenRisk: 1, lowExitLiquidity: 0, exitValueEth: 0.41, exitValueUsd: 1230.5 }, positions: [{ token: "0x…", symbol: "MEME", balance: "1250000", sellable: true, sellTaxPct: 0, priceImpactPct: 2.1, exitLossPct: 2.4, exitValueEth: 0.4, exitValueUsd: 1200, rugRisk: "LOW" }, { token: "0x…", symbol: "TRAP", sellable: false, error: "transfer: BLOCKED", rugRisk: "HIGH" }] };
   const xBazaar = declareDiscoveryExtension({ input: { wallet: "0x0000000000000000000000000000000000000001", tokens: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { wallet: { type: "string", description: "Base wallet that holds the tokens" }, tokens: { type: "string", description: "optional comma-separated token addresses (max 20); recent incoming tokens are found automatically" } }, required: ["wallet"] }, output: { example: X_ORNEK } });
   const xKaynak = () => ({ url: ay.publicUrl + "/exit-check", description: `Can your agent still get out? For every token a Base wallet holds, simulates selling the FULL balance from that wallet (catches blacklists, wallet-specific taxes and taxes raised after you bought) and returns sellable / sell tax / price impact / what you would receive, plus LP rug risk. $${X_USD} USDC per wallet check, no API key. Nothing is charged if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "honeypot", "rug-pull", "portfolio", "positions", "base", "trading-bot", "token-safety"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
-  app.get("/exit-check", (c) => odemeli(c, { etiket: "EXIT_CHECK", fiyat: X_FIYAT, gunluk: 100, onek: "x", bazaar: xBazaar, kaynak: xKaynak(), uret: async () => { const cz = String(c.req.query("wallet") || ""); return xRapor(cz, await cuzdanKontrol(cz, c.req.query("tokens"))); } }));
+  app.get("/exit-check", (c) => odemeli(c, { etiket: "EXIT_CHECK", fiyat: X_FIYAT, gunluk: 100, onek: "x", makbuz: { servis: "exit-check", istek: () => ({ wallet: String(c.req.query("wallet") || ""), tokens: String(c.req.query("tokens") || "") }) }, bazaar: xBazaar, kaynak: xKaynak(), uret: async () => { const cz = String(c.req.query("wallet") || ""); return xRapor(cz, await cuzdanKontrol(cz, c.req.query("tokens"))); } }));
 
   // Ücretsiz özet: kaç pozisyon, kaçı satılamıyor/riskli (token ayrıntısı yok), IP başına günde 10.
   app.get("/exit-check/lite", async (c) => {
