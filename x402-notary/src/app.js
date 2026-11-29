@@ -559,7 +559,6 @@ export function uygulamaKur(ay) {
     const yaz = kararKaydet(c.env?.WATCH_KV, sonuc.receipt, odeyen).catch(() => {});
     try { c.executionCtx.waitUntil(yaz); } catch {}
   };
-  };
   const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = c.req.header("AGI-HOLDER");
