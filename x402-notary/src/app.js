@@ -21,7 +21,7 @@ import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, o
 import { kalkanOnayi } from "./shield.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.6";
+export const SURUM = "1.6.7";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -692,11 +692,11 @@ export function uygulamaKur(ay) {
   // Payments from wallets not linked to the operator, made before receipts were logged (2026-11-27).
   // Each one is a settled USDC transfer to the service wallet; check it on BaseScan.
   const DIS_ODEMELER = {
-    note: "x402 payments to the service wallet from wallets with no link to the operator, settled before the receipt log started (2026-11-27), so they have no receipt. Verified on-chain; the paid endpoint was not recorded at the time except where noted.",
+    note: "x402 payments to the service wallet from wallets with no link to the operator, settled before the receipt log started (2026-11-27), so they have no receipt. Checked on-chain as USDC transfers to the service wallet. Payer addresses are not listed, to protect customers' privacy.",
     totalUsd: 0.03,
     payments: [
-      { time: "2026-11-25T00:02:10Z", payer: "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670", usdc: 0.02, service: "notary (a record followed the payment)", tx: "0x2ac68a90131d1f1047a16e43ad1a3291362f8c74c50099e5d16cd4175b572751" },
-      { time: "2026-11-26T09:20:18Z", payer: "0xA1d1C0cf717402ff3651aA4873CcF96410B01978", usdc: 0.01, service: "a $0.01 endpoint (not recorded)", tx: "0x3375060d4e614c346f8ef2490c715ce8c2b48ceab4e01592831e8eb8e0bca3c2" },
+      { time: "2026-11-25T00:02:10Z", usdc: 0.02, service: "notary (a record followed the payment)" },
+      { time: "2026-11-26T09:20:18Z", usdc: 0.01, service: "a $0.01 endpoint (not recorded)" },
     ],
   };
 
