@@ -84,4 +84,16 @@ await k("kodsuz adrese calldata: WARN; bakiyeden fazla ETH: BLOCK", async () => 
   const b = await kontrol({ to: router, data: await swap(), value: String(parseEther("100000")) });
   assert.ok(kodlar(b).includes("INSUFFICIENT_ETH"), JSON.stringify(b.findings));
 });
-console.log(`txcheck: ${n}/10`);
+await k("EIP-7702 delegated wallet (code 0xef0100…) counts as a wallet: approval to it BLOCK, plain ETH to it no warning", async () => {
+  const D = "0x00000000000000000000000000000000000c0ffe";
+  await okur.request({ method: "hardhat_setCode", params: [D, "0xef0100" + router.slice(2).toLowerCase()] });
+  const a = await kontrol({ to: tok, data: encodeFunctionData({ abi: ERC, functionName: "approve", args: [D, 1000n] }) });
+  assert.equal(a.verdict, "BLOCK", JSON.stringify(a.findings)); assert.ok(kodlar(a).includes("APPROVE_TO_NON_CONTRACT"));
+  const b = await kontrol({ to: D, value: "1000" });
+  assert.ok(!kodlar(b).includes("PAYS_RECEIVES_NOTHING") && !kodlar(b).includes("DATA_TO_NON_CONTRACT"), JSON.stringify(b.findings));
+});
+await k("token sent to ANOTHER token contract: BLOCK SEND_TO_TOKEN_CONTRACT", async () => {
+  const r = await kontrol({ to: tok, data: encodeFunctionData({ abi: ERC, functionName: "transfer", args: [weth, parseEther("1")] }) });
+  assert.equal(r.verdict, "BLOCK", JSON.stringify(r.findings)); assert.ok(kodlar(r).includes("SEND_TO_TOKEN_CONTRACT"));
+});
+console.log(`txcheck: ${n}/12`);

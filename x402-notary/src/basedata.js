@@ -76,5 +76,6 @@ export async function bakiyeBilgisi(okur, adres, tokenlar = []) {
     }),
   ]);
   const kod = await okur.getCode({ address: a });
-  return { address: a, isContract: !!kod && kod !== "0x", eth: formatUnits(eth, 18), tokens: tok };
+  const delege = typeof kod === "string" && /^0xef0100[0-9a-fA-F]{40}$/.test(kod); // EIP-7702 delegated wallet
+  return { address: a, isContract: !!kod && kod !== "0x" && !delege, ...(delege ? { delegatedWallet: true } : {}), eth: formatUnits(eth, 18), tokens: tok };
 }

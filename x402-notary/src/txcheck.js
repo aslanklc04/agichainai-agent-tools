@@ -62,9 +62,14 @@ function dogrudanCagri(to, data) {
   try { const d = decodeFunctionData({ abi: CAGRILAR, data }); return { tur: d.functionName, args: d.args }; } catch { return null; }
 }
 
+// EIP-7702: a wallet that delegates to code has code "0xef0100" + 20-byte address. It is still a wallet
+// (a private key controls it), so for approvals and sends it must count as a wallet, not a protocol.
+export const yetkiliCuzdan = (kod) => typeof kod === "string" && /^0xef0100[0-9a-fA-F]{40}$/.test(kod);
+
 async function adresBilgisi(okur, a) {
   const [kod, nonce] = await Promise.all([okur.getCode({ address: a }), okur.getTransactionCount({ address: a })]);
-  return { kontrat: !!kod && kod !== "0x", nonce };
+  const delege = yetkiliCuzdan(kod);
+  return { kontrat: !!kod && kod !== "0x" && !delege, delege, nonce };
 }
 
 /**
@@ -127,7 +132,7 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}
     if (deger > ethBakiye) ekle("BLOCK", "INSUFFICIENT_ETH", `value ${formatEther(deger)} ETH is more than the wallet's ${formatEther(ethBakiye)} ETH.`);
     else ekle("BLOCK", "SIMULATION_REVERTS", `The transaction fails when run from this wallet: ${s.cokme || sebepCoz(s.geri)}.`);
   }
-  if (!hedefBilgi.kontrat && data !== "0x") ekle("WARN", "DATA_TO_NON_CONTRACT", "Calldata is sent to an address with no code; nothing will execute (often a pasted or poisoned address).");
+  if (!hedefBilgi.kontrat && !hedefBilgi.delege && data !== "0x") ekle("WARN", "DATA_TO_NON_CONTRACT", "Calldata is sent to an address with no code; nothing will execute (often a pasted or poisoned address).");
   if (!hedefBilgi.kontrat && deger > 0n && data === "0x" && hedefBilgi.nonce === 0) ekle("WARN", "NEW_RECIPIENT", `Sends ${formatEther(deger)} ETH to an address that has never sent a transaction.`);
 
   if (cagri) {
@@ -136,22 +141,23 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}
     if (cagri.tur === "approve" || cagri.tur === "increaseAllowance") {
       const [harcayan, miktar] = cagri.args, hb = await adresBilgisi(okur, getAddress(harcayan));
       const sinirsiz = miktar >= SINIRSIZ;
-      if (!hb.kontrat && miktar > 0n) ekle("BLOCK", "APPROVE_TO_NON_CONTRACT", `Approves ${sinirsiz ? "UNLIMITED " : ""}${tAd} to ${harcayan}, an address with no code (a wallet, not a protocol): it could take the tokens at any time.`);
+      if (!hb.kontrat && miktar > 0n) ekle("BLOCK", "APPROVE_TO_NON_CONTRACT", `Approves ${sinirsiz ? "UNLIMITED " : ""}${tAd} to ${harcayan}, ${hb.delege ? "a wallet with EIP-7702 delegated code (still a private-key wallet, not a protocol)" : "an address with no code (a wallet, not a protocol)"}: it could take the tokens at any time.`);
       else if (sinirsiz && !ad(getAddress(harcayan))) ekle("WARN", "UNLIMITED_APPROVAL_UNKNOWN_SPENDER", `Unlimited ${tAd} approval to an unrecognised contract ${harcayan}; approve only the amount needed.`);
       else if (miktar > 0n) ekle("INFO", "APPROVAL", `Approves ${sinirsiz ? "unlimited" : t ? formatUnits(miktar, t.ondalik) : String(miktar)} ${tAd} to ${ad(getAddress(harcayan)) || harcayan}.`);
     } else if (cagri.tur === "setApprovalForAll" && cagri.args[1]) {
       const op = getAddress(cagri.args[0]), ob = await adresBilgisi(okur, op);
-      if (!ob.kontrat) ekle("BLOCK", "APPROVE_ALL_TO_NON_CONTRACT", `Gives ${op} (no code) control of ALL items in collection ${hedef}.`);
+      if (!ob.kontrat) ekle("BLOCK", "APPROVE_ALL_TO_NON_CONTRACT", `Gives ${op} (${ob.delege ? "an EIP-7702 delegated wallet" : "no code"}) control of ALL items in collection ${hedef}.`);
       else if (!ad(op)) ekle("WARN", "APPROVE_ALL_UNKNOWN_OPERATOR", `Gives unrecognised contract ${op} control of all items in collection ${hedef}.`);
       else ekle("INFO", "APPROVE_ALL", `Gives ${ad(op)} control of all items in collection ${hedef}.`);
     } else if (cagri.tur === "permit2Approve") {
       const [tok, harcayan, miktar] = cagri.args, hb = await adresBilgisi(okur, getAddress(harcayan));
-      if (!hb.kontrat && miktar > 0n) ekle("BLOCK", "PERMIT2_TO_NON_CONTRACT", `Permit2 allowance for ${tok} to ${harcayan}, an address with no code.`);
+      if (!hb.kontrat && miktar > 0n) ekle("BLOCK", "PERMIT2_TO_NON_CONTRACT", `Permit2 allowance for ${tok} to ${harcayan}, ${hb.delege ? "an EIP-7702 delegated wallet" : "an address with no code"}.`);
       else if (!ad(getAddress(harcayan))) ekle("WARN", "PERMIT2_UNKNOWN_SPENDER", `Permit2 allowance for ${tok} to unrecognised contract ${harcayan}.`);
     } else if (cagri.tur === "transfer" || cagri.tur === "transferFrom") {
       const alici = getAddress(cagri.tur === "transfer" ? cagri.args[0] : cagri.args[1]);
       if (alici === hedef) ekle("BLOCK", "SEND_TO_TOKEN_CONTRACT", `Sends ${tAd} to the token contract itself; such tokens are usually lost for good.`);
       else if (alici === zeroAddress) ekle("BLOCK", "SEND_TO_ZERO", `Sends ${tAd} to the zero address.`);
+      else if (tokenler.some((x) => x.adres === alici)) ekle("BLOCK", "SEND_TO_TOKEN_CONTRACT", `Sends ${tAd} to ${alici}, which is another token contract (${tokenler.find((x) => x.adres === alici).sembol || "ERC-20"}); tokens sent to a token contract are usually lost for good.`);
       else { const ab = await adresBilgisi(okur, alici); if (!ab.kontrat && ab.nonce === 0) ekle("WARN", "NEW_RECIPIENT", `Sends ${tAd} to ${alici}, an address that has never sent a transaction; check it is not a look-alike of an address you use.`); }
     }
   }
