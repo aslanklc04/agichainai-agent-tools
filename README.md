@@ -20,6 +20,22 @@ Lets AI agents use the **AGI token on Base mainnet**. One shared set of 13 tools
 - AgentKit: `lpLockActionProvider()` adds `check_transaction_before_signing`. elizaOS: `CHECK_EXIT`.
 - Raw HTTP: `POST https://agichainai-notary.aslanklc04.workers.dev/tx-check` with `{"from","to","data","value","expect"}`.
 
+## Agent Shield: enforce the check on-chain (beta)
+
+A check only protects you if the agent obeys it. A hijacked agent will not. With Agent Shield, a paid `agi_tx_check` that returns ALLOW also returns `shield`: an EIP-712 approval signed by the AGIChainAI service wallet for **exactly that call** (wallet, target, value, calldata hash), valid once for 10 minutes. The wallet contract refuses to run anything without one.
+
+- **ShieldGuard** for Safe, deployed and verified on Base: [`0x02b6e0418173889F4c570689254Da30d55d620F3`](https://basescan.org/address/0x02b6e0418173889F4c570689254Da30d55d620F3). Relay the approval with `submit(...)`, then execute the Safe transaction. Delegatecalls are refused; calls to the Safe itself need the Safe's own guardian.
+- **ShieldWallet**: a minimal agent wallet you deploy yourself (service wallet, your guardian, your agent key). The agent key can only `execute(...)` with an approval; the guardian can do anything.
+- No approval is issued for BLOCK verdicts or for calls from a wallet to itself.
+
+```js
+const a = r.shield.approval; // r = agi_tx_check result for {from: SHIELD_WALLET, to, data, value}
+await agent.writeContract({ address: SHIELD_WALLET, abi, functionName: "execute",
+  args: [to, value, data, a.verdict, BigInt(a.expiresAt), a.requestHash, r.shield.signature] });
+```
+
+Source and tests: [`x402-notary/contracts/shield`](x402-notary/contracts/shield). Unaudited: use small balances. Details: https://agichainai.com/exchange/shield.html
+
 ## Pre-trade token safety check (honeypot, taxes, owner powers, LP)
 
 `agi_token_check` simulates buy → wallet transfer → sell against the token's real Base pool (inside an `eth_call`, nothing is sent), so honeypots and buy/sell/transfer taxes show up as measured numbers. It also flags owner powers (mint, blacklist, pause, fee change, trading switch), upgradeable proxies and removable liquidity, and returns **SAFE / CAUTION / DANGER / UNVERIFIED** with a 0-100 score.
