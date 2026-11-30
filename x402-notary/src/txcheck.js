@@ -86,7 +86,11 @@ async function simuleV1(okur, cuzdan, hedef, deger, data, tokenler) {
   try {
     r = await okur.request({ method: "eth_simulateV1", params: [{ blockStateCalls: [{ stateOverrides: { [OKUR_ADRES]: { code: OKUR_CODE } }, calls: [oku, { from: cuzdan, to: hedef, value: hex(deger), data, gas: hex(15_000_000n), maxFeePerGas: "0x0", maxPriorityFeePerGas: "0x0" }, oku] }], validation: false }, blok] });
   } catch (e) {
-    if (agHatasi(e) && !/simulate|not (found|supported|available)|does not exist|unknown method|-32601/i.test(String(e.details || e.message))) throw e;
+    // Only transport trouble (HTTP failure, timeout, rate limit) is passed up; any JSON-RPC answer the node gives
+    // to eth_simulateV1 (method unknown, insufficient funds, …) falls back to the older simulation path.
+    for (let x = e, i = 0; x && i < 8; x = x.cause, i++) {
+      if (/HttpRequestError|TimeoutError|WebSocketRequestError/.test(x.name || "") || /HTTP request failed|timed out|rate.?limit|429|too many requests|fetch failed|network error|ECONNRESET|socket hang up/i.test(String(x.shortMessage || x.message || ""))) throw e;
+    }
     return null;
   }
   const c = r?.[0]?.calls;
