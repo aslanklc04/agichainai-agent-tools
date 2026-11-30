@@ -3,8 +3,8 @@
 //   { "version": 1, "chainId": 8453, "target": "0x…", "category": 1,
 //     "victimTxs": ["0x…"],            // transactions in which a victim sent funds to the target
 //     "description": "short, factual; no personal data" }
-// A tx counts when it succeeded and either sent ETH to the target or emitted an ERC-20 Transfer
-// from the transaction's sender to the target. Claims are not checked; only on-chain facts are.
+// A tx counts when it succeeded, was signed by someone other than the target, and either sent ETH to the
+// target or moved ERC-20 tokens to the target. Claims are not checked; only on-chain facts are.
 import { getAddress, isAddress, keccak256, toBytes } from "viem";
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -34,7 +34,9 @@ export async function kanitDogrula(okur, belge, { chainId = 8453, enAz = 1 } = {
     const gonderen = getAddress(tx.from);
     if (gonderen === hedef) { sorun.push(`${h}: sent by the target itself`); continue; }
     const ethGitti = tx.to && getAddress(tx.to) === hedef && tx.value > 0n;
-    const tokenGitti = rc.logs.some((l) => l.topics[0] === TRANSFER && l.topics.length === 3 && l.topics[1]?.toLowerCase() === pad(gonderen) && l.topics[2]?.toLowerCase() === pad(hedef));
+    // Any ERC-20 Transfer to the target inside a transaction the victim signed (direct sends, and e.g. a vault
+    // withdrawal paid out to the target, where the Transfer comes from the vault rather than the victim).
+    const tokenGitti = rc.logs.some((l) => l.topics[0] === TRANSFER && l.topics.length === 3 && l.topics[2]?.toLowerCase() === pad(hedef) && l.topics[1]?.toLowerCase() !== pad(hedef));
     if (ethGitti || tokenGitti) { dogru.push(h); kurbanlar.add(gonderen); }
     else sorun.push(`${h}: does not move funds from its sender to the target`);
   }
