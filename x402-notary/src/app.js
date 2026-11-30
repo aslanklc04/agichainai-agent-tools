@@ -21,7 +21,7 @@ import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, o
 import { kalkanOnayi } from "./shield.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.5";
+export const SURUM = "1.6.6";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -689,10 +689,21 @@ export function uygulamaKur(ay) {
     if (!k) return json(c, { error: "not in the public log (unpaid, older than 180 days, or never issued)" }, 404);
     return json(c, { receiptHash: h, ...k, serviceWallet: hesap.address });
   });
+  // Payments from wallets not linked to the operator, made before receipts were logged (2026-11-27).
+  // Each one is a settled USDC transfer to the service wallet; check it on BaseScan.
+  const DIS_ODEMELER = {
+    note: "x402 payments to the service wallet from wallets with no link to the operator, settled before the receipt log started (2026-11-27), so they have no receipt. Verified on-chain; the paid endpoint was not recorded at the time except where noted.",
+    totalUsd: 0.03,
+    payments: [
+      { time: "2026-11-25T00:02:10Z", payer: "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670", usdc: 0.02, service: "notary (a record followed the payment)", tx: "0x2ac68a90131d1f1047a16e43ad1a3291362f8c74c50099e5d16cd4175b572751" },
+      { time: "2026-11-26T09:20:18Z", payer: "0xA1d1C0cf717402ff3651aA4873CcF96410B01978", usdc: 0.01, service: "a $0.01 endpoint (not recorded)", tx: "0x3375060d4e614c346f8ef2490c715ce8c2b48ceab4e01592831e8eb8e0bca3c2" },
+    ],
+  };
+
   app.get("/verdicts/stats", async (c) => {
     try { await odenmisleriTasi(c.env?.WATCH_KV, [{ hash: "0xe7d2fd476659c4489084b6fdebc42ef29d09c233cd9d6851159068ae796c76ac", odeyen: "0x0F3A5d0f1977c2b3863a6903eD18568C55700426" }]); } catch {}
     const s = await kararIstatistik(c.env?.WATCH_KV);
-    return json(c, { serviceWallet: hesap.address, note: "Every paid verdict carries a receipt signed by the service wallet and is counted here once its payment has settled (verdicts whose payment failed are not counted). The first entry, on 2026-11-29, is a one-time test purchase by the operator. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.", ...(s || { total: 0 }) });
+    return json(c, { serviceWallet: hesap.address, note: "Every paid verdict carries a receipt signed by the service wallet and is counted here once its payment has settled (verdicts whose payment failed are not counted). The first entry, on 2026-11-29, is a one-time test purchase by the operator. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.", ...(s || { total: 0 }), externalPayments: DIS_ODEMELER });
   });
 
   // ───────── İmza öncesi işlem kontrolü ─────────
