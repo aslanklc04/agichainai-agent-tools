@@ -18,7 +18,7 @@ const CAGRILAR = parseAbi([
   "function redeem(uint256 shares, address receiver, address owner)",
   "function withdraw(uint256 assets, address receiver, address owner)",
 ]);
-const KAYIT_ABI = parseAbi(["function flagged(address[]) view returns (bool[])"]);
+const KAYIT_ABI = parseAbi(["function durumlar(address[]) view returns (uint8[])"]);
 const PERMIT2_ABI = parseAbi(["function approve(address token, address spender, uint160 amount, uint48 expiration)"]);
 const ERC20_BILGI = parseAbi(["function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)"]);
 export const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
@@ -211,8 +211,11 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE, kayit
     }
     const adresler = [...new Set(ilgili.filter((a) => isAddress(String(a))).map((a) => getAddress(a)))];
     try {
-      const isaret = await okur.readContract({ address: getAddress(kayit), abi: KAYIT_ABI, functionName: "flagged", args: [adresler] });
-      adresler.forEach((a, i) => { if (isaret[i]) ekle("BLOCK", "REPORTED_SCAM_ADDRESS", `${a} is listed in the AGIChainAI scam registry (a bonded report that passed its challenge window).`); });
+      const durum = await okur.readContract({ address: getAddress(kayit), abi: KAYIT_ABI, functionName: "durumlar", args: [adresler] });
+      adresler.forEach((a, i) => {
+        if (Number(durum[i]) === 2) ekle("BLOCK", "REPORTED_SCAM_ADDRESS", `${a} has a bonded scam report in the AGIChainAI registry that passed its challenge window unchallenged or was upheld.`);
+        else if (Number(durum[i]) === 1) ekle("WARN", "SCAM_REPORT_PENDING", `${a} has a bonded scam report in the AGIChainAI registry that is still inside its challenge window; treat with caution.`);
+      });
     } catch (e) { if (agHatasi(e) && !geriCevrildi(e)) throw e; }
   }
 

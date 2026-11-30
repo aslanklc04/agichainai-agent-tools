@@ -113,7 +113,7 @@ await k("scam registry: a reported address is blocked only after its challenge w
   await yaz(reg, ["function bildir(address,uint8,bytes32,string) returns (uint256)"], "bildir", [S, 1, "0x" + "11".repeat(32), "ipfs://kanit"]);
   const opts = { bilinen, kayit: reg };
   const once = await txKontrol(okur, ay, { from: BOT, to: S, value: "1000" }, opts);
-  assert.ok(!kodlar(once).includes("REPORTED_SCAM_ADDRESS"), JSON.stringify(once.findings));
+  assert.ok(!kodlar(once).includes("REPORTED_SCAM_ADDRESS") && kodlar(once).includes("SCAM_REPORT_PENDING"), JSON.stringify(once.findings));
   await okur.request({ method: "evm_increaseTime", params: [61] }); await okur.request({ method: "evm_mine", params: [] });
   await yaz(reg, ["function kesinlestir(uint256)"], "kesinlestir", [0n]);
   const a = await txKontrol(okur, ay, { from: BOT, to: S, value: "1000" }, opts);

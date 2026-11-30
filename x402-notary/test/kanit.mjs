@@ -1,0 +1,22 @@
+// Evidence check on a local hardhat node (dex: `npx hardhat node`).
+import assert from "node:assert";
+import { createPublicClient, createWalletClient, http, defineChain, parseEther } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { kanitDogrula, kanitHash } from "../src/kanit.js";
+const chain = defineChain({ id: 31337, name: "hardhat", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: ["http://127.0.0.1:8545"] } } });
+const kurban = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+const okur = createPublicClient({ chain, transport: http() });
+const w = createWalletClient({ account: kurban, chain, transport: http() });
+const HEDEF = "0x000000000000000000000000000000000000bad2";
+const h = await w.sendTransaction({ to: HEDEF, value: parseEther("0.1") });
+await okur.waitForTransactionReceipt({ hash: h });
+const h2 = await w.sendTransaction({ to: "0x000000000000000000000000000000000000beef", value: 1n });
+await okur.waitForTransactionReceipt({ hash: h2 });
+const iyi = await kanitDogrula(okur, { version: 1, chainId: 31337, target: HEDEF, category: 1, victimTxs: [h], description: "sent to a fake airdrop" }, { chainId: 31337 });
+assert.equal(iyi.recommendation, "accept"); assert.equal(iyi.distinctVictims, 1);
+const kotu = await kanitDogrula(okur, { version: 1, chainId: 31337, target: HEDEF, category: 1, victimTxs: [h2] }, { chainId: 31337 });
+assert.equal(kotu.recommendation, "reject"); assert.ok(kotu.problems[0].includes("does not move funds"));
+const bos = await kanitDogrula(okur, { version: 1, chainId: 1, target: "x", victimTxs: [] }, { chainId: 31337 });
+assert.equal(bos.recommendation, "reject"); assert.ok(bos.problems.length >= 3);
+assert.match(kanitHash({ a: 1 }), /^0x[0-9a-f]{64}$/);
+console.log("kanit: 4/4");
