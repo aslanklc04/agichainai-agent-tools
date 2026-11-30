@@ -18,6 +18,7 @@ function pinned(client, blockNumber) {
     getBalance: add(client.getBalance),
     getCode: add(client.getCode),
     getTransactionCount: add(client.getTransactionCount),
+    simBlock: blockNumber,
   };
 }
 

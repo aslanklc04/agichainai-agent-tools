@@ -2,7 +2,7 @@
 // kendi adresine konarak eth_call ile o adresten simüle edilir. ETH ve ilgili tokenlerdeki değişim, verilen
 // onaylar ve alıcı/harcayan riskleri ölçülür; ALLOW / WARN / BLOCK kararı döner. Zincire hiçbir şey gönderilmez.
 import { decodeFunctionData, encodeFunctionData, decodeFunctionResult, decodeErrorResult, getAddress, parseAbi, formatUnits, formatEther, isAddress, zeroAddress } from "viem";
-import { TX_CODE, TX_ABI } from "./tx-bytecode.js";
+import { TX_CODE, TX_ABI, OKUR_CODE, OKUR_ABI } from "./tx-bytecode.js";
 import { agHatasi } from "./lplock.js";
 
 // Geri çevrilen çağrı (token değil, fonksiyon yok) ağ hatası değildir; bazı düğümler bunu iç RPC hatası gibi sarar.
@@ -15,6 +15,8 @@ const CAGRILAR = parseAbi([
   "function transfer(address to, uint256 amount)",
   "function transferFrom(address from, address to, uint256 amount)",
   "function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)",
+  "function redeem(uint256 shares, address receiver, address owner)",
+  "function withdraw(uint256 assets, address receiver, address owner)",
 ]);
 const PERMIT2_ABI = parseAbi(["function approve(address token, address spender, uint160 amount, uint48 expiration)"]);
 const ERC20_BILGI = parseAbi(["function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)"]);
@@ -72,6 +74,30 @@ async function adresBilgisi(okur, a) {
   return { kontrat: !!kod && kod !== "0x" && !delege, delege, nonce };
 }
 
+// eth_simulateV1: işlem cüzdanın KENDİ kodu ve durumuyla çalışır (EIP-7702 cüzdanlar, "çağıran kontrat olmasın"
+// kontrolleri dahil). Bakiyeler ayrı bir yardımcı adresteki okuyucu ile işlemden önce ve sonra okunur.
+// Düğüm desteklemiyorsa null döner.
+const OKUR_ADRES = "0x00000000000000000000000000000000a91c0de5";
+const hex = (n) => "0x" + n.toString(16);
+async function simuleV1(okur, cuzdan, hedef, deger, data, tokenler) {
+  const oku = { to: OKUR_ADRES, data: encodeFunctionData({ abi: OKUR_ABI, functionName: "oku", args: [cuzdan, tokenler] }) };
+  const blok = okur.simBlock !== undefined ? hex(okur.simBlock) : "latest";
+  let r;
+  try {
+    r = await okur.request({ method: "eth_simulateV1", params: [{ blockStateCalls: [{ stateOverrides: { [OKUR_ADRES]: { code: OKUR_CODE } }, calls: [oku, { from: cuzdan, to: hedef, value: hex(deger), data, gas: hex(15_000_000n), maxFeePerGas: "0x0", maxPriorityFeePerGas: "0x0" }, oku] }], validation: false }, blok] });
+  } catch (e) {
+    if (agHatasi(e) && !/simulate|not (found|supported|available)|does not exist|unknown method|-32601/i.test(String(e.details || e.message))) throw e;
+    return null;
+  }
+  const c = r?.[0]?.calls;
+  if (!Array.isArray(c) || c.length !== 3 || c[0].status !== "0x1" || c[2].status !== "0x1") return null;
+  const once = decodeFunctionResult({ abi: OKUR_ABI, functionName: "oku", data: c[0].returnData });
+  const sonra = decodeFunctionResult({ abi: OKUR_ABI, functionName: "oku", data: c[2].returnData });
+  const ok = c[1].status === "0x1";
+  const geri = ok ? c[1].returnData : (c[1].error?.data || c[1].returnData || "0x");
+  return { ok, geri, gaz: BigInt(c[1].gasUsed || 0), farklar: once.map((b, i) => sonra[i] - b), cokme: ok ? null : (c[1].error?.data ? null : String(c[1].error?.message || "").slice(0, 160) || null) };
+}
+
 /**
  * @param {object} istek { from, to, data?, value?, expect? { maxSpendEth?, mustReceive? } }
  */
@@ -106,13 +132,16 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}
 
   // 3) Simülasyon: cüzdanın kendi adresinden
   const [ethBakiye, hedefBilgi] = await Promise.all([okur.getBalance({ address: cuzdan }), adresBilgisi(okur, hedef)]);
-  let s;
-  try {
-    const r = await okur.call({ account: cuzdan, to: cuzdan, gas: 15_000_000n, data: encodeFunctionData({ abi: TX_ABI, functionName: "dene", args: [hedef, deger, data, tokenler.map((t) => t.adres)] }), stateOverride: [{ address: cuzdan, code: TX_CODE }] });
-    s = decodeFunctionResult({ abi: TX_ABI, functionName: "dene", data: r.data });
-  } catch (e) {
-    if (agHatasi(e)) throw e;
-    s = { ok: false, geri: "0x", gaz: 0n, farklar: [], cokme: String(e.shortMessage || e.message).split("\n")[0].slice(0, 160) };
+  let s = await simuleV1(okur, cuzdan, hedef, deger, data, tokenler.map((t) => t.adres));
+  if (!s) {
+    // Düğüm eth_simulateV1 bilmiyorsa eski yol: cüzdan adresine geçici simülatör kodu.
+    try {
+      const r = await okur.call({ account: cuzdan, to: cuzdan, gas: 15_000_000n, data: encodeFunctionData({ abi: TX_ABI, functionName: "dene", args: [hedef, deger, data, tokenler.map((t) => t.adres)] }), stateOverride: [{ address: cuzdan, code: TX_CODE }] });
+      s = decodeFunctionResult({ abi: TX_ABI, functionName: "dene", data: r.data });
+    } catch (e) {
+      if (agHatasi(e)) throw e;
+      s = { ok: false, geri: "0x", gaz: 0n, farklar: [], cokme: String(e.shortMessage || e.message).split("\n")[0].slice(0, 160) };
+    }
   }
 
   // 4) Değişimler
@@ -153,6 +182,10 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}
       const [tok, harcayan, miktar] = cagri.args, hb = await adresBilgisi(okur, getAddress(harcayan));
       if (!hb.kontrat && miktar > 0n) ekle("BLOCK", "PERMIT2_TO_NON_CONTRACT", `Permit2 allowance for ${tok} to ${harcayan}, ${hb.delege ? "an EIP-7702 delegated wallet" : "an address with no code"}.`);
       else if (!ad(getAddress(harcayan))) ekle("WARN", "PERMIT2_UNKNOWN_SPENDER", `Permit2 allowance for ${tok} to unrecognised contract ${harcayan}.`);
+    } else if ((cagri.tur === "redeem" || cagri.tur === "withdraw") && getAddress(cagri.args[2]) === cuzdan && getAddress(cagri.args[1]) !== cuzdan) {
+      // ERC-4626: the wallet's own vault position is paid out to another address (seen in a real $500k Base phishing loss).
+      const alici = getAddress(cagri.args[1]), ab = await adresBilgisi(okur, alici);
+      ekle(ab.kontrat ? "WARN" : "BLOCK", "WITHDRAW_TO_OTHER_ADDRESS", `${cagri.tur === "redeem" ? "Redeems" : "Withdraws"} this wallet's ${tAd} vault position and pays it to ${ad(alici) || alici}, not to the wallet itself${ab.kontrat ? "" : ` (${ab.delege ? "an EIP-7702 delegated wallet" : "a plain wallet"})`}.`);
     } else if (cagri.tur === "transfer" || cagri.tur === "transferFrom") {
       const alici = getAddress(cagri.tur === "transfer" ? cagri.args[0] : cagri.args[1]);
       if (alici === hedef) ekle("BLOCK", "SEND_TO_TOKEN_CONTRACT", `Sends ${tAd} to the token contract itself; such tokens are usually lost for good.`);
