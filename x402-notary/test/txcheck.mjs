@@ -25,6 +25,7 @@ const router = await kur("periphery/UniswapV2Router02.sol/UniswapV2Router02.json
 const tok = await kur("token/GuvenliToken.sol/GuvenliToken.json", ["Test", "TST", 1_000_000n]);
 const odul = await kur("test/SimTokenlari.sol/SahteOdul.json");
 const nft = await kur("test/TestNft.sol/TestNft.json");
+const kasa = await kur("test/TestVault.sol/TestVault.json", [tok]);
 const ay = { weth, usdc: tok };
 const bilinen = { [router]: "Test Router" };
 const sonra = async () => (await okur.getBlock()).timestamp + 3600n;
@@ -32,6 +33,8 @@ await yaz(tok, ["function approve(address,uint256) returns (bool)"], "approve", 
 await yaz(router, ["function addLiquidityETH(address,uint256,uint256,uint256,address,uint256) payable returns (uint256,uint256,uint256)"], "addLiquidityETH", [tok, parseEther("100000"), 0n, 0n, sahip.address, await sonra()], parseEther("10"));
 await yaz(tok, ["function transfer(address,uint256) returns (bool)"], "transfer", [BOT, parseEther("1000")]);
 await yaz(nft, ["function bas(address,uint256)"], "bas", [BOT, 1n]);
+await yaz(tok, ["function approve(address,uint256) returns (bool)"], "approve", [kasa, parseEther("500")]);
+await yaz(kasa, ["function deposit(uint256,address) returns (uint256)"], "deposit", [parseEther("500"), BOT]);
 const ERC = parseAbi(["function approve(address,uint256)", "function transfer(address,uint256)", "function setApprovalForAll(address,bool)"]);
 const kontrol = (istek) => txKontrol(okur, ay, { from: BOT, ...istek }, { bilinen });
 
@@ -96,4 +99,26 @@ await k("token sent to ANOTHER token contract: BLOCK SEND_TO_TOKEN_CONTRACT", as
   const r = await kontrol({ to: tok, data: encodeFunctionData({ abi: ERC, functionName: "transfer", args: [weth, parseEther("1")] }) });
   assert.equal(r.verdict, "BLOCK", JSON.stringify(r.findings)); assert.ok(kodlar(r).includes("SEND_TO_TOKEN_CONTRACT"));
 });
-console.log(`txcheck: ${n}/12`);
+await k("vault redeem paid to another wallet: BLOCK WITHDRAW_TO_OTHER_ADDRESS; redeem to self: no such finding", async () => {
+  const V = parseAbi(["function redeem(uint256,address,address)", "function withdraw(uint256,address,address)"]);
+  const a = await kontrol({ to: kasa, data: encodeFunctionData({ abi: V, functionName: "redeem", args: [parseEther("100"), YABANCI, BOT] }) });
+  assert.equal(a.verdict, "BLOCK", JSON.stringify(a.findings)); assert.ok(kodlar(a).includes("WITHDRAW_TO_OTHER_ADDRESS"));
+  const b = await kontrol({ to: kasa, data: encodeFunctionData({ abi: V, functionName: "withdraw", args: [parseEther("100"), BOT, BOT] }) });
+  assert.ok(!kodlar(b).includes("WITHDRAW_TO_OTHER_ADDRESS") && b.verdict !== "BLOCK", JSON.stringify(b.findings));
+});
+await k("scam registry: a reported address is blocked only after its challenge window", async () => {
+  const S = "0x000000000000000000000000000000000000bad1";
+  const reg = await kur("registry/ScamRegistry.sol/ScamRegistry.json", [tok, parseEther("10"), 60n, sahip.address]);
+  await yaz(tok, ["function approve(address,uint256) returns (bool)"], "approve", [reg, parseEther("10")]);
+  await yaz(reg, ["function bildir(address,uint8,bytes32,string) returns (uint256)"], "bildir", [S, 1, "0x" + "11".repeat(32), "ipfs://kanit"]);
+  const opts = { bilinen, kayit: reg };
+  const once = await txKontrol(okur, ay, { from: BOT, to: S, value: "1000" }, opts);
+  assert.ok(!kodlar(once).includes("REPORTED_SCAM_ADDRESS"), JSON.stringify(once.findings));
+  await okur.request({ method: "evm_increaseTime", params: [61] }); await okur.request({ method: "evm_mine", params: [] });
+  await yaz(reg, ["function kesinlestir(uint256)"], "kesinlestir", [0n]);
+  const a = await txKontrol(okur, ay, { from: BOT, to: S, value: "1000" }, opts);
+  assert.equal(a.verdict, "BLOCK"); assert.ok(kodlar(a).includes("REPORTED_SCAM_ADDRESS"));
+  const b = await txKontrol(okur, ay, { from: BOT, to: tok, data: encodeFunctionData({ abi: ERC, functionName: "transfer", args: [S, 1n] }) }, opts);
+  assert.equal(b.verdict, "BLOCK"); assert.ok(kodlar(b).includes("REPORTED_SCAM_ADDRESS"));
+});
+console.log(`txcheck: ${n}/14`);
