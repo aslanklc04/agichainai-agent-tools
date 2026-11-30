@@ -21,7 +21,7 @@ import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, o
 import { kalkanOnayi } from "./shield.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.8";
+export const SURUM = "1.6.9";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
