@@ -17,11 +17,12 @@ import { createPublicClient, createWalletClient, http, fallback, getAddress, isH
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
 import { txKontrol } from "./txcheck.js";
+import { kanitDogrula, kanitHash } from "./kanit.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, odenmisleriTasi, istekOzeti } from "./receipt.js";
 import { kalkanOnayi } from "./shield.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.6.9";
+export const SURUM = "1.7.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -717,6 +718,32 @@ export function uygulamaKur(ay) {
     let govde = {}; try { govde = await c.req.json(); } catch {}
     return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
   });
+  // Bonded scam address registry: how to report, and a free evidence check (the arbiter's recommendation).
+  app.get("/registry", (c) => json(c, {
+    name: "AGIChainAI Scam Registry",
+    contract: ay.lp.scamRegistry || null,
+    chainId: 8453,
+    bond: "10000 AGI (returned unless your report is overturned)",
+    challengeWindowHours: 48,
+    expiresAfterDays: 365,
+    effectInTxCheck: { pending: "WARN SCAM_REPORT_PENDING", accepted: "BLOCK REPORTED_SCAM_ADDRESS" },
+    report: "bildir(address target, uint8 category, bytes32 evidenceHash, string evidenceURI, bytes32[] victimTxs): 1-5 Base tx hashes in which victims sent funds to the target. Approve the bond in AGI first.",
+    categories: { 1: "phishing / drainer", 2: "address poisoning", 3: "investment / pig-butchering", 4: "impersonation", 9: "other" },
+    evidenceFormat: { version: 1, chainId: 8453, target: "0x…", category: 1, victimTxs: ["0x…"], description: "short, factual, no personal data" },
+    evidenceCheck: `POST ${ay.publicUrl}/registry/evidence-check with the evidence JSON (free)`,
+    arbiter: "During the pilot the arbiter is the AGIChainAI founder wallet and rules by the automatic evidence check; it is to move to an independent court.",
+    disclaimer: "A listing means a bonded report with on-chain evidence was not successfully challenged. It is not a legal finding.",
+  }));
+  app.post("/registry/evidence-check", async (c) => {
+    const s = await ipSiniri(c.env?.WATCH_KV, "k" + (c.req.header("CF-Connecting-IP") || ""), 30);
+    if (!s.ok) return json(c, { error: "daily limit reached" }, 429);
+    let govde = {}; try { govde = await c.req.json(); } catch {}
+    try {
+      const r = await kanitDogrula(okur, govde);
+      return json(c, { ...r, evidenceHash: kanitHash(govde), remainingToday: s.remaining });
+    } catch (e) { return json(c, { error: "Could not read the chain right now." }, 503); }
+  });
+
   app.post("/tx-check/lite", async (c) => {
     const s = await ipSiniri(c.env?.WATCH_KV, "t" + (c.req.header("CF-Connecting-IP") || ""), 20);
     if (!s.ok) return json(c, { error: `free lite limit reached; full check: POST ${ay.publicUrl}/tx-check ($${T_USD})` }, 429);

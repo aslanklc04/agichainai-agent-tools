@@ -25,6 +25,7 @@ const YAKMA = ["0x000000000000000000000000000000000000dEaD", zeroAddress];
 export const BASE_LP = {
   weth: "0x4200000000000000000000000000000000000006",
   usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  scamRegistry: "0x13475e802417d03bc0edd8e0a3bd018235225ab6", // AGIChainAI ScamRegistry (bonded reports)
   ethUsd: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
   v2: [
     { dex: "uniswap-v2", factory: "0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6" },

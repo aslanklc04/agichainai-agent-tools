@@ -18,6 +18,7 @@ const CAGRILAR = parseAbi([
   "function redeem(uint256 shares, address receiver, address owner)",
   "function withdraw(uint256 assets, address receiver, address owner)",
 ]);
+const KAYIT_ABI = parseAbi(["function durumlar(address[]) view returns (uint8[])"]);
 const PERMIT2_ABI = parseAbi(["function approve(address token, address spender, uint160 amount, uint48 expiration)"]);
 const ERC20_BILGI = parseAbi(["function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)"]);
 export const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
@@ -105,7 +106,7 @@ async function simuleV1(okur, cuzdan, hedef, deger, data, tokenler) {
 /**
  * @param {object} istek { from, to, data?, value?, expect? { maxSpendEth?, mustReceive? } }
  */
-export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}) {
+export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE, kayit = ay.scamRegistry } = {}) {
   const { from, to } = istek || {};
   if (!isAddress(String(from || ""))) throw hata("from must be the 0x address that will sign");
   if (!isAddress(String(to || ""))) throw hata("to must be a 0x address");
@@ -197,6 +198,25 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE } = {}
       else if (tokenler.some((x) => x.adres === alici)) ekle("BLOCK", "SEND_TO_TOKEN_CONTRACT", `Sends ${tAd} to ${alici}, which is another token contract (${tokenler.find((x) => x.adres === alici).sembol || "ERC-20"}); tokens sent to a token contract are usually lost for good.`);
       else { const ab = await adresBilgisi(okur, alici); if (!ab.kontrat && ab.nonce === 0) ekle("WARN", "NEW_RECIPIENT", `Sends ${tAd} to ${alici}, an address that has never sent a transaction; check it is not a look-alike of an address you use.`); }
     }
+  }
+
+  // Bildirilmiş dolandırıcı adres kaydı (AGI teminatlı, itiraz süresi geçmiş kayıtlar)
+  if (kayit && isAddress(String(kayit))) {
+    const ilgili = [hedef];
+    if (cagri) {
+      if (["approve", "increaseAllowance", "setApprovalForAll", "transfer"].includes(cagri.tur)) ilgili.push(cagri.args[0]);
+      if (cagri.tur === "transferFrom") ilgili.push(cagri.args[1]);
+      if (cagri.tur === "permit2Approve") ilgili.push(cagri.args[1]);
+      if (cagri.tur === "redeem" || cagri.tur === "withdraw") ilgili.push(cagri.args[1]);
+    }
+    const adresler = [...new Set(ilgili.filter((a) => isAddress(String(a))).map((a) => getAddress(a)))];
+    try {
+      const durum = await okur.readContract({ address: getAddress(kayit), abi: KAYIT_ABI, functionName: "durumlar", args: [adresler] });
+      adresler.forEach((a, i) => {
+        if (Number(durum[i]) === 2) ekle("BLOCK", "REPORTED_SCAM_ADDRESS", `${a} has a bonded scam report in the AGIChainAI registry that passed its challenge window unchallenged or was upheld.`);
+        else if (Number(durum[i]) === 1) ekle("WARN", "SCAM_REPORT_PENDING", `${a} has a bonded scam report in the AGIChainAI registry that is still inside its challenge window; treat with caution.`);
+      });
+    } catch (e) { if (agHatasi(e) && !geriCevrildi(e)) throw e; }
   }
 
   // Para çıkıyor ama karşılığında hiçbir şey gelmiyor (bir onay ya da düz gönderim değilse şüpheli)
