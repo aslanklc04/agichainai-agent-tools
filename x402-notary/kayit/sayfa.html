@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scam Registry · AGIChainAI</title>
+<meta name="description" content="Report a scam address on Base with on-chain evidence, check the evidence first, and see every entry and its status.">
+<style>
+:root { --bg:#f7f7f5; --card:#fff; --ink:#1b1d21; --muted:#5f6670; --line:#dfe1e5; --accent:#2457c5; --ok:#17734a; --okbg:#e8f5ee; --err:#a3261c; --errbg:#fbecea; --info:#36507a; --infobg:#eaf0fa; --warn:#8a5a00; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14161a; --card:#1c1f24; --ink:#e7e9ec; --muted:#9aa1ab; --line:#30343b; --accent:#7ea3f2; --ok:#6fd3a0; --okbg:#173326; --err:#f39b92; --errbg:#3a1d1a; --info:#a9c0ea; --infobg:#1c2a40; --warn:#e7b75c; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width:880px; margin:0 auto; padding:24px 16px 64px; }
+h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.15rem; margin:0 0 12px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin:16px 0; }
+label { display:block; font-weight:600; margin:12px 0 4px; }
+input, select, textarea { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; }
+textarea { resize:vertical; }
+button { font:inherit; background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; margin:8px 8px 0 0; cursor:pointer; }
+button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+a { color:var(--accent); } .mono { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.92em; }
+.muted { color:var(--muted); } .small { font-size:.85rem; }
+.msg { border-radius:6px; padding:10px 12px; margin-top:10px; overflow-wrap:anywhere; }
+.msg.ok { background:var(--okbg); color:var(--ok); } .msg.err { background:var(--errbg); color:var(--err); } .msg.info { background:var(--infobg); color:var(--info); }
+.msg ul { margin:6px 0 0; padding-left:20px; }
+.risk { border-left:3px solid var(--warn); padding:4px 12px; margin:12px 0; }
+.risk li { margin:4px 0; }
+pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; overflow:auto; font-size:.85rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.entry { border-top:1px solid var(--line); padding:12px 0; } .entry:first-child { border-top:0; }
+.row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.tag { font-size:.8rem; border:1px solid var(--line); border-radius:999px; padding:1px 8px; color:var(--muted); }
+.status { font-weight:600; }
+.entry.accepted .status, .entry.removal .status { color:var(--err); } .entry.pending .status, .entry.finalizable .status, .entry.challenged .status { color:var(--warn); }
+.entry.rejected .status, .entry.removed .status, .entry.expired .status { color:var(--muted); }
+details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; } @media (max-width:640px) { .grid { grid-template-columns:1fr; } }
+#wallet { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Scam Registry on Base</h1>
+  <p class="muted">Report an address that took funds from victims. The report locks a bond in AGI and points to the victims' transactions. If nobody challenges it within the challenge window, AGIChainAI Tx Check blocks transactions that send funds to it. Contract <span id="registryAddr"></span>.</p>
+  <div class="risk small">
+    <strong>Read before you report</strong>
+    <ul>
+      <li>A listing means a bonded report with on-chain evidence was not successfully challenged. It is not a legal finding. Write facts only, no names or personal data.</li>
+      <li>Your bond is returned when you withdraw or the entry expires, but you lose it to the challenger if the arbiter rules your report wrong.</li>
+      <li>During the pilot the arbiter is a single wallet (the AGIChainAI founder), ruling by the automatic evidence check. This is centralized.</li>
+      <li>The contract has not been independently audited. Use amounts you can afford to lose.</li>
+      <li>AGI has very thin liquidity and its price is unstable; the bond's value in dollars can change a lot.</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>Wallet</h2>
+    <div id="wallet"></div><div id="walletMsg"></div>
+  </section>
+
+  <section>
+    <h2>1. Prepare the evidence</h2>
+    <div class="grid">
+      <div><label for="target">Reported address</label><input id="target" class="mono" placeholder="0x…" autocomplete="off"></div>
+      <div><label for="category">Category</label>
+        <select id="category"><option value="1">Phishing / drainer</option><option value="2">Address poisoning</option><option value="3">Investment / pig-butchering</option><option value="4">Impersonation</option><option value="9">Other</option></select></div>
+    </div>
+    <label for="txs">Victim transactions on Base (1–5 hashes, one per line)</label>
+    <textarea id="txs" class="mono" rows="3" placeholder="0x… (a transaction in which a victim sent ETH or tokens to the reported address)"></textarea>
+    <label for="desc">Description <span id="descCount" class="muted small">0/1000</span></label>
+    <textarea id="desc" rows="3" maxlength="1000" placeholder="What happened, when, and a public source if there is one. Facts only, no personal data."></textarea>
+    <button id="check">Check evidence (free)</button>
+    <div id="checkOut"></div>
+    <div id="jsonBox" hidden>
+      <label>Evidence document (its keccak256 goes on-chain)</label>
+      <pre id="json"></pre>
+      <button class="secondary" id="download">Download evidence.json</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Report</h2>
+    <label for="uriMode">Where the evidence is stored</label>
+    <select id="uriMode"><option value="data">On-chain, inside the transaction (recommended, nothing to host)</option><option value="url">My own https:// or ipfs:// link to evidence.json</option></select>
+    <input id="uri" class="mono" placeholder="https://… or ipfs://…" hidden>
+    <label class="small"><input type="checkbox" id="ack" style="width:auto"> I have read the risks above and my report states facts only.</label>
+    <button id="submit" disabled>Approve bond and report</button>
+    <p class="small muted">The button turns on after the evidence check recommends "accept". Your wallet asks you to approve exactly the bond amount (not unlimited), then to send the report.</p>
+    <div id="submitOut"></div>
+  </section>
+
+  <section>
+    <h2>Entries</h2>
+    <p class="small muted" id="params">Loading…</p>
+    <button class="secondary" id="refresh">Refresh</button>
+    <div id="list"></div>
+    <p class="small muted">Anyone can challenge a pending entry or ask to remove an accepted one by locking the same bond; the arbiter decides and the winner receives both bonds. Anyone can finalize a pending entry after the window, or close an expired one.</p>
+  </section>
+  <p class="small muted">Read-only API: <a href="https://agichainai-notary.aslanklc04.workers.dev/registry">/registry</a>. Source: <a href="https://github.com/aslanklc04/agichainai-agent-tools/tree/main/registry">GitHub</a>.</p>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>
