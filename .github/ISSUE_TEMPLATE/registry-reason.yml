@@ -1,0 +1,52 @@
+name: Scam Registry — challenge or removal reason
+description: Publish the reason for a challenge or removal request on the AGIChainAI Scam Registry (Base). Only its hash goes on-chain; the arbiter reads it here.
+title: "Registry entry #<id>: challenge reason"
+labels: ["registry-reason"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The registry contract stores only `keccak256` of your reason. Paste **exactly** the text you hashed
+        (leading and trailing whitespace is trimmed), so the arbiter and anyone else can check it against the
+        hash in your transaction. The report page (`registry/bildir.html`) opens this form prefilled.
+        Do not post personal data (names, phone numbers, home addresses) about anyone.
+  - type: input
+    id: entry
+    attributes:
+      label: Registry entry id
+      placeholder: "0"
+    validations:
+      required: true
+  - type: dropdown
+    id: action
+    attributes:
+      label: Action
+      options: ["challenge (itirazEt)", "removal request (kaldirmaIste)"]
+    validations:
+      required: true
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction on BaseScan
+      placeholder: "https://basescan.org/tx/0x…"
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Reason hash (bytes32 from the transaction)
+      placeholder: "0x…"
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason (exact text)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Supporting links (optional)
+      description: Public links that back the reason (transactions, posts, archived pages).

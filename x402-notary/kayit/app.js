@@ -272,14 +272,37 @@ async function bildirGonder() {
 }
 
 // Challenge / removal need the same bond and a public reason (only its hash goes on-chain).
+// The reason is published as a GitHub issue (prefilled link below) so the arbiter and anyone else can read it
+// and check it against the hash in the transaction.
+export const GEREKCE_REPO = "https://github.com/aslanklc04/agichainai-agent-tools";
+export function gerekceIssueLinki({ id, fn, gerekce, hash, tx }) {
+  const tur = fn === "itirazEt" ? "challenge" : "removal request";
+  const govde = [
+    `Registry entry: #${id}`,
+    `Action: ${tur}`,
+    `Transaction: ${tx ? AYAR.explorer + "/tx/" + tx : "(not sent yet)"}`,
+    `Reason hash (keccak256 of the exact text below, trimmed): ${hash}`,
+    "", "Reason (exact text):", "", "```text", String(gerekce).trim(), "```",
+  ].join("\n");
+  const q = new URLSearchParams({ title: `Registry entry #${id}: ${tur} reason`, labels: "registry-reason", body: govde });
+  return `${GEREKCE_REPO}/issues/new?${q}`;
+}
+export const gerekceAramaLinki = (id) => `${GEREKCE_REPO}/issues?${new URLSearchParams({ q: `is:issue "Registry entry: #${id}"` })}`;
+
 async function teminatliIslem(fn, id, gerekce, kutu) {
   if (String(gerekce).trim().length < 20) { mesaj(kutu, "err", "Write a reason (at least 20 characters). Publish the same text where the arbiter can read it; only its hash goes on-chain."); return; }
   try {
     await baglan(); await cuzdanGoster();
     if (cuzdan.bakiye < bilgi.bond) throw new Error(`A ${fn === "itirazEt" ? "challenge" : "removal request"} locks the same bond: ${agiYaz(bilgi.bond)}. This wallet has ${agiYaz(cuzdan.bakiye)}.`);
     if (cuzdan.izin < bilgi.bond) { await gonder(bilgi.agi, ERC20, "approve", [AYAR.registry, bilgi.bond], (m, h) => mesaj(kutu, "info", "Step 1/2: " + m, h)); await cuzdanGoster(); }
-    const hash = await gonder(AYAR.registry, KAYIT, fn, [BigInt(id), gerekceHash(gerekce)], (m, h) => mesaj(kutu, "info", "Step 2/2: " + m, h));
-    mesaj(kutu, "ok", `Done. Reason hash ${gerekceHash(gerekce)}. The arbiter decides; the winner receives both bonds.`, hash);
+    const h = gerekceHash(gerekce);
+    const hash = await gonder(AYAR.registry, KAYIT, fn, [BigInt(id), h], (m, x) => mesaj(kutu, "info", "Step 2/2: " + m, x));
+    // The list is re-rendered below (which drops this entry's box), so the result goes to a box outside the list.
+    const dis = $("#listOut");
+    dis.replaceChildren(el("div", { class: "msg ok" },
+      `Done (entry #${id}). Reason hash ${h}. The arbiter decides; the winner receives both bonds. `, txLink(hash), " ",
+      el("a", { href: gerekceIssueLinki({ id, fn, gerekce, hash: h, tx: hash }), target: "_blank", rel: "noopener", id: "reasonIssue" }, "Publish the reason on GitHub (prefilled)"),
+      " — the arbiter reads reasons there."));
     await listeGoster();
   } catch (e) { mesaj(kutu, "err", hataMetni(e)); }
 }
@@ -302,6 +325,12 @@ function eylemler(k, d) {
   if (d.kod === "expired") alan.append(el("button", { onclick: () => basitIslem("temizle", [BigInt(k.id)], kutu, "Closed; the bond went back to the reporter.") }, "Close expired entry"));
   if (ben && getAddress(k.bildiren) === ben && (Number(k.durum) === 1 || Number(k.durum) === 3))
     alan.append(el("button", { class: "secondary", onclick: () => confirm("Withdraw your report and get your bond back?") && basitIslem("geriCek", [BigInt(k.id)], kutu, "Withdrawn; your bond is back.") }, "Withdraw my report"));
+  if (Number(k.durum) === 2 || Number(k.durum) === 4) {
+    const ta = el("textarea", { rows: "2", placeholder: "Paste a published reason to compare with the hash in the challenge transaction" });
+    const cikti = el("span", { class: "mono small" });
+    alan.append(el("a", { href: gerekceAramaLinki(k.id), target: "_blank", rel: "noopener" }, "Published reasons"), " ",
+      el("details", {}, el("summary", {}, "Hash a reason"), ta, el("button", { class: "secondary", onclick: () => { cikti.textContent = ta.value.trim() ? gerekceHash(ta.value) : ""; } }, "Compute hash"), " ", cikti));
+  }
   if (ben && ben === bilgi.hakem && (Number(k.durum) === 2 || Number(k.durum) === 4))
     alan.append(el("span", { class: "muted" }, "Arbiter: "),
       el("button", { onclick: () => confirm(`Rule entry #${k.id} CORRECT (keep listed)?`) && basitIslem("karar", [BigInt(k.id), true], kutu, "Ruling recorded: entry stays.") }, "Report is correct"),
@@ -354,4 +383,4 @@ function kur() {
   listeGoster().then(cuzdanGoster).catch(() => {});
 }
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", kur);
-window.KayitSayfa = { AYAR, kanitBelgesi, kanitCoz, kayitDurumu, gerekceHash };
+window.KayitSayfa = { AYAR, kanitBelgesi, kanitCoz, kayitDurumu, gerekceHash, gerekceIssueLinki };

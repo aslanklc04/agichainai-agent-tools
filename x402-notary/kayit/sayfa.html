@@ -93,8 +93,9 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
     <h2>Entries</h2>
     <p class="small muted" id="params">Loading…</p>
     <button class="secondary" id="refresh">Refresh</button>
+    <div id="listOut" class="out"></div>
     <div id="list"></div>
-    <p class="small muted">Anyone can challenge a pending entry or ask to remove an accepted one by locking the same bond; the arbiter decides and the winner receives both bonds. Anyone can finalize a pending entry after the window, or close an expired one.</p>
+    <p class="small muted">Anyone can challenge a pending entry or ask to remove an accepted one by locking the same bond and publishing the reason (a GitHub issue; only its hash goes on-chain); the arbiter decides and the winner receives both bonds. Anyone can finalize a pending entry after the window, or close an expired one.</p>
   </section>
   <p class="small muted">Read-only API: <a href="https://agichainai-notary.aslanklc04.workers.dev/registry">/registry</a>. Source: <a href="https://github.com/aslanklc04/agichainai-agent-tools/tree/main/registry">GitHub</a>.</p>
 </main>

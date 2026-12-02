@@ -147,6 +147,17 @@ try {
     await p.locator("#list textarea").fill(gerekce);
     await p.locator("#list button", { hasText: "Challenge (locks" }).click();
     await durumBekle("#list", "Challenged: waiting for the arbiter");
+    // The result stays visible after the list re-renders, with a prefilled GitHub issue carrying the exact text and hash.
+    const h = keccak256(stringToHex(gerekce));
+    assert.match(await p.textContent("#listOut"), new RegExp("Reason hash " + h));
+    const link = new URL(await p.getAttribute("#reasonIssue", "href"));
+    assert.equal(link.origin + link.pathname, "https://github.com/aslanklc04/agichainai-agent-tools/issues/new");
+    assert.equal(link.searchParams.get("title"), "Registry entry #0: challenge reason");
+    assert.ok(link.searchParams.get("body").includes(gerekce) && link.searchParams.get("body").includes(h));
+    await p.locator("#list summary", { hasText: "Hash a reason" }).click();
+    await p.locator("#list details:has(summary:text('Hash a reason')) textarea").fill("  " + gerekce + "\n");
+    await p.locator("#list button", { hasText: "Compute hash" }).click();
+    await durumBekle("#list", h);
     assert.equal(await okur.readContract({ address: reg, abi: REG, functionName: "kayitlar", args: [0n] }).then((x) => x[4]), 2);
     assert.equal(await okur.readContract({ address: agi, abi: TOK, functionName: "balanceOf", args: [reg] }), 2n * BOND);
   });
