@@ -43,6 +43,8 @@ function kur(env, url) {
     tokenCheckPrice: env.TOKEN_CHECK_PRICE || "$0.01",
     holderMinAgi: env.HOLDER_MIN_AGI || "1000000",
     holderDaily: env.HOLDER_DAILY || "200",
+    holdMinAgi: env.HOLD_MIN_AGI || "100000",
+    holdShare: env.HOLD_SHARE || "10",
     liteDaily: env.LITE_DAILY || "20",
     dataPrice: env.DATA_PRICE || "$0.001",
     holderDataDaily: env.HOLDER_DATA_DAILY || "2000",

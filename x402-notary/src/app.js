@@ -1,7 +1,7 @@
 import { isAddress } from "viem";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
-import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN } from "./holder.js";
+import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
 // Akış (ödeme ÖNCE tahsil edilir): istek → doğrulama → (ödeme yoksa 402) → ödeme doğrula → ödemeyi tahsil et → zincire yaz.
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
@@ -257,6 +257,7 @@ export function uygulamaKur(ay) {
       endpoints: {
         "POST /notarize": { price: typeof ay.price === "string" ? ay.price + " USDC" : ay.price, body: { hash: "0x + 64 hex chars (SHA-256 of your data)", label: "optional, up to ~50 characters" }, paid: "x402 (exact, USDC on Base)" },
         "POST /pass/activate": { price: "free", body: { tx: "0x… hash of a transaction that burned at least 1,000,000 AGI (transfer to 0x…dEaD)" }, description: "Activates a 30-day AGI pass for the burning wallet (2x burn = 60 days, up to 12x). With a pass, send the signed AGI-HOLDER header for free paid-endpoint calls within daily limits. Status: GET /pass/{address}" },
+        "GET /hold/{address}": { price: "free", description: "AGI holding tier: wallets whose lowest AGI balance over the last 24 hours is at least the threshold get 1/10 of the pass limits free, with the same AGI-HOLDER header. Nothing is burned or locked; no reward or yield." },
         "GET /verdicts/stats": { price: "free", description: "Public log: paid verdicts by service and verdict, receipts per day" },
         "POST /receipt/verify": { price: "free", body: { receipt: "the receipt object from a paid response" }, description: "Checks a verdict receipt: hash intact, signed by the AGIChainAI service wallet, present in the public log" },
         "POST /tx-check": { price: "$0.01 USDC", body: { from: "0x… (signer)", to: "0x…", data: "0x…", value: "wei", expect: { maxSpendEth: "optional", mustReceive: "optional token" } }, description: "Pre-sign check: the transaction is simulated from the signer's own address; ALLOW / WARN / BLOCK with balance changes, approvals and reasons. ALLOW/WARN answers include an Agent Shield approval (EIP-712, valid once, 10 minutes) that ShieldWallet / ShieldGuard contracts require before running the call: https://agichainai.com/exchange/shield.html", paid: "x402 (exact, USDC on Base)" },
@@ -481,6 +482,11 @@ export function uygulamaKur(ay) {
   const H_MIN = BigInt(ay.holderMinAgi || "1000000") * 10n ** 18n;
   const H_GUN = Number(ay.holderDaily || 200);
   const LITE_GUN = Number(ay.liteDaily || 20);
+  // Tutma kademesi: yakım yok; son 24 saatte en az HOLD_MIN AGI tutan cüzdan, geçiş limitinin 1/HOLD_SHARE'i kadar ücretsiz çağrı alır.
+  const HOLD_MIN = BigInt(ay.holdMinAgi || "100000") * 10n ** 18n;
+  const HOLD_PAY = Math.max(1, Number(ay.holdShare || 10));
+  const tutmaAyar = (gunluk) => ({ minimum: HOLD_MIN, gunluk: Math.max(1, Math.floor(gunluk / HOLD_PAY)) });
+  const tutmaBilgi = (gunluk) => ({ hold: `or, without burning: hold at least ${HOLD_MIN / 10n ** 18n} AGI for 24 hours and send the same AGI-HOLDER header`, holdDailyLimit: tutmaAyar(gunluk).gunluk, holdStatus: ay.publicUrl + "/hold/<your address>" });
   const TC_ORNEK = { verdict: "CAUTION", score: 76, summary: "SELL_TAX_HIGH, OWNER_CAN_CHANGE_FEES", risks: [{ level: "caution", code: "SELL_TAX_HIGH", detail: "Sell tax 12%." }], simulation: { simulated: true, buyOk: true, sellOk: true, buyTaxPct: 0, sellTaxPct: 12, transferTaxPct: 0, roundTripLossPct: 13.1 }, owner: { renounced: false, powers: { feeChange: ["setSellFee(uint256)"] }, proxyImplementation: null }, liquidity: { verdict: "LOCKED_OR_BURNED", rugRisk: "LOW" } };
   const tcBazaar = declareDiscoveryExtension({ input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: { properties: { token: { type: "string", description: "ERC-20 token address on Base" } }, required: ["token"] }, output: { example: TC_ORNEK } });
   const tcKaynak = () => ({
@@ -495,7 +501,7 @@ export function uygulamaKur(ay) {
     const holder = c.req.header("AGI-HOLDER");
     await hazirla();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: TC_FIYAT, network: ay.network, maxTimeoutSeconds: 120 });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, tcKaynak(), hata, tcBazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: H_GUN, message: HOLDER_MESAJ("0x0000000000000000000000000000000000000000", "<ISO time>").replace("0x0000000000000000000000000000000000000000", "<your address>"), docs: "https://agichainai.com/pages/agi.html" }, freeLite: ay.publicUrl + "/token-check/lite?token=0x…" }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, tcKaynak(), hata, tcBazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: H_GUN, ...tutmaBilgi(H_GUN), message: HOLDER_MESAJ("0x0000000000000000000000000000000000000000", "<ISO time>").replace("0x0000000000000000000000000000000000000000", "<your address>"), docs: "https://agichainai.com/pages/agi.html" }, freeLite: ay.publicUrl + "/token-check/lite?token=0x…" }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const gecerli = /^0x[0-9a-fA-F]{40}$/.test(token);
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
@@ -507,11 +513,11 @@ export function uygulamaKur(ay) {
       return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503);
     }
     if (holder && !baslik) {
-      const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk: H_GUN, baslik: holder });
+      const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk: H_GUN, baslik: holder, tutma: tutmaAyar(H_GUN) });
       if (!h.ok) return odemeIste(h.reason);
-      console.log("HOLDER_CHECK", JSON.stringify({ address: h.address, token }));
+      console.log("HOLDER_CHECK", JSON.stringify({ address: h.address, type: h.type, token }));
       makbuzKaydet(c, analiz, h.address);
-      return json(c, { ...analiz, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
+      return json(c, { ...analiz, access: { type: h.type === "agi-hold" ? "agi-hold" : "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
     try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
@@ -566,7 +572,7 @@ export function uygulamaKur(ay) {
     const holder = c.req.header("AGI-HOLDER");
     await hazirla();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: fiyat, network: ay.network, maxTimeoutSeconds: 120 });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, docs: "https://agichainai.com/pages/agi.html" } }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     if (!baslik && !holder) return odemeIste();
     let sonuc;
     try { sonuc = await uret(); if (makbuz) sonuc = await makbuzEkle(c, makbuz.servis, makbuz.istek(), sonuc); }
@@ -576,11 +582,11 @@ export function uygulamaKur(ay) {
       return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503);
     }
     if (holder && !baslik) {
-      const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk, baslik: holder, onek });
+      const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk, baslik: holder, onek, tutma: tutmaAyar(gunluk) });
       if (!h.ok) return odemeIste(h.reason);
-      console.log("HOLDER_" + etiket, h.address);
+      console.log("HOLDER_" + etiket, JSON.stringify({ address: h.address, type: h.type }));
       makbuzKaydet(c, sonuc, h.address);
-      return json(c, { ...sonuc, access: { type: "agi-holder", address: h.address, remainingToday: h.remaining } });
+      return json(c, { ...sonuc, access: { type: h.type === "agi-hold" ? "agi-hold" : "agi-holder", address: h.address, remainingToday: h.remaining } });
     }
     let yuk;
     try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
@@ -622,6 +628,17 @@ export function uygulamaKur(ay) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       return json(c, { error: "Could not verify the burn right now; try again." }, 503);
     }
+  });
+  // Tutma kademesi durumu: son 24 saatteki en düşük AGI bakiyesi ve günlük ücretsiz kota (ücretsiz, IP başına sınırlı).
+  app.get("/hold/:adres", async (c) => {
+    const a = c.req.param("adres");
+    if (!isAddress(a)) return json(c, { error: "address required" }, 400);
+    const s = await ipSiniri(c.env?.WATCH_KV, "hs" + (c.req.header("CF-Connecting-IP") || ""), 30);
+    if (!s.ok) return json(c, { error: "daily limit reached" }, 429);
+    try {
+      const t = await tutmaDurumu({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, adres: a, minimum: HOLD_MIN });
+      return json(c, { address: t.address, minBalance24h: (t.minBalance / 10n ** 18n).toString(), requiredAgi: String(HOLD_MIN / 10n ** 18n), eligible: t.eligible, freeDaily: { tokenCheck: tutmaAyar(H_GUN).gunluk, txCheck: tutmaAyar(200).gunluk, baseData: tutmaAyar(D_GUN).gunluk }, checkedAt: new Date(t.t).toISOString(), how: "send the AGI-HOLDER header (same as the AGI pass); nothing is burned or locked, no reward or yield is paid" });
+    } catch { return json(c, { error: "Could not read the chain right now." }, 503); }
   });
   app.get("/pass/:adres", async (c) => {
     const a = c.req.param("adres");

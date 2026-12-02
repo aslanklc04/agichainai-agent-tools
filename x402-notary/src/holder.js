@@ -7,7 +7,7 @@
 // İmzalanan mesaj (EIP-191 personal_sign):
 //   "AGIChainAI holder access\nAddress: <address>\nIssued: <issuedAt>"
 // issuedAt: ISO zaman; en fazla 15 dakika eski olabilir.
-import { getAddress, parseAbi } from "viem";
+import { getAddress, parseAbi, parseAbiItem } from "viem";
 
 export const HOLDER_MESAJ = (adres, zaman) => `AGIChainAI holder access\nAddress: ${getAddress(adres)}\nIssued: ${zaman}`;
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -59,10 +59,60 @@ export function holderBaslikCoz(deger) {
   } catch { return null; }
 }
 
+// ───── AGI tutma kademesi (yakım yok) ─────
+// Geçiş, AGI'yi harcatıyor (yakım). Tutma kademesi ise AGI'yi elde tutana küçük bir günlük ücretsiz kota verir.
+// Ölçü, cüzdanın son ~24 saatteki EN DÜŞÜK bakiyesidir (şimdiki bakiye + o penceredeki Transfer kayıtları geriye
+// doğru oynatılarak bulunur; arşiv düğümü gerekmez). Böylece aynı tokenlar cüzdandan cüzdana gezdirilerek
+// çoğaltılamaz: her token birimi aynı anda en fazla bir cüzdana kota açar ve yeni cüzdan 24 saat bekler.
+// Getiri, faiz ya da ödül yok: yalnızca hizmete erişim (ücretsiz kontrol hakkı).
+const TRANSFER_OLAY = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+const ERC20_BAKIYE = parseAbi(["function balanceOf(address) view returns (uint256)"]);
+export const TUTMA_PENCERE_BLOK = 43200n; // Base ~2 sn/blok → ~24 saat
+
+export async function enDusukBakiye({ okur, agi, adres, pencereBlok = TUTMA_PENCERE_BLOK, parca = 10000n }) {
+  const a = getAddress(adres);
+  const son = await okur.getBlockNumber({ cacheTime: 0 });
+  const bakiye = await okur.readContract({ address: agi, abi: ERC20_BAKIYE, functionName: "balanceOf", args: [a], blockNumber: son });
+  const bas = son > pencereBlok ? son - pencereBlok : 0n;
+  const kayitlar = new Map();
+  for (let ust = son; ust >= bas; ust -= parca) {
+    const alt = ust - parca + 1n > bas ? ust - parca + 1n : bas;
+    for (const args of [{ from: a }, { to: a }]) {
+      for (const l of await okur.getLogs({ address: agi, event: TRANSFER_OLAY, args, fromBlock: alt, toBlock: ust })) kayitlar.set(l.transactionHash + ":" + l.logIndex, l);
+    }
+    if (alt === bas) break;
+  }
+  // En yeniden eskiye: her transferden önceki bakiyeyi bul, en düşüğünü tut.
+  const sirali = [...kayitlar.values()].sort((x, y) => (x.blockNumber === y.blockNumber ? y.logIndex - x.logIndex : x.blockNumber > y.blockNumber ? -1 : 1));
+  let simdiki = bakiye, enDusuk = bakiye;
+  for (const l of sirali) {
+    const deger = l.args.value;
+    if (getAddress(l.args.to) === a) simdiki -= deger;
+    if (getAddress(l.args.from) === a) simdiki += deger;
+    if (simdiki < enDusuk) enDusuk = simdiki;
+  }
+  if (enDusuk < 0n) enDusuk = 0n; // olmamalı; tutarsız düğüm yanıtına karşı
+  return { address: a, balance: bakiye, minBalance: enDusuk, fromBlock: bas, toBlock: son, transfers: sirali.length };
+}
+
+// Önbellekli (1 saat) tutma durumu: RPC yükünü sınırlar.
+export async function tutmaDurumu({ okur, kv, agi, adres, minimum, pencereBlok, simdiMs = Date.now() }) {
+  const anahtar = "hb:" + getAddress(adres).toLowerCase();
+  if (kv) {
+    const o = await kv.get(anahtar);
+    if (o) { const j = JSON.parse(o); if (simdiMs - j.t < 3600_000) return { ...j, minBalance: BigInt(j.minBalance), eligible: BigInt(j.minBalance) >= minimum, cached: true }; }
+  }
+  const r = await enDusukBakiye({ okur, agi, adres, pencereBlok });
+  if (kv) await kv.put(anahtar, JSON.stringify({ address: r.address, minBalance: String(r.minBalance), t: simdiMs }), { expirationTtl: 7200 });
+  return { address: r.address, minBalance: r.minBalance, t: simdiMs, eligible: r.minBalance >= minimum, cached: false };
+}
+
 /**
- * @returns {{ ok: true, address, passExpiresAt, remaining } | { ok: false, reason }}
+ * Geçiş varsa geçiş limitini, yoksa ve `tutma` verildiyse tutma kademesini uygular.
+ * @param tutma {{ minimum: bigint, gunluk: number, pencereBlok?: bigint } | undefined}
+ * @returns {{ ok: true, address, type: "agi-pass"|"agi-hold", passExpiresAt, remaining } | { ok: false, reason }}
  */
-export async function holderDogrula({ okur, kv, agi, minimum, gunluk, baslik, simdiMs = Date.now(), onek = "h" }) {
+export async function holderDogrula({ okur, kv, agi, minimum, gunluk, baslik, simdiMs = Date.now(), onek = "h", tutma }) {
   const j = holderBaslikCoz(baslik);
   if (!j) return { ok: false, reason: "malformed AGI-HOLDER header" };
   const t = Date.parse(j.issuedAt);
@@ -72,17 +122,26 @@ export async function holderDogrula({ okur, kv, agi, minimum, gunluk, baslik, si
   if (!gecerli) return { ok: false, reason: "AGI-HOLDER signature does not match the address" };
   const adres = getAddress(j.address);
   const g = await gecisDurumu(kv, adres, simdiMs);
-  if (!g.active) return { ok: false, reason: `no active AGI pass for ${adres}${g.expiresAt ? " (expired " + g.expiresAt + ")" : ""}: burn ${minimum / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD and POST the tx hash to /pass/activate for ${GECIS_GUN} days of access` };
-  let kalan = gunluk;
+  const gecisYok = `no active AGI pass for ${adres}${g.expiresAt ? " (expired " + g.expiresAt + ")" : ""}: burn ${minimum / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD and POST the tx hash to /pass/activate for ${GECIS_GUN} days of access`;
+  let tur = "agi-pass", limit = gunluk, sayacOnek = onek;
+  if (!g.active) {
+    if (!tutma) return { ok: false, reason: gecisYok };
+    let t;
+    try { t = await tutmaDurumu({ okur, kv, agi, adres, minimum: tutma.minimum, pencereBlok: tutma.pencereBlok, simdiMs }); }
+    catch { return { ok: false, reason: "could not read AGI balance history right now; try again" }; }
+    if (!t.eligible) return { ok: false, reason: `${gecisYok}; or hold at least ${tutma.minimum / 10n ** 18n} AGI for 24 hours for ${tutma.gunluk} free calls a day (lowest balance in the last 24 h: ${t.minBalance / 10n ** 18n} AGI)` };
+    tur = "agi-hold"; limit = tutma.gunluk; sayacOnek = onek + "t";
+  }
+  let kalan = limit;
   if (kv) {
     const gun = new Date(simdiMs).toISOString().slice(0, 10);
-    const anahtar = `${onek}:${adres.toLowerCase()}:${gun}`;
+    const anahtar = `${sayacOnek}:${adres.toLowerCase()}:${gun}`;
     const kullanilan = Number((await kv.get(anahtar)) || 0);
-    if (kullanilan >= gunluk) return { ok: false, reason: `holder daily limit of ${gunluk} checks reached; resets at 00:00 UTC` };
+    if (kullanilan >= limit) return { ok: false, reason: `${tur === "agi-hold" ? "AGI holding" : "holder"} daily limit of ${limit} calls reached; resets at 00:00 UTC` };
     await kv.put(anahtar, String(kullanilan + 1), { expirationTtl: 2 * 86400 });
-    kalan = gunluk - kullanilan - 1;
+    kalan = limit - kullanilan - 1;
   }
-  return { ok: true, address: adres, passExpiresAt: g.expiresAt, remaining: kalan };
+  return { ok: true, address: adres, type: tur, passExpiresAt: tur === "agi-pass" ? g.expiresAt : null, remaining: kalan };
 }
 
 // Ücretsiz önizleme için IP başına günlük sayaç.
