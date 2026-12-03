@@ -47,7 +47,8 @@
     "./agentkit": "./src/agentkit.js",
     "./eliza": "./src/eliza.js",
     "./eliza-lp-lock": "./src/lp-lock-eliza.js",
-    "./agentkit-lp-lock": "./src/lp-lock-agentkit.js"
+    "./agentkit-lp-lock": "./src/lp-lock-agentkit.js",
+    "./x402guard": "./src/x402guard.js"
   },
   "files": [
     "src",

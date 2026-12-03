@@ -2,6 +2,7 @@
 // Every write action builds a plain {to, data, value} transaction and hands it to a `send` function
 // supplied by the adapter (viem wallet, Coinbase AgentKit wallet provider, ...). Keys never pass through here.
 import { z } from "zod";
+import { pinFromProbe } from "./x402guard.js";
 import {
   parseAbi, encodeFunctionData, formatEther, formatUnits, parseEther, parseUnits,
   getAddress, isAddress, isHex, sha256, toBytes,
@@ -123,8 +124,22 @@ export function createAgiTools(o) {
     const { wrapFetchWithPaymentFromConfig } = await import("@x402/fetch");
     const { ExactEvmScheme } = await import("@x402/evm/exact/client");
     const signer = { address: who, signTypedData: (td) => o.signTypedData(td) };
-    const pay = wrapFetchWithPaymentFromConfig(f, { schemes: [{ network: "eip155:" + A.chainId, client: new ExactEvmScheme(signer) }], ...(o.x402Options || {}) });
-    const r = await pay(url, init);
+    // Ödeme ikinci isteğin 402'sine göre imzalanır; o 402 yoklamadakinden pahalıysa, başka alıcıya ya da
+    // başka varlığa gidiyorsa imza atılmaz (coinbase/x402 #3866). Kullanıcının kendi policies'i de korunur.
+    const reddedilen = [];
+    const xo = o.x402Options || {};
+    const pay = wrapFetchWithPaymentFromConfig(f, {
+      ...xo,
+      schemes: [{ network: "eip155:" + A.chainId, client: new ExactEvmScheme(signer) }],
+      policies: [pinFromProbe(req, maxRaw, (why) => reddedilen.push(why)), ...(xo.policies || [])],
+      spendControls: { maxAmountPerPayment: "$" + String(L.maxX402Usd) },
+    });
+    let r;
+    try { r = await pay(url, init); }
+    catch (e) {
+      if (reddedilen.length) throw new Error(`Refused to pay: the service changed its payment request after the price check (${reddedilen.join("; ")}). Nothing was signed.`);
+      throw e;
+    }
     const j = await r.json();
     if (r.status !== 200) throw new Error((j.error || "Request failed") + ` (HTTP ${r.status})`);
     return { ...j, paidUsdc: formatUnits(BigInt(req.amount), 6) };

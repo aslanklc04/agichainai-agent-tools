@@ -91,6 +91,16 @@ const agentkit = await AgentKit.from({ walletProvider, actionProviders: [lpLockA
 - Per-call limits: at most 0.01 ETH per buy and 1,000,000 AGI per sell / stake (configurable lower or higher).
 - Trades that would move the pool price more than 5% are refused; slippage capped at 3%.
 - Approvals are for the exact amount only, never unlimited.
+- x402 payments are pinned: the price, payee and asset seen in the first 402 are the most the agent will sign. If the service asks for more, a different payee or a different token on the paid request, nothing is signed (the stock `@x402/fetch` client signs whatever the second 402 asks, up to $1). The same check is exported for your own x402 client:
+
+```js
+import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
+import { pinnedPaymentPolicy } from "agichainai-agent-tools/x402guard";
+const pay = wrapFetchWithPaymentFromConfig(fetch, {
+  schemes,
+  policies: [pinnedPaymentPolicy({ network: "eip155:8453", asset: USDC, payTo: ADVERTISED_PAYEE, maxAmount: 10_000n })],
+});
+```
 - Links must be `https://` or `ipfs://`. Text written by third parties (task descriptions, agent names, labels) is returned in `*_untrusted` fields so the model treats it as data.
 - Without a key, every tool still works read-only; write tools report that a wallet is needed.
 - With AgentKit, signing is done by your AgentKit wallet provider; this package never sees a key.
