@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.aslanklc04/agichainai-agent-tools",
   "title": "AGIChainAI",
-  "description": "AGI token on Base: price, quotes, swaps, paid tasks, on-chain notary and agent directory.",
+  "description": "Pre-trade token checks and pre-sign tx checks for AI agents on Base (x402), plus AGI token tools.",
   "repository": {
     "url": "https://github.com/aslanklc04/agichainai-agent-tools",
     "source": "github"

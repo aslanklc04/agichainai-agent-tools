@@ -73,6 +73,20 @@ function etiketHazirla(payer, etiket) {
  *  rpcUrl, network ("eip155:8453"), privateKey, facilitator (FacilitatorClient), price (string|AssetAmount),
  *  adres: { noterUsdc, noterAgi, usdc, agi, quoter }, publicUrl, chain (viem chain)
  */
+// Keşif profili v1 (OpenAPI-first): her işleme açık security bildirimi (yoksa []), x-payment-info.protocols
+// nesne biçiminde ([{x402:{}}]). Eski düz biçim ("x402") okuyucular için de anlaşılır kalır.
+export function kesifUyumla(doc) {
+  for (const yol of Object.values(doc.paths || {})) {
+    for (const op of Object.values(yol)) {
+      if (!op || typeof op !== "object") continue;
+      if (!Array.isArray(op.security)) op.security = [];
+      const p = op["x-payment-info"];
+      if (p && Array.isArray(p.protocols)) p.protocols = p.protocols.map((x) => (typeof x === "string" ? { [x]: {} } : x));
+    }
+  }
+  return doc;
+}
+
 export function uygulamaKur(ay) {
   const hesap = privateKeyToAccount(ay.privateKey);
   // Fiyat USDC'nin en küçük biriminde (6 ondalık): "$0.02" → 20000
@@ -192,9 +206,12 @@ export function uygulamaKur(ay) {
   const CIKTI_ORNEK = { ok: true, hash: "0x…", transaction: "0x…", record: { recorded: true, notary: "0x722C…26Cc", time: "2026-11-24T18:00:00.000Z", block: 1, label: "x402:0xPayer… my report", agiBurned: "2.9" }, payment: { payer: "0x…", transaction: "0x…", network: "eip155:8453" } };
   const bazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { hash: "0x" + "ab".repeat(32), label: "quarterly report v1" }, inputSchema: GIRDI_SEMA, output: { example: CIKTI_ORNEK } });
 
-  app.get("/openapi.json", (c) => json(c, {
+  // Keşif: x402scan/AgentCash yalnızca /openapi.json okur (keşif profili v1). kesifUyumla her işleme açık
+  // "security: []" koyar ve x-payment-info'yu yapısal biçime (protocols: [{x402:{}}]) çevirir.
+  app.get("/openapi.json", (c) => json(c, kesifUyumla({
     openapi: "3.1.0",
-    info: { title: "AGIChainAI x402 Notary", version: SURUM, description: "Write the SHA-256 fingerprint of a file or text to the AGIChainAI notary contract on Base, paid per call in USDC over x402. Proves the data existed unchanged at that time. Part of the fee buys and burns AGI.", contact: { url: "https://agichainai.com" } },
+    info: { title: "AGIChainAI agent safety & Base data (x402)", version: SURUM, description: "Pay-per-call checks for AI agents on Base, in USDC over x402 with no account or API key: pre-sign transaction check (ALLOW / WARN / BLOCK), pre-trade token check (honeypot, tax, owner powers, LP lock), exit check and 30-day Exit Guard, LP lock check and watch, Base gas / price / balance data, and an on-chain notary for SHA-256 fingerprints. Free lite verdicts at /tx-check/lite, /token-check/lite and /exit-check/lite. Invalid input is never charged.", contact: { url: "https://agichainai.com", ...(ay.contactEmail ? { email: ay.contactEmail } : {}) }, "x-guidance": "Probe without payment to get the 402 terms; pay with any x402 v2 client (exact, USDC on Base). Use the lite endpoints first when a code-only verdict is enough. Details: /llms.txt" },
+    "x-agentcash-guidance": { llmsTxtUrl: ay.publicUrl + "/llms.txt" },
     servers: [{ url: ay.publicUrl }],
     paths: {
       "/lp-lock": {
@@ -216,11 +233,11 @@ export function uygulamaKur(ay) {
       "/base/gas": { get: { operationId: "baseGas", summary: "Live Base gas and suggested EIP-1559 fees", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, responses: { "200": { description: "Gas" }, "402": { description: "Payment required" } } } },
       "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest V2-style pool", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
       "/base/balance": { get: { operationId: "baseBalance", summary: "ETH and ERC-20 balances of a Base address", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Balances" }, "402": { description: "Payment required" } } } },
-      "/tx-check": { post: { operationId: "txCheck", summary: "Pre-sign transaction check: simulate from the signer and return ALLOW / WARN / BLOCK with reasons", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "0.01" } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, data: { type: "string" }, value: { type: "string" }, expect: { type: "object" } } } } } }, responses: { "200": { description: "Verdict" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
+      "/tx-check": { post: { operationId: "txCheck", summary: "Pre-sign transaction check: simulate from the signer and return ALLOW / WARN / BLOCK with reasons", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: T_USD } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, data: { type: "string" }, value: { type: "string" }, expect: { type: "object" } } } } } }, responses: { "200": { description: "Verdict" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
       "/tx-check/lite": { post: { operationId: "txCheckLite", summary: "Free pre-sign verdict (codes only)", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"] } } } }, responses: { "200": { description: "Verdict" }, "429": { description: "Daily free limit reached" } } } },
-      "/exit-check": { get: { operationId: "exitCheck", summary: "Can this wallet still sell each of its positions? (full-balance sell simulated from the wallet)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "0.02" } }, parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Exit report" }, "402": { description: "Payment required" } } } },
+      "/exit-check": { get: { operationId: "exitCheck", summary: "Can this wallet still sell each of its positions? (full-balance sell simulated from the wallet)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: X_USD } }, parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Exit report" }, "402": { description: "Payment required" } } } },
       "/exit-check/lite": { get: { operationId: "exitCheckLite", summary: "Free exit summary for a wallet", parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Summary" }, "429": { description: "Daily free limit reached" } } } },
-      "/exit-guard": { post: { operationId: "exitGuard", summary: "30-day Exit Guard: webhook when a held position can no longer be sold cleanly", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "3" } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string" }, webhook: { type: "string" }, tokens: { type: "array", items: { type: "string" } } } } } } }, responses: { "200": { description: "Guard created" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
+      "/exit-guard": { post: { operationId: "exitGuard", summary: "30-day Exit Guard: webhook when a held position can no longer be sold cleanly", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: G_USD } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string" }, webhook: { type: "string" }, tokens: { type: "array", items: { type: "string" } } } } } } }, responses: { "200": { description: "Guard created" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
       "/token-check/lite": {
         get: { operationId: "tokenCheckLite", summary: "Free verdict and risk codes", parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Lite verdict" }, "429": { description: "Daily free limit reached" } } },
       },
@@ -245,9 +262,48 @@ export function uygulamaKur(ay) {
         },
       },
     },
-    "x-discovery": { ownershipProofs: [] },
-  }));
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, resources: [ay.publicUrl + "/tx-check", ay.publicUrl + "/exit-check", ay.publicUrl + "/exit-guard", ay.publicUrl + "/token-check", ay.publicUrl + "/base/gas", ay.publicUrl + "/base/price", ay.publicUrl + "/base/balance", ay.publicUrl + "/notarize", ay.publicUrl + "/lp-lock", ay.publicUrl + "/lp-watch"], instructions: "POST JSON {hash, label?}. Free lookup: GET /record/{hash}." }));
+    "x-agentcash-provenance": { ownershipProofs: [] },
+  })));
+  // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
+  app.get("/llms.txt", (c) => {
+    const d = (x) => "$" + x;
+    const t = [
+      "# AGIChainAI: agent safety checks and Base data over x402",
+      "",
+      "Pay per call in USDC on Base with any x402 v2 client (scheme exact). No account, no API key.",
+      "Call once without payment to read the 402 terms (PAYMENT-REQUIRED header, base64). Invalid input returns 400 and is never charged.",
+      "Machine-readable list with prices and schemas: " + ay.publicUrl + "/openapi.json",
+      "",
+      "## Before signing",
+      `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
+      "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
+      "",
+      "## Before buying or while holding a token",
+      `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock. ${d(TC_USD)}`,
+      "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
+      `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
+      `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
+      `- GET /lp-lock?token=0x... -> burned / locked / removable LP share per pool. ${d(LP_USD)}`,
+      `- POST /lp-watch {token, webhook} -> 30-day webhook before liquidity can be pulled. ${d(W_USD)} once.`,
+      "",
+      "## Base data",
+      `- GET /base/gas, GET /base/price?token=0x..., GET /base/balance?address=0x...&tokens=0x...,0x... ${d(D_USD)} each.`,
+      "",
+      "## Proof",
+      `- POST /notarize {hash: 0x + 64 hex SHA-256, label?} -> on-chain timestamp on Base. ${d(fiyatUsd)}. Free lookup: GET /record/{hash}.`,
+      "",
+      "## Scam registry",
+      "- GET /registry -> addresses reported with an AGI bond on Base. /tx-check warns on pending reports and blocks finalized ones.",
+      "",
+      "## AGI holders",
+      "- Wallets holding AGI (GET /hold/{address}) or with an AGI pass (GET /pass/{address}) get a free daily quota by sending the signed AGI-HOLDER header. No yield or reward.",
+      "",
+      "Limits: checks are simulations on current chain state; a token or contract can change after the check. A verdict is not financial advice.",
+    ].join("\n");
+    return c.text(t + "\n", 200, { "cache-control": "public, max-age=3600" });
+  });
 
   app.get("/", async (c) => {
     return json(c, {

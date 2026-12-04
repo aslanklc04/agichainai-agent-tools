@@ -99,7 +99,7 @@ await k("Ödeme başlığıyla gelen hatalı özet 400 döner, tahsil edilmez", 
 await k("openapi.json ve .well-known/x402 keşif belgeleri", async () => {
   const o = await (await yerelFetch("https://x402.test/openapi.json")).json();
   assert.equal(o.paths["/notarize"].post["x-payment-info"].price.amount, "0.02");
-  const w = await (await yerelFetch("https://x402.test/.well-known/x402")).json(); assert.equal(w.resources[0], "https://x402.test/notarize");
+  const w = await (await yerelFetch("https://x402.test/.well-known/x402")).json(); assert.ok(w.resources.includes("https://x402.test/notarize"));
 });
 await k("Ödemesiz istek 402 ve ödeme şartları döner", async () => {
   const r = await post(yerelFetch, { hash: ozet }); assert.equal(r.status, 402);
