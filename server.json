@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://agichainai.com/exchange/agents.html",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "agichainai-agent-tools",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "transport": {
         "type": "stdio"
       },
