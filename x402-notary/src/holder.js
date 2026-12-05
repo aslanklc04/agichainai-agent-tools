@@ -75,12 +75,21 @@ export async function enDusukBakiye({ okur, agi, adres, pencereBlok = TUTMA_PENC
   const bakiye = await okur.readContract({ address: agi, abi: ERC20_BAKIYE, functionName: "balanceOf", args: [a], blockNumber: son });
   const bas = son > pencereBlok ? son - pencereBlok : 0n;
   const kayitlar = new Map();
-  for (let ust = son; ust >= bas; ust -= parca) {
+  // Some RPCs cap eth_getLogs block ranges; on a range error the chunk is halved (down to 500 blocks) and retried.
+  const aralikHatasi = (e) => /range|block range|too many|limit|exceed|10000|query returned more than/i.test(String(e?.details || e?.shortMessage || e?.message || ""));
+  let ust = son;
+  while (ust >= bas) {
     const alt = ust - parca + 1n > bas ? ust - parca + 1n : bas;
-    for (const args of [{ from: a }, { to: a }]) {
-      for (const l of await okur.getLogs({ address: agi, event: TRANSFER_OLAY, args, fromBlock: alt, toBlock: ust })) kayitlar.set(l.transactionHash + ":" + l.logIndex, l);
+    try {
+      for (const args of [{ from: a }, { to: a }]) {
+        for (const l of await okur.getLogs({ address: agi, event: TRANSFER_OLAY, args, fromBlock: alt, toBlock: ust })) kayitlar.set(l.transactionHash + ":" + l.logIndex, l);
+      }
+    } catch (e) {
+      if (parca > 500n && aralikHatasi(e)) { parca = parca / 2n; continue; }
+      throw e;
     }
     if (alt === bas) break;
+    ust = alt - 1n;
   }
   // En yeniden eskiye: her transferden önceki bakiyeyi bul, en düşüğünü tut.
   const sirali = [...kayitlar.values()].sort((x, y) => (x.blockNumber === y.blockNumber ? y.logIndex - x.logIndex : x.blockNumber > y.blockNumber ? -1 : 1));
