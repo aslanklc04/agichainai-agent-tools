@@ -212,8 +212,96 @@ try {
     assert.deepEqual(hatalar, []);
   });
 
-  console.log(`\nregistry page: ${gecen}/13 passed`);
-  assert.equal(gecen, 13);
+
+  // ───── Sponsored report: a victim without AGI asks, an AGI holder files ─────
+  const sayfaAc = async (hesap, yolEki = "") => {
+    const yeniP = await tarayici.newPage();
+    yeniP.on("pageerror", (e) => hatalar.push(e.message));
+    yeniP.on("dialog", (d) => { if (d.type() === "alert") hatalar.push("alert: " + d.message()); d.accept(); });
+    await yeniP.addInitScript(({ RPC, hesap }) => {
+      const dinleyici = {};
+      window.__hesap = hesap;
+      window.__hesapDegis = (a) => { window.__hesap = a; (dinleyici.accountsChanged || []).forEach((f) => f([a])); };
+      window.ethereum = {
+        on: (ad, f) => { (dinleyici[ad] ||= []).push(f); },
+        async request({ method, params }) {
+          if (method === "eth_requestAccounts" || method === "eth_accounts") return [window.__hesap];
+          if (method === "wallet_switchEthereumChain") return null;
+          const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }).then((x) => x.json());
+          if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; e.data = r.error.data; throw e; }
+          return r.result;
+        },
+      };
+    }, { RPC, hesap });
+    await yeniP.goto(`http://127.0.0.1:8549/?registry=${reg}&api=http://127.0.0.1:8548&rpc=${RPC}${yolEki}`);
+    await yeniP.waitForFunction(() => document.querySelector("#params")?.textContent.includes("Bond"), null, { timeout: 30000 });
+    return yeniP;
+  };
+  const sb = (pp, s, m) => pp.waitForFunction(([s, m]) => document.querySelector(s)?.textContent.includes(m), [s, m], { timeout: 30000 });
+  const dolandirici2 = (await okur.request({ method: "eth_accounts" }))[8];
+  const kurbanTx3 = await yaz(kurban).sendTransaction({ to: dolandirici2, value: parseEther("0.3") }); await bekle(kurbanTx3);
+  let sponsorLink, istenenHash;
+
+  await k("victim without AGI: after 'accept' the page offers a prefilled sponsorship issue and a sponsor link", async () => {
+    const v = await sayfaAc(kurban);
+    await v.click("#wallet button"); await sb(v, "#wallet", getAddress(kurban).slice(-4));
+    assert.match(await v.textContent("#wallet"), / 0 AGI/);
+    await v.fill("#target", dolandirici2); await v.fill("#txs", kurbanTx3); await v.fill("#desc", "Fake claim page took 0.3 ETH from the test victim — UTF-8: ş ğ ü 🙂.");
+    await v.click("#check"); await sb(v, "#checkOut", "Recommendation: accept");
+    await sb(v, "#sponsorOut", "No AGI for the bond?");
+    const metin = JSON.stringify(JSON.parse(await v.textContent("#json")));
+    istenenHash = keccak256(stringToHex(metin));
+    sponsorLink = (await v.textContent("#sponsorLink")).trim();
+    const u = new URL(sponsorLink);
+    assert.equal(u.searchParams.get("registry"), reg); // test deployment params survive
+    assert.equal(Buffer.from(u.searchParams.get("evidence"), "base64url").toString("utf8"), metin);
+    const issue = new URL(await v.getAttribute("#sponsorIssue", "href"));
+    assert.equal(issue.origin + issue.pathname, "https://github.com/aslanklc04/agichainai-agent-tools/issues/new");
+    assert.equal(issue.searchParams.get("labels"), "registry-sponsor");
+    const body = issue.searchParams.get("body");
+    assert.ok(body.includes(istenenHash) && body.includes(sponsorLink) && body.includes(metin) && /verified victim transactions 1 of 1/.test(body));
+    assert.ok(issue.href.length < 7500);
+    // Trying to report anyway explains the sponsor route; nothing is sent.
+    await v.check("#ack"); await v.click("#submit"); await sb(v, "#submitOut", "publish a sponsorship request");
+    assert.equal(await okur.readContract({ address: reg, abi: REG, functionName: "aktifKayit", args: [dolandirici2] }), 0n);
+    await v.close();
+  });
+
+  await k("a damaged or re-formatted sponsor link is refused and fills nothing", async () => {
+    const u = new URL(sponsorLink);
+    const belge = JSON.parse(Buffer.from(u.searchParams.get("evidence"), "base64url").toString("utf8"));
+    const disli = Buffer.from(JSON.stringify(belge, null, 1)).toString("base64url"); // same content, different bytes → different hash
+    const v = await sayfaAc(itirazci, "&evidence=" + disli);
+    await sb(v, "#prefillOut", "not in the page's exact format");
+    assert.equal(await v.inputValue("#target"), "");
+    const v2 = await sayfaAc(itirazci, "&evidence=%%%");
+    await sb(v2, "#prefillOut", "not valid base64url");
+    await v.close(); await v2.close();
+  });
+
+  await k("sponsor opens the link: form prefilled, arbiter is warned, an independent holder files it and is the reporter", async () => {
+    const s = await sayfaAc(hakem, "&evidence=" + new URL(sponsorLink).searchParams.get("evidence"));
+    await sb(s, "#prefillOut", istenenHash);
+    assert.equal(getAddress(await s.inputValue("#target")), getAddress(dolandirici2));
+    await s.click("#wallet button"); await sb(s, "#wallet", "arbiter");
+    await s.click("#check"); await sb(s, "#checkOut", "Recommendation: accept");
+    await sb(s, "#sponsorOut", "You are sponsoring this request");
+    assert.match(await s.textContent("#sponsorOut"), /arbiter wallet/);
+    await s.evaluate((a) => window.__hesapDegis(a), itirazci);
+    await sb(s, "#wallet", getAddress(itirazci).slice(-4)); await s.waitForTimeout(800);
+    await s.click("#check"); await sb(s, "#checkOut", "Recommendation: accept");
+    assert.equal(await s.locator("#hakemUyari").count(), 0);
+    await s.check("#ack"); await s.click("#submit"); await sb(s, "#submitOut", "Reported.");
+    const id = (await okur.readContract({ address: reg, abi: REG, functionName: "aktifKayit", args: [dolandirici2] })) - 1n;
+    const x = await okur.readContract({ address: reg, abi: REG, functionName: "kayitlar", args: [id] });
+    assert.equal(x[1].toLowerCase(), itirazci.toLowerCase()); // the sponsor is the reporter
+    assert.equal(x[7], istenenHash); // exactly the requested evidence
+    await s.close();
+  });
+
+  assert.deepEqual(hatalar, []);
+  console.log(`\nregistry page: ${gecen}/16 passed`);
+  assert.equal(gecen, 16);
 } finally {
   await tarayici?.close();
   for (const s of sunucular) s.close();

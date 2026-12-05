@@ -228,7 +228,7 @@ async function cuzdanGoster() {
 let hazir = null;
 async function onKontrol() {
   const kutu = $("#checkOut");
-  hazir = null; $("#submit").disabled = true; $("#submitOut").replaceChildren();
+  hazir = null; $("#submit").disabled = true; $("#submitOut").replaceChildren(); $("#sponsorOut").replaceChildren();
   const r = kanitBelgesi({ target: $("#target").value, category: $("#category").value, victimTxs: $("#txs").value, description: $("#desc").value });
   if (r.sorun.length) { kutu.replaceChildren(el("div", { class: "msg err" }, el("ul", {}, r.sorun.map((s) => el("li", {}, s))))); return; }
   $("#json").textContent = JSON.stringify(r.belge, null, 2);
@@ -247,7 +247,7 @@ async function onKontrol() {
       `Verified victim transactions: ${(k.verifiedTxs || []).length} of ${r.belge.victimTxs.length}, distinct victims: ${k.distinctVictims ?? 0}. `,
       satirlar.length ? el("ul", {}, satirlar) : null,
       el("div", { class: "muted small" }, k.note || "")));
-    if (kabul) { hazir = r; $("#submit").disabled = false; }
+    if (kabul) { hazir = r; $("#submit").disabled = false; sponsorKutusu(r, k); }
   } catch (e) { mesaj(kutu, "err", hataMetni(e)); }
 }
 async function bildirGonder() {
@@ -259,7 +259,8 @@ async function bildirGonder() {
   if (!/^(https:\/\/|ipfs:\/\/)/.test(uri) && uri !== r.dataUri) { mesaj(kutu, "err", "The evidence URI must start with https:// or ipfs://, and must serve exactly the JSON shown above."); return; }
   try {
     await baglan(); await cuzdanGoster();
-    if (cuzdan.bakiye < bilgi.bond) throw new Error(`You need ${agiYaz(bilgi.bond)} for the bond; this wallet has ${agiYaz(cuzdan.bakiye)}.`);
+    if (cuzdan.adres === bilgi.hakem && !confirm("This is the arbiter wallet. If the report is challenged you would rule on your own report. Report anyway?")) { mesaj(kutu, "err", "Cancelled: the arbiter wallet should not report."); return; }
+    if (cuzdan.bakiye < bilgi.bond) throw new Error(`You need ${agiYaz(bilgi.bond)} for the bond; this wallet has ${agiYaz(cuzdan.bakiye)}. Without AGI, publish a sponsorship request (above) and let an AGI holder file it.`);
     if (cuzdan.izin < bilgi.bond) {
       await gonder(bilgi.agi, ERC20, "approve", [AYAR.registry, bilgi.bond], (m, h) => mesaj(kutu, "info", "Step 1/2 (approve exactly the bond): " + m, h));
       await cuzdanGoster();
@@ -288,6 +289,97 @@ export function gerekceIssueLinki({ id, fn, gerekce, hash, tx }) {
   return `${GEREKCE_REPO}/issues/new?${q}`;
 }
 export const gerekceAramaLinki = (id) => `${GEREKCE_REPO}/issues?${new URLSearchParams({ q: `is:issue "Registry entry: #${id}"` })}`;
+
+// ───── Sponsored reports ─────
+// The bond (10,000 AGI) is out of reach for most victims. A victim who passed the evidence check publishes the exact
+// evidence document; any AGI holder opens the sponsor link, the page rebuilds the document from it and refuses it
+// unless it is byte-identical (same keccak256), then the sponsor reports and locks the bond. The live contract takes
+// the bond from msg.sender, so the sponsor is the reporter on-chain: it gets the bond back, and loses it if wrong.
+const b64url = (metin) => {
+  let s = ""; for (const x of new TextEncoder().encode(metin)) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const b64urlCoz = (s) => {
+  if (!/^[A-Za-z0-9_-]+$/.test(s)) throw new Error("not base64url");
+  const t = s.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(t + "===".slice((t.length + 3) % 4));
+  return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+};
+const SPONSOR_PARAMS = ["registry", "api", "rpc", "explorer"];
+export function sponsorLinki(metin, taban = location.href.split(/[?#]/)[0]) {
+  const q = new URLSearchParams();
+  for (const k of SPONSOR_PARAMS) if (Q.get(k)) q.set(k, Q.get(k));
+  q.set("evidence", b64url(metin));
+  return `${taban}?${q}`;
+}
+export function sponsorCoz(param) {
+  let metin, b;
+  try { metin = b64urlCoz(String(param)); } catch { return { sorun: "The sponsorship link is damaged (the evidence part is not valid base64url)." }; }
+  try { b = JSON.parse(metin); } catch { return { sorun: "The sponsorship link does not contain an evidence document." }; }
+  if (!b || b.version !== 1 || b.chainId !== AYAR.chainId) return { sorun: "The evidence in the link is for another version or chain." };
+  const r = kanitBelgesi({ target: b.target, category: b.category, victimTxs: (Array.isArray(b.victimTxs) ? b.victimTxs : []).map(String).join("\n"), description: b.description });
+  if (r.sorun.length) return { sorun: r.sorun.join(" ") };
+  if (r.metin !== metin) return { sorun: "The evidence in the link is not in the page's exact format, so its hash would change. Ask the requester for a new link from this page." };
+  return { r };
+}
+export const SPONSOR_URL_MAX = 7500; // GitHub rejects much longer issue URLs
+export function sponsorIssueLinki({ r, k, link }) {
+  const ozet = `Evidence check: recommendation ${k?.recommendation ?? "?"}, verified victim transactions ${(k?.verifiedTxs || []).length} of ${r.belge.victimTxs.length}, distinct victims ${k?.distinctVictims ?? 0}.`;
+  const bas = [
+    `Sponsor request for: ${r.belge.target}`,
+    `Category: ${KATEGORI[r.belge.category]}`,
+    `Evidence hash (keccak256 of the exact JSON): ${r.hash}`,
+    ozet, "",
+    "Sponsor link (opens the report page prefilled; the page refuses the evidence if its hash changes):", link, "",
+  ];
+  const son = [
+    "A sponsor locks the bond and is the reporter on-chain: the bond comes back on withdrawal or expiry and is lost to a challenger if the arbiter rules the report wrong.",
+    "The arbiter wallet should not sponsor: it would rule on its own report. Do not post personal data.",
+  ];
+  const yap = (ekJson) => {
+    const govde = [...bas, ...(ekJson ? ["Evidence (exact JSON):", "", "```json", r.metin, "```", ""] : ["(The evidence JSON is inside the sponsor link; it was too long to repeat here.)", ""]), ...son].join("\n");
+    const q = new URLSearchParams({ title: `Sponsor request: ${KATEGORI[r.belge.category]} report on ${kisa(r.belge.target)}`, labels: "registry-sponsor", body: govde });
+    return `${GEREKCE_REPO}/issues/new?${q}`;
+  };
+  const tam = yap(true);
+  return tam.length <= SPONSOR_URL_MAX ? tam : yap(false);
+}
+export const sponsorAramaLinki = () => `${GEREKCE_REPO}/issues?${new URLSearchParams({ q: "is:issue is:open label:registry-sponsor" })}`;
+let sponsorHash = null; // set when the page was opened from a sponsor link
+
+function sponsorKutusu(r, k) {
+  const kutu = $("#sponsorOut");
+  const satir = [];
+  if (sponsorHash) {
+    satir.push(el("div", { class: "msg " + (r.hash === sponsorHash ? "info" : "err") }, r.hash === sponsorHash
+      ? "You are sponsoring this request: the evidence is unchanged. If you report, you lock the bond and are the reporter on-chain."
+      : `The evidence no longer matches the sponsorship request (requested ${sponsorHash.slice(0, 10)}…, now ${r.hash.slice(0, 10)}…). Reporting it is your own report, not the requested one.`));
+  } else {
+    const link = sponsorLinki(r.metin);
+    satir.push(el("div", { class: "msg info" },
+      el("strong", {}, "No AGI for the bond? "),
+      "Anyone holding AGI can file this report for you. ",
+      el("a", { href: sponsorIssueLinki({ r, k, link }), target: "_blank", rel: "noopener", id: "sponsorIssue" }, "Publish a sponsorship request on GitHub (prefilled)"),
+      ", or share the sponsor link directly: ",
+      el("details", {}, el("summary", {}, "Sponsor link"), el("pre", { id: "sponsorLink" }, link)),
+      el("div", { class: "small" }, "The sponsor is the reporter on-chain and gets the bond back; you get nothing back and risk nothing. ", el("a", { href: sponsorAramaLinki(), target: "_blank", rel: "noopener" }, "Open requests"))));
+  }
+  if (cuzdan.adres && bilgi.hakem && cuzdan.adres === bilgi.hakem)
+    satir.push(el("div", { class: "msg err", id: "hakemUyari" }, "You are connected with the arbiter wallet. If this report is challenged, the arbiter would rule on its own report. Prefer an independent reporter or sponsor."));
+  kutu.replaceChildren(...satir);
+}
+function sponsorYukle() {
+  const p = Q.get("evidence");
+  if (!p) return;
+  const kutu = $("#prefillOut");
+  const s = sponsorCoz(p);
+  if (s.sorun) { kutu.replaceChildren(el("div", { class: "msg err" }, "Sponsorship link not loaded: " + s.sorun)); return; }
+  const b = s.r.belge;
+  $("#target").value = b.target; $("#category").value = String(b.category); $("#txs").value = b.victimTxs.join("\n"); $("#desc").value = b.description;
+  $("#descCount").textContent = `${b.description.length}/1000`;
+  sponsorHash = s.r.hash;
+  kutu.replaceChildren(el("div", { class: "msg info", id: "prefillMsg" }, `Prefilled from a sponsorship request (evidence hash ${s.r.hash}). Check the victim transactions yourself, then run the evidence check. Reporting locks your bond.`));
+}
 
 async function teminatliIslem(fn, id, gerekce, kutu) {
   if (String(gerekce).trim().length < 20) { mesaj(kutu, "err", "Write a reason (at least 20 characters). Publish the same text where the arbiter can read it; only its hash goes on-chain."); return; }
@@ -376,11 +468,12 @@ function kur() {
   $("#submit").addEventListener("click", bildirGonder);
   $("#download").addEventListener("click", indir);
   $("#refresh").addEventListener("click", listeGoster);
-  for (const s of ["#target", "#category", "#txs", "#desc"]) $(s).addEventListener("input", () => { hazir = null; $("#submit").disabled = true; });
+  for (const s of ["#target", "#category", "#txs", "#desc"]) $(s).addEventListener("input", () => { hazir = null; $("#submit").disabled = true; $("#sponsorOut").replaceChildren(); });
+  sponsorYukle();
   $("#uriMode").addEventListener("change", () => { $("#uri").hidden = $("#uriMode").value === "data"; });
   $("#desc").addEventListener("input", () => { $("#descCount").textContent = `${$("#desc").value.length}/1000`; });
   if (cuzdan.eth?.on) cuzdan.eth.on("accountsChanged", (a) => { cuzdan.adres = a[0] ? getAddress(a[0]) : null; cuzdanGoster().then(listeGoster); });
   listeGoster().then(cuzdanGoster).catch(() => {});
 }
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", kur);
-window.KayitSayfa = { AYAR, kanitBelgesi, kanitCoz, kayitDurumu, gerekceHash, gerekceIssueLinki };
+window.KayitSayfa = { AYAR, kanitBelgesi, kanitCoz, kayitDurumu, gerekceHash, gerekceIssueLinki, sponsorLinki, sponsorCoz, sponsorIssueLinki };

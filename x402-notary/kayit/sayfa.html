@@ -49,6 +49,7 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
       <li>Your bond is returned when you withdraw or the entry expires, but you lose it to the challenger if the arbiter rules your report wrong.</li>
       <li>During the pilot the arbiter is a single wallet (the AGIChainAI founder), ruling by the automatic evidence check. This is centralized.</li>
       <li>The contract has not been independently audited. Use amounts you can afford to lose.</li>
+      <li>No AGI for the bond? After the evidence check you can publish a sponsorship request. Any AGI holder can file it: the sponsor locks and risks the bond and appears on-chain as the reporter, you do not.</li>
       <li>AGI has very thin liquidity and its price is unstable; the bond's value in dollars can change a lot.</li>
     </ul>
   </div>
@@ -60,6 +61,7 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
 
   <section>
     <h2>1. Prepare the evidence</h2>
+    <div id="prefillOut"></div>
     <div class="grid">
       <div><label for="target">Reported address</label><input id="target" class="mono" placeholder="0x…" autocomplete="off"></div>
       <div><label for="category">Category</label>
@@ -71,6 +73,7 @@ details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
     <textarea id="desc" rows="3" maxlength="1000" placeholder="What happened, when, and a public source if there is one. Facts only, no personal data."></textarea>
     <button id="check">Check evidence (free)</button>
     <div id="checkOut"></div>
+    <div id="sponsorOut"></div>
     <div id="jsonBox" hidden>
       <label>Evidence document (its keccak256 goes on-chain)</label>
       <pre id="json"></pre>

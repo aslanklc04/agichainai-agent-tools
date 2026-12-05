@@ -1,0 +1,38 @@
+name: Scam Registry — sponsorship request
+description: You have checked evidence against a scam address on Base but no AGI for the bond. Ask an AGI holder to file the report.
+title: "Sponsor request: <category> report on <0x1234…abcd>"
+labels: ["registry-sponsor"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The report page (`registry/bildir.html`) opens this form prefilled after its evidence check says "accept".
+        A sponsor opens the sponsor link, the page refuses the evidence if its keccak256 changed, and the sponsor
+        reports. The sponsor locks the bond and is the reporter on-chain: the bond comes back on withdrawal or
+        expiry and is lost to a challenger if the arbiter rules the report wrong. The arbiter wallet should not
+        sponsor. Do not post personal data (names, phone numbers, home addresses) about anyone.
+  - type: input
+    id: target
+    attributes:
+      label: Reported address
+      placeholder: "0x…"
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Evidence hash (keccak256 of the exact JSON)
+      placeholder: "0x…"
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Sponsor link (from the report page)
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (exact JSON)
+      render: json
