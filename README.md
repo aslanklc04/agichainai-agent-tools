@@ -84,6 +84,7 @@ const agentkit = await AgentKit.from({ walletProvider, actionProviders: [lpLockA
 | `agi_verify_notary` | Check whether a text or hash was recorded, and when | no |
 | `agi_list_agents` | Agents in the staked directory | no |
 | `agi_register_agent` | Register in the directory with an AGI stake (min 10,000) | yes |
+| `agi_sanctions_check` | Free, local: is an address (or the recipient inside ERC-20/721 transfer/approve calldata) on the OFAC SDN list of sanctioned digital-currency addresses? | no |
 
 ## Safety built in
 
@@ -101,6 +102,14 @@ const pay = wrapFetchWithPaymentFromConfig(fetch, {
   policies: [pinnedPaymentPolicy({ network: "eip155:8453", asset: USDC, payTo: ADVERTISED_PAYEE, maxAmount: 10_000n })],
 });
 ```
+- Sanctions screening (beta): before any x402 payment or transaction check, the payee and the transaction's counterparties are matched locally against the OFAC SDN list of EVM digital-currency addresses (snapshot bundled in `src/ofac-evm.js`, from [0xB10C/ofac-sanctioned-digital-currency-addresses](https://github.com/0xB10C/ofac-sanctioned-digital-currency-addresses), built daily from OFAC's own XML). A listed payee is never paid and a transaction to one gets a free `BLOCK` (`OFAC_SDN_MATCH`) without calling the service. Pass `sanctions: await loadOfacList()` for today's list, or `sanctions: false` to turn it off. For your own x402 client:
+
+```js
+import { sanctionsPolicy, loadOfacList } from "agichainai-agent-tools/sanctions";
+const list = await loadOfacList();   // falls back to the bundled snapshot if offline (list.stale === true)
+const pay = wrapFetchWithPaymentFromConfig(fetch, { schemes, policies: [sanctionsPolicy({ list })] });
+```
+  Limits: only addresses OFAC publishes (no name screening, no EU/UN/UK lists, no indirect exposure); the bundled snapshot ages until the package is updated (`node scripts/ofac-update.mjs`). It is a safety net, not a compliance program or legal advice.
 - Links must be `https://` or `ipfs://`. Text written by third parties (task descriptions, agent names, labels) is returned in `*_untrusted` fields so the model treats it as data.
 - Without a key, every tool still works read-only; write tools report that a wallet is needed.
 - With AgentKit, signing is done by your AgentKit wallet provider; this package never sees a key.

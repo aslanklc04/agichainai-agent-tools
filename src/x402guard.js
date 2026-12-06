@@ -10,6 +10,7 @@
 // Hiçbiri kalmazsa SDK ödeme oluşturmaz ve hata verir; imza atılmaz.
 
 import { getAddress } from "viem";
+export { sanctionsPolicy, screenAddress, loadOfacList } from "./sanctions.js";
 
 /**
  * @param {object} p
