@@ -51,7 +51,7 @@ function kur(env, url) {
     txCheckPrice: env.TX_CHECK_PRICE || "$0.01",
     exitCheckPrice: env.EXIT_CHECK_PRICE || "$0.02",
     exitGuardPrice: env.EXIT_GUARD_PRICE || "$3",
-    contactEmail: env.CONTACT_EMAIL || "",
+    contactEmail: env.CONTACT_EMAIL || "hello@agichainai.com",
     toolManifests: TOOL_MANIFESTS,
     publicUrl: env.PUBLIC_URL || new URL(url).origin,
   });
