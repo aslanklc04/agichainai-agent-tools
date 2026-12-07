@@ -59,7 +59,7 @@ async function sor(model, sistem, metin) {
     try {
       if (model.yol === "gemini") {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${GK}`, {
-          method: "POST", headers: { "content-type": "application/json" },
+          method: "POST", signal: AbortSignal.timeout(150000), headers: { "content-type": "application/json" },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: sistem }] }, contents: [{ role: "user", parts: [{ text: metin }] }], generationConfig: { maxOutputTokens: MAX_TOKENS } }),
         });
         const j = await r.json();
@@ -70,7 +70,7 @@ async function sor(model, sistem, metin) {
         throw new Error(JSON.stringify(j).slice(0, 200));
       }
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
+        method: "POST", signal: AbortSignal.timeout(150000), // free models can queue; give up after 2.5 minutes
         headers: { authorization: `Bearer ${OR}`, "content-type": "application/json", "x-title": "AGIChainAI council" },
         // Low reasoning effort so thinking models leave room for the answer.
         body: JSON.stringify({ model: model.id, max_tokens: MAX_TOKENS, reasoning: { effort: "low", exclude: true }, messages: [{ role: "system", content: sistem }, { role: "user", content: metin }] }),
