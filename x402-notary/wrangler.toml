@@ -1,8 +1,23 @@
 name = "agichainai-notary"
 main = "src/index.js"
-compatibility_date = "2026-11-01"
+compatibility_date = "2026-11-24"
 compatibility_flags = ["nodejs_compat"]
+# Plain vars below are the only non-secret settings; secrets (SERVICE_PRIVATE_KEY, CDP_API_KEY_ID,
+# CDP_API_KEY_SECRET, RPC_URL) live in the Cloudflare dashboard and are kept across deploys.
+keep_vars = true
 
 [vars]
 FACILITATOR_URL = "https://facilitator.payai.network"
 PRICE = "$0.02"
+
+# Same KV namespace the dashboard binds (lp-watch-x402): watches, receipts, Exit Guard, borrow alerts.
+[[kv_namespaces]]
+binding = "WATCH_KV"
+id = "02e1ba00017641749fccd93ced8538e7"
+
+# Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[observability]
+enabled = true
