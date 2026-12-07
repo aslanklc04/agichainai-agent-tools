@@ -87,7 +87,7 @@ async function sor(model, sistem, metin) {
   }
 }
 
-const SISTEM = "You are one member of a product council for AGIChainAI (agichainai.com: a Base-chain site with an AI-agent safety API paid over x402, a small DEX, a non-custodial BTC-backed borrowing page on Morpho, an on-chain verdict guarantee pool, and the AGI token). Be concrete, cite real evidence or say when you have none, never invent numbers, and never propose custodial products, gambling, yield promises, wash trading or fake reviews. Answer in English.";
+const SISTEM = "Accuracy rule: only state facts, numbers, product names, prices or sources you are sure exist; if you are not sure, write 'unverified' next to the claim or leave it out. Never invent URLs or statistics. You are one member of a product council for AGIChainAI (agichainai.com: a Base-chain site with an AI-agent safety API paid over x402, a small DEX, a non-custodial BTC-backed borrowing page on Morpho, an on-chain verdict guarantee pool, and the AGI token). Be concrete, cite real evidence or say when you have none, never invent numbers, and never propose custodial products, gambling, yield promises, wash trading or fake reviews. Answer in English.";
 
 // Members come from council/models.json (fixed list + vote weights). A pinned OpenRouter model that no longer exists
 // is replaced by the newest model of the same vendor; Gemini uses the AI Studio free tier (pro first, then flash).
@@ -183,6 +183,9 @@ async function main() {
     `# Council result: ${ad}`, "",
     `Members (vote weight): ${modeller.map((m) => `${m.ad} \`${m.id}\` (${m.agirlik || 1})`).join(", ")}${claudeOneri ? `; ${claudeAd} submitted a proposal (critiqued and voted on, does not vote here; final decision is Claude's as arbiter)` : ""}`, "",
     ...(hatali.length ? [`Did not answer this time: ${hatali.map((x) => `${x.m.ad} (${x.o.slice(12, 120)})`).join("; ")}`, ""] : []),
+    // Quorum: with fewer than 4 answering members, or only free models, the vote is a weak signal.
+    ...((modeller.length < 4 || modeller.every((m) => m.yol === "gemini" || m.id.endsWith(":free")))
+      ? [`**LOW QUORUM / WEAK SIGNAL:** only ${modeller.length} member(s) answered${modeller.every((m) => m.yol === "gemini" || m.id.endsWith(":free")) ? ", all on free models" : ""}. Treat this vote as a weak hint; every factual claim must be verified before it influences a decision.`, ""] : []),
     "## Vote (weighted Borda count; nobody votes for their own proposal)",
     ...sira.map(([h, p], k) => `${k + 1}. Proposal ${h} (${yazar(h)}): ${Math.round(p * 10) / 10} points`), "", ...gerekce, "",
     "## Proposals", "", anonim, "",
