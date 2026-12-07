@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrow USDC against your BTC without selling it | AGIChainAI</title>
+<meta name="description" content="Keep your bitcoin and get USDC: deposit cbBTC as your own collateral on Morpho (Base) and borrow USDC in one transaction. AGIChainAI never holds your funds; the 0.5% fee is shown before you sign.">
+<style>
+  :root { --bg:#0f1115; --kart:#181b22; --kenar:#2a2f3a; --yazi:#e8eaf0; --soluk:#8b93a5; --vurgu:#4f8cff; --hata:#ff6b6b; --ok:#3ecf8e; --uyari:#f5d77a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--yazi); line-height:1.55; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--kenar); }
+  header b { font-size:18px; }
+  main { max-width:620px; margin:20px auto 40px; padding:0 14px; }
+  h1 { font-size:24px; margin:6px 0 4px; } .alt { color:var(--soluk); font-size:15px; margin:0 0 18px; }
+  section { background:var(--kart); border:1px solid var(--kenar); border-radius:14px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; } p, li { font-size:14px; } a { color:var(--vurgu); }
+  .ince { color:var(--soluk); font-size:13px; }
+  .bant { background:#2a2410; color:var(--uyari); font-size:13px; padding:10px 12px; border-radius:10px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--soluk); margin:10px 0 4px; }
+  input[type=text] { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--kenar); background:#0b0d11; color:var(--yazi); font-size:16px; }
+  button { padding:11px 16px; border-radius:10px; border:0; background:var(--vurgu); color:#fff; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; } button.ikincil { background:#2a2f3a; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td { padding:7px 4px; border-bottom:1px solid var(--kenar); }
+  td:last-child { text-align:right; } tr:last-child td { border-bottom:none; }
+  .ok { color:var(--ok); } .hata { color:var(--hata); } .gizli { display:none; }
+  #durum { min-height:20px; font-size:14px; margin-top:10px; } #uyari { color:var(--uyari); font-size:13px; min-height:18px; }
+</style>
+</head>
+<body>
+<header><b>AGIChainAI <span style="color:var(--vurgu)">Borrow</span></b><button id="baglan" class="ikincil">Connect wallet</button></header>
+<main>
+  <h1>Get USDC without selling your BTC</h1>
+  <p class="alt">Deposit cbBTC as your own collateral on <a href="https://morpho.org" rel="noopener">Morpho</a> (Base) and borrow USDC in one transaction. Repay any time and take your BTC back.</p>
+  <div class="bant">AGIChainAI never holds your funds. Your cbBTC sits in Morpho's audited contract under your address; the USDC comes from Morpho lenders. We only provide this page and take a 0.5% fee from the borrowed USDC, shown below before you sign.</div>
+
+  <section>
+    <table>
+      <tr><td>BTC price (Morpho oracle)</td><td id="fiyat">…</td></tr>
+      <tr><td>Liquidation threshold (LLTV)</td><td id="lltv">…</td></tr>
+      <tr><td>Your wallet</td><td id="bakiye">not connected</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Borrow</h2>
+    <label for="teminat">cbBTC to deposit</label><input id="teminat" type="text" inputmode="decimal" placeholder="0.10">
+    <label for="borc">USDC to borrow</label><input id="borc" type="text" inputmode="decimal" placeholder="3000">
+    <table style="margin-top:12px">
+      <tr><td>Loan-to-value after this</td><td id="oLtv">—</td></tr>
+      <tr><td>Most you can borrow here (70% cap)</td><td id="oMax">—</td></tr>
+      <tr><td>AGIChainAI fee</td><td id="oFee">—</td></tr>
+      <tr><td>USDC you receive</td><td id="oNet">—</td></tr>
+      <tr><td>Liquidated if BTC falls to</td><td id="oLiq">—</td></tr>
+      <tr><td>BTC can fall before liquidation</td><td id="oDusus">—</td></tr>
+    </table>
+    <p id="uyari"></p>
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--yazi)"><input id="anladim" type="checkbox" style="margin-top:4px"> I understand: the interest rate is variable and set by Morpho; if BTC falls below the liquidation price, part of my cbBTC is sold to repay the loan with a ~4.4% penalty; AGIChainAI cannot stop or reverse this. This is not financial advice.</label>
+    <p><button id="al" disabled>Deposit and borrow</button></p>
+    <p class="ince">Up to three wallet prompts: approve the exact cbBTC amount, allow Morpho's bundle contract to borrow for you (once), then deposit and borrow. Every step is simulated before your wallet asks.</p>
+  </section>
+
+  <section id="poz" class="gizli">
+    <h2>Your position</h2>
+    <table>
+      <tr><td>Collateral</td><td id="pTeminat">—</td></tr>
+      <tr><td>Debt (with interest)</td><td id="pBorc">—</td></tr>
+      <tr><td>Loan-to-value</td><td id="pLtv">—</td></tr>
+      <tr><td>Liquidation price</td><td id="pLiq">—</td></tr>
+    </table>
+    <p><button id="ode" class="ikincil">Repay all and withdraw cbBTC</button></p>
+  </section>
+
+  <p id="durum"></p>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li>You need cbBTC on Base (Coinbase's 1:1 wrapped bitcoin). Coinbase users can send BTC to Base as cbBTC.</li>
+      <li>To turn USDC into local money, use a licensed exchange in your country. AGIChainAI does not exchange fiat.</li>
+      <li>Contracts: Morpho <code>0xBBBB…EFFCb</code>, BlueBundlesV1 <code>0x4D28…3A2b</code>, market cbBTC/USDC 86%. Code: <a href="https://github.com/aslanklc04/agichainai-agent-tools">GitHub</a>.</li>
+    </ul>
+  </section>
+</main>
+<script src="borrow.js"></script>
+</body>
+</html>
