@@ -13,6 +13,8 @@ Keys (repository secrets, Settings → Secrets and variables → Actions):
 - `OPENROUTER_API_KEY`: one key for all five vendors (openrouter.ai, sign in with Google).
 - `GEMINI_API_KEY` (optional): Google AI Studio key, free tier; used for Gemini instead of OpenRouter.
 
-By default the newest free (`:free`) model of each vendor is used, so no OpenRouter credit is needed
-(free models have daily limits; one council run is ~15 calls). Set the repository variable `COUNCIL_PAID=1`
-to use the newest paid model under `COUNCIL_MAX_PRICE` (default $4 per million prompt tokens). A run is about 15 short calls. Model output is unverified until checked against sources.
+OpenRouter no longer offers these vendors' models for free (December 2026), so `OPENROUTER_API_KEY` needs a small
+credit balance: the newest cheap model of each vendor is used (prompt price at most `COUNCIL_MAX_PRICE`, default
+$1 per million tokens) and one run costs a few cents. Gemini runs on the Google AI Studio free tier when
+`GEMINI_API_KEY` is set (it falls through free models until one has quota). Members that fail are left out of the
+critique and vote for that run, and the result file says so.
