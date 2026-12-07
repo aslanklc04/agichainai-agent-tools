@@ -85,6 +85,21 @@ const agentkit = await AgentKit.from({ walletProvider, actionProviders: [lpLockA
 | `agi_list_agents` | Agents in the staked directory | no |
 | `agi_register_agent` | Register in the directory with an AGI stake (min 10,000) | yes |
 | `agi_sanctions_check` | Free, local: is an address (or the recipient inside ERC-20/721 transfer/approve calldata) on the OFAC SDN list of sanctioned digital-currency addresses? | no |
+| `agi_mcp_check` | Free first look at another MCP server before an agent with a wallet uses it (see below) | no |
+
+## Check an MCP server before connecting it to a wallet (beta)
+
+`agi_mcp_check` (or `import { checkMcpServer } from "agichainai-agent-tools/mcpcheck"`) takes an npm package name and/or the server's `tools/list` JSON and returns `PASS` / `WARN` / `BLOCK`:
+
+- **Package (npm registry only):** lookalike of a known crypto MCP server name, `preinstall`/`install`/`postinstall` scripts, first published under 30 days ago, no source repository, a setup that puts a raw private key or seed phrase in the MCP config.
+- **Tools:** descriptions or parameter descriptions that try to steer the model (ignore earlier instructions, hidden `<important>` blocks, "don't tell the user", secret files such as `~/.ssh` or other servers' config, fixed payment recipients), invisible Unicode, hard-coded addresses, a key or seed as tool input, fund-moving tools with no limit field.
+- **Pins:** every run returns a SHA-256 per tool. Pass them back as `pins` later: a changed, added or removed tool is reported (`TOOL_CHANGED` blocks), so a server that swaps its descriptions after you approved it is caught.
+
+```js
+const r = await checkMcpServer({ npm: "@scope/wallet-mcp", tools: toolsListResult.tools, pins: savedPins });
+```
+
+Limits: heuristics on public metadata and tool text. It does not read, run or sandbox the package's code, it cannot see what a remote server does at run time, and it knows only the crypto MCP names in `KNOWN_CRYPTO_MCP`. `PASS` is not proof of safety. Note that this package's own setup also uses a raw key (`AGENT_PRIVATE_KEY`), so it gets `RAW_KEY_IN_CONFIG` too: use a dedicated hot wallet with small balances and the per-call limits.
 
 ## Safety built in
 

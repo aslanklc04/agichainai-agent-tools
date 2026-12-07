@@ -49,7 +49,8 @@
     "./eliza-lp-lock": "./src/lp-lock-eliza.js",
     "./agentkit-lp-lock": "./src/lp-lock-agentkit.js",
     "./x402guard": "./src/x402guard.js",
-    "./sanctions": "./src/sanctions.js"
+    "./sanctions": "./src/sanctions.js",
+    "./mcpcheck": "./src/mcpcheck.js"
   },
   "files": [
     "src",

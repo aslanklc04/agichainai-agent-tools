@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { pinFromProbe } from "./x402guard.js";
 import { BUNDLED_OFAC, screenAddress, screenTx, sanctionsPolicy } from "./sanctions.js";
+import { checkMcpServer } from "./mcpcheck.js";
 import {
   parseAbi, encodeFunctionData, formatEther, formatUnits, parseEther, parseUnits,
   getAddress, isAddress, isHex, sha256, toBytes,
@@ -486,6 +487,21 @@ export function createAgiTools(o) {
         const r = screenAddress(address, SANC);
         const hits = screenTx({ to: address, data }, SANC);
         return { ...r, sanctioned: hits.length > 0, matches: hits };
+      },
+    },
+    {
+      name: "agi_mcp_check",
+      description: "Free first look at an MCP server before you connect it to an agent that holds a wallet. Give an npm package name and/or the server's tools/list JSON. Flags lookalike names of known crypto MCP servers, install scripts, very new packages, no source repo, setups that put a raw private key or seed in the config, tool descriptions that try to steer the model (tool poisoning, hidden characters, hard-coded addresses), tools that ask for a key as input, and fund-moving tools with no limit field. Returns PASS / WARN / BLOCK and a hash pin per tool; pass the pins back later to catch a server that changed its tools. Only queries the public npm registry; it does not read or run the package's code, so PASS is not proof of safety.",
+      schema: z.object({
+        npm: z.string().optional().describe("npm package name of the MCP server, e.g. @scope/name"),
+        tools: z.string().optional().describe("Optional JSON of the server's tools/list result (the array, or the object with a tools field)"),
+        pins: z.string().optional().describe("Optional JSON {toolName: sha256} returned by an earlier run"),
+      }),
+      async run({ npm, tools, pins }) {
+        if (!npm && !tools) throw new Error("Give npm and/or tools");
+        let t;
+        if (tools) { const j = JSON.parse(tools); t = Array.isArray(j) ? j : j.tools; if (!Array.isArray(t)) throw new Error("tools must be a JSON array or {tools:[...]}"); }
+        return checkMcpServer({ npm, tools: t, pins: pins ? JSON.parse(pins) : undefined, fetchImpl: o.fetch });
       },
     },
     {
