@@ -52,6 +52,8 @@ function kur(env, url) {
     exitCheckPrice: env.EXIT_CHECK_PRICE || "$0.02",
     exitGuardPrice: env.EXIT_GUARD_PRICE || "$3",
     contactEmail: env.CONTACT_EMAIL || "hello@agichainai.com",
+    bond: env.BOND_ADDRESS || null, // VerdictBond contract on Base; unset until it is deployed
+    bondMaxAgi: env.BOND_MAX_AGI || "50000",
     toolManifests: TOOL_MANIFESTS,
     publicUrl: env.PUBLIC_URL || new URL(url).origin,
   });

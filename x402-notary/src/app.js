@@ -621,7 +621,9 @@ export function uygulamaKur(ay) {
   // Ücretli karara imzalı makbuz ekler ve açık kayda yazar (kayıt hatası yanıtı bozmaz).
   const makbuzEkle = async (c, servis, istek, sonuc) => {
     const receipt = await makbuzOlustur(hesap, servis, istek, sonuc);
-    return { ...sonuc, receipt, receiptVerify: ay.publicUrl + "/receipt/verify" };
+    // VerdictBond: when a bond contract is configured, paid verdicts say how to claim if the verdict proves wrong.
+    const guarantee = ay.bond ? { contract: ay.bond, chainId: 8453, claimPage: "https://www.agichainai.com/bond/", maxClaimAgi: ay.bondMaxAgi || "50000", claimWindowDays: 7, note: "Paid in AGI from an on-chain pool; the arbiter decides each claim. AGI has thin liquidity, so check the dollar value on the claim page before relying on it." } : undefined;
+    return { ...sonuc, receipt, receiptVerify: ay.publicUrl + "/receipt/verify", ...(guarantee ? { guarantee } : {}) };
   };
   // Açık kayda yalnızca ödeme (ya da AGI geçişi) tamamlandıktan sonra yazılır; reddedilen denemeler sayılmaz.
   const makbuzKaydet = (c, sonuc, odeyen) => {
