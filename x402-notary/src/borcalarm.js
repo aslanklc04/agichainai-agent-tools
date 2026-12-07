@@ -3,7 +3,7 @@
 // gets its own random ntfy.sh topic, so only the person holding the topic receives the alerts.
 // Nothing here can touch funds: the worker only reads the position and posts a phone notification.
 import { getAddress } from "viem";
-import { pozisyonOku, WAD } from "../borc/borc.js";
+import { pozisyonOku, WAD, PIYASALAR } from "../borc/borc.js";
 
 export const ALARM_GUN = 365;
 export const AZAMI_KAYIT = 300; // positions scanned per cron run
@@ -36,10 +36,10 @@ export function bildirilsinMi(ltv, son, simdi) {
   return simdi - (son.t || 0) >= s.tekrarSn ? s : null;
 }
 
-export function mesaj(p, s) {
+export function mesaj(p, s, piyasa = "base-cbbtc") {
   const baslik = s.ad === "acil" ? "Liquidation is close" : s.ad === "yuksek" ? "Position at risk" : "Loan-to-value rising";
-  const govde = `LTV ${yuzde(p.ltv)} (liquidation at 86%). BTC $${fiyatUsd(p.fiyat)}, liquidation price $${fiyatUsd(p.tasfiyeFiyati)}. ` +
-    "Add cbBTC or repay part of the loan on agichainai.com/borrow to lower it.";
+  const govde = `${PIYASALAR[piyasa]?.etiket || piyasa}: LTV ${yuzde(p.ltv)} (liquidation at 86%). BTC $${fiyatUsd(p.fiyat)}, liquidation price $${fiyatUsd(p.tasfiyeFiyati)}. ` +
+    `Add ${PIYASALAR[piyasa]?.teminatSembol || "collateral"} or repay part of the loan on agichainai.com/borrow to lower it.`;
   return { baslik, govde };
 }
 
@@ -58,13 +58,14 @@ function yeniTopic() {
   return "agichainai-" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-export async function alarmEkle(kv, adresHam, simdi) {
+export async function alarmEkle(kv, adresHam, simdi, piyasa = "base-cbbtc") {
   const adres = getAddress(adresHam);
+  if (!PIYASALAR[piyasa]) throw new Error("unknown market");
   const onek = `ba:${adres.toLowerCase()}:`;
   const mevcut = await kv.list({ prefix: onek });
   if (mevcut.keys.length >= ADRES_BASINA) throw new Error(`At most ${ADRES_BASINA} alert channels per address. Turn one off first.`);
   const topic = yeniTopic();
-  const kayit = { adres, topic, t: simdi, bitis: simdi + ALARM_GUN * 86400, son: null };
+  const kayit = { adres, piyasa, topic, t: simdi, bitis: simdi + ALARM_GUN * 86400, son: null };
   await kv.put(onek + topic, JSON.stringify(kayit), { expiration: kayit.bitis });
   return kayit;
 }
@@ -90,24 +91,30 @@ async function tumAlarmlar(kv) {
   return out;
 }
 
-/** Cron: read each subscribed position once and notify every channel that needs it. */
-export async function alarmlariTara(kv, okur, simdi, { gonder = ntfyGonder } = {}) {
+/**
+ * Cron: read each subscribed position once and notify every channel that needs it.
+ * `okurAl(piyasa)` returns a viem public client for that market's network (or one client for all, in tests).
+ */
+export async function alarmlariTara(kv, okurAl, simdi, { gonder = ntfyGonder } = {}) {
+  const al = typeof okurAl === "function" ? okurAl : () => okurAl;
   const anahtarlar = await tumAlarmlar(kv);
-  const adresler = new Map();
+  const gruplar = new Map(); // "address|market" → [{ k, w }]
   for (const k of anahtarlar) {
-    const a = k.split(":")[1];
-    if (!adresler.has(a)) adresler.set(a, []);
-    adresler.get(a).push(k);
+    const v = await kv.get(k);
+    if (!v) continue;
+    const w = JSON.parse(v);
+    const g = `${k.split(":")[1]}|${w.piyasa || "base-cbbtc"}`;
+    if (!gruplar.has(g)) gruplar.set(g, []);
+    gruplar.get(g).push({ k, w });
   }
   const ozet = { adres: 0, gonderilen: 0, hata: 0 };
-  for (const [a, kl] of [...adresler].slice(0, AZAMI_KAYIT)) {
+  for (const [g, kl] of [...gruplar].slice(0, AZAMI_KAYIT)) {
     ozet.adres++;
+    const [a, piyasa] = g.split("|");
+    const P = PIYASALAR[piyasa];
     let p;
-    try { p = await pozisyonOku(okur, { kullanici: getAddress(a) }); } catch { ozet.hata++; continue; }
-    for (const k of kl) {
-      const v = await kv.get(k);
-      if (!v) continue;
-      const w = JSON.parse(v);
+    try { p = await pozisyonOku(al(piyasa), { morpho: P.morpho, marketId: P.marketId, kullanici: getAddress(a) }); } catch { ozet.hata++; continue; }
+    for (const { k, w } of kl) {
       if (p.borc === 0n) {
         if (w.son) { w.son = null; await kv.put(k, JSON.stringify(w), { expiration: w.bitis }); }
         continue;
@@ -117,7 +124,7 @@ export async function alarmlariTara(kv, okur, simdi, { gonder = ntfyGonder } = {
         if (w.son && !seviye(p.ltv)) { w.son = null; await kv.put(k, JSON.stringify(w), { expiration: w.bitis }); }
         continue;
       }
-      const m = mesaj(p, s);
+      const m = mesaj(p, s, piyasa);
       try {
         await gonder(w.topic, { baslik: m.baslik, govde: m.govde, oncelik: s.oncelik });
         w.son = { ad: s.ad, t: simdi };

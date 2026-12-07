@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Borrow USDC against your BTC without selling it | AGIChainAI</title>
-<meta name="description" content="Keep your bitcoin and get USDC: deposit cbBTC as your own collateral on Morpho (Base) and borrow USDC in one transaction. AGIChainAI never holds your funds; the 0.5% fee is shown before you sign.">
+<meta name="description" content="Keep your bitcoin and get USDC: deposit cbBTC or WBTC as your own collateral on Morpho (Base or Ethereum) and borrow USDC in one transaction. AGIChainAI never holds your funds; the one-time 2% fee is shown before you sign.">
 <style>
   :root { --bg:#0f1115; --kart:#181b22; --kenar:#2a2f3a; --yazi:#e8eaf0; --soluk:#8b93a5; --vurgu:#4f8cff; --hata:#ff6b6b; --ok:#3ecf8e; --uyari:#f5d77a; }
   * { box-sizing:border-box; }
@@ -31,10 +31,17 @@
 <header><b>AGIChainAI <span style="color:var(--vurgu)">Borrow</span></b><button id="baglan" class="ikincil">Connect wallet</button></header>
 <main>
   <h1>Get USDC without selling your BTC</h1>
-  <p class="alt">Deposit cbBTC as your own collateral on <a href="https://morpho.org" rel="noopener">Morpho</a> (Base) and borrow USDC in one transaction. Repay any time and take your BTC back.</p>
-  <div class="bant">AGIChainAI never holds your funds. Your cbBTC sits in Morpho's audited contract under your address; the USDC comes from Morpho lenders. We only provide this page and take a 0.5% fee from the borrowed USDC, shown below before you sign.</div>
+  <p class="alt">Deposit wrapped bitcoin as your own collateral on <a href="https://morpho.org" rel="noopener">Morpho</a> and borrow USDC in one transaction. Repay any time and take your BTC back.</p>
+  <div class="bant">AGIChainAI never holds your funds. Your <span class="sembol">cbBTC</span> sits in Morpho's audited contract under your address; the USDC comes from Morpho lenders. We only provide this page and take a one-time 2% fee from the borrowed USDC, shown below before you sign. Interest is separate: Morpho's lenders charge it at a variable yearly rate, and none of it goes to us.</div>
 
   <section>
+    <label for="piyasa" style="margin-top:0">Network and collateral</label>
+    <select id="piyasa" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--kenar);background:#0b0d11;color:var(--yazi);font-size:16px">
+      <option value="base-cbbtc">Base · cbBTC (cheapest, largest market)</option>
+      <option value="eth-cbbtc">Ethereum · cbBTC</option>
+      <option value="eth-wbtc">Ethereum · WBTC</option>
+    </select>
+    <p class="ince">Network fees: <span id="gaz">under $0.01 per step</span>.</p>
     <table>
       <tr><td>BTC price (Morpho oracle)</td><td id="fiyat">…</td></tr>
       <tr><td>Liquidation threshold (LLTV)</td><td id="lltv">…</td></tr>
@@ -44,7 +51,7 @@
 
   <section>
     <h2>Borrow</h2>
-    <label for="teminat">cbBTC to deposit</label><input id="teminat" type="text" inputmode="decimal" placeholder="0.10">
+    <label for="teminat"><span class="sembol">cbBTC</span> to deposit</label><input id="teminat" type="text" inputmode="decimal" placeholder="0.10">
     <label for="borc">USDC to borrow</label><input id="borc" type="text" inputmode="decimal" placeholder="3000">
     <table style="margin-top:12px">
       <tr><td>Loan-to-value after this</td><td id="oLtv">—</td></tr>
@@ -55,9 +62,9 @@
       <tr><td>BTC can fall before liquidation</td><td id="oDusus">—</td></tr>
     </table>
     <p id="uyari"></p>
-    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--yazi)"><input id="anladim" type="checkbox" style="margin-top:4px"> I understand: the interest rate is variable and set by Morpho; if BTC falls below the liquidation price, part of my cbBTC is sold to repay the loan with a ~4.4% penalty; AGIChainAI cannot stop or reverse this. This is not financial advice.</label>
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--yazi)"><input id="anladim" type="checkbox" style="margin-top:4px"> I understand: the interest rate is variable and set by Morpho; if BTC falls below the liquidation price, part of my <span class="sembol">cbBTC</span> is sold to repay the loan with a ~4.4% penalty; AGIChainAI cannot stop or reverse this. This is not financial advice.</label>
     <p><button id="al" disabled>Deposit and borrow</button></p>
-    <p class="ince">Up to three wallet prompts: approve the exact cbBTC amount, allow Morpho's bundle contract to borrow for you (once), then deposit and borrow. Every step is simulated before your wallet asks.</p>
+    <p class="ince">Up to three wallet prompts: approve the exact <span class="sembol">cbBTC</span> amount, allow Morpho's bundle contract to borrow for you (once), then deposit and borrow. Every step is simulated before your wallet asks.</p>
   </section>
 
   <section id="poz" class="gizli">
@@ -68,7 +75,7 @@
       <tr><td>Loan-to-value</td><td id="pLtv">—</td></tr>
       <tr><td>Liquidation price</td><td id="pLiq">—</td></tr>
     </table>
-    <p><button id="ode" class="ikincil">Repay all and withdraw cbBTC</button></p>
+    <p><button id="ode" class="ikincil">Repay all and withdraw <span class="sembol">cbBTC</span></button></p>
   </section>
 
   <section id="alarm">
@@ -91,9 +98,9 @@
   <section>
     <h2>Good to know</h2>
     <ul>
-      <li>You need cbBTC on Base (Coinbase's 1:1 wrapped bitcoin). Coinbase users can send BTC to Base as cbBTC.</li>
+      <li>You need cbBTC (Coinbase's 1:1 wrapped bitcoin, on Base or Ethereum) or WBTC (on Ethereum). Coinbase users can send BTC to Base as cbBTC.</li>
       <li>To turn USDC into local money, use a licensed exchange in your country. AGIChainAI does not exchange fiat.</li>
-      <li>Contracts: Morpho <code>0xBBBB…EFFCb</code>, BlueBundlesV1 <code>0x4D28…3A2b</code>, market cbBTC/USDC 86%. Code: <a href="https://github.com/aslanklc04/agichainai-agent-tools">GitHub</a>.</li>
+      <li>Contracts: <code id="kontrat">Morpho 0xBBBB…EFFCb</code>. Every market here is a Morpho BTC/USDC market with an 86% liquidation threshold. Code: <a href="https://github.com/aslanklc04/agichainai-agent-tools">GitHub</a>.</li>
     </ul>
   </section>
 </main>

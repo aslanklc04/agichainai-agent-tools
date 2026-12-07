@@ -1,12 +1,19 @@
 // Browser entry for agichainai.com/exchange/borrow.html (bundled with esbuild).
-import { createPublicClient, createWalletClient, custom, http, formatUnits, parseUnits, getAddress } from "viem";
-import { base } from "viem/chains";
-import { BASE, KURAL, WAD, hesapla, bundleMaxLtv, islem, pozisyonOku, ERC20_ABI, MORPHO_ABI } from "./borc.js";
+import { createPublicClient, createWalletClient, custom, http, fallback, formatUnits, parseUnits, getAddress } from "viem";
+import { base, mainnet } from "viem/chains";
+import { PIYASALAR, KURAL, WAD, hesapla, bundleMaxLtv, islem, pozisyonOku, ERC20_ABI, MORPHO_ABI } from "./borc.js";
 
 const API = "https://agichainai-notary.aslanklc04.workers.dev";
 const KOMISYON_ALICI = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426"; // AGIChainAI operator wallet
 const $ = (id) => document.getElementById(id);
-const okur = createPublicClient({ chain: base, transport: http("https://mainnet.base.org") });
+const ZINCIR = { base, ethereum: mainnet };
+const KOMISYON_YAZI = (Number(KURAL.komisyonPct * 10000n / WAD) / 100) + "%";
+let secim = "base-cbbtc";
+try { const q = new URLSearchParams(location.search).get("market"); if (q && PIYASALAR[q]) secim = q; } catch {}
+let P = PIYASALAR[secim];
+const okurlar = {};
+const okurAl = (k) => okurlar[k] || (okurlar[k] = createPublicClient({ chain: ZINCIR[PIYASALAR[k].ag], transport: fallback(PIYASALAR[k].rpc.map((u) => http(u))) }));
+let okur = okurAl(secim);
 let yazici = null, hesap = null, piyasa = null;
 
 const yuzde = (w) => (Number((w * 10000n) / WAD) / 100).toFixed(2) + "%";
@@ -15,17 +22,17 @@ const btcFiyat = (oraclePrice) => Number(formatUnits((oraclePrice * 10n ** 8n) /
 const durum = (t, tur = "") => { const e = $("durum"); e.textContent = t; e.className = tur; };
 
 async function piyasaOku() {
-  piyasa = await pozisyonOku(okur, { kullanici: hesap || undefined });
+  piyasa = await pozisyonOku(okur, { morpho: P.morpho, marketId: P.marketId, kullanici: hesap || undefined });
   $("fiyat").textContent = "$" + btcFiyat(piyasa.fiyat).toLocaleString("en-US", { maximumFractionDigits: 0 });
   $("lltv").textContent = yuzde(piyasa.marketParams.lltv);
   if (hesap) {
     const [btc, usdcBal] = await Promise.all([
-      okur.readContract({ address: BASE.cbBTC, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap] }),
-      okur.readContract({ address: BASE.usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap] }),
+      okur.readContract({ address: P.teminat, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap] }),
+      okur.readContract({ address: P.usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap] }),
     ]);
-    $("bakiye").textContent = `${formatUnits(btc, 8)} cbBTC · ${usd(usdcBal)}`;
+    $("bakiye").textContent = `${formatUnits(btc, 8)} ${P.teminatSembol} · ${usd(usdcBal)}`;
     $("poz").classList.toggle("gizli", piyasa.teminat === 0n && piyasa.borc === 0n);
-    $("pTeminat").textContent = formatUnits(piyasa.teminat, 8) + " cbBTC";
+    $("pTeminat").textContent = formatUnits(piyasa.teminat, 8) + " " + P.teminatSembol;
     $("pBorc").textContent = usd(piyasa.borc);
     $("pLtv").textContent = piyasa.borc === 0n ? "—" : yuzde(piyasa.ltv);
     $("pLiq").textContent = piyasa.borc === 0n ? "—" : "$" + btcFiyat(piyasa.tasfiyeFiyati).toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -46,7 +53,7 @@ function ozet() {
   const { teminat, borc } = girdiler();
   const r = hesapla({ teminat, borc, oraclePrice: piyasa.fiyat, lltv: piyasa.marketParams.lltv, oncekiBorc: piyasa.borc, oncekiTeminat: piyasa.teminat });
   $("oLtv").textContent = r.teminatDegeri === 0n ? "—" : yuzde(r.ltv);
-  $("oFee").textContent = usd(r.komisyon) + " (0.5%)";
+  $("oFee").textContent = usd(r.komisyon) + " (" + KOMISYON_YAZI + ", one time)";
   $("oNet").textContent = usd(r.net);
   $("oLiq").textContent = r.tasfiyeFiyati === 0n ? "—" : "$" + btcFiyat(r.tasfiyeFiyati).toLocaleString("en-US", { maximumFractionDigits: 0 });
   $("oDusus").textContent = r.teminatDegeri === 0n || borc === 0n ? "—" : yuzde(r.dususPayi);
@@ -59,12 +66,32 @@ function ozet() {
 async function baglan() {
   if (!window.ethereum) return durum("Install MetaMask or another wallet first.", "hata");
   const [a] = await window.ethereum.request({ method: "eth_requestAccounts" });
-  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] }); } catch { return durum("Switch your wallet to Base.", "hata"); }
   hesap = getAddress(a);
-  yazici = createWalletClient({ account: hesap, chain: base, transport: custom(window.ethereum) });
+  if (!(await agaGec())) return;
   $("baglan").textContent = hesap.slice(0, 6) + "…" + hesap.slice(-4);
   alarmHazirla();
   await piyasaOku();
+}
+
+async function agaGec() {
+  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + P.chainId.toString(16) }] }); }
+  catch { durum(`Switch your wallet to ${ZINCIR[P.ag].name}.`, "hata"); return false; }
+  yazici = createWalletClient({ account: hesap, chain: ZINCIR[P.ag], transport: custom(window.ethereum) });
+  return true;
+}
+
+async function piyasaSec(k) {
+  if (!PIYASALAR[k]) return;
+  secim = k; P = PIYASALAR[k]; okur = okurAl(k);
+  try { history.replaceState(null, "", "?market=" + k); } catch {}
+  for (const e of document.querySelectorAll(".sembol")) e.textContent = P.teminatSembol;
+  $("gaz").textContent = P.gaz;
+  $("kontrat").textContent = `Morpho ${P.morpho.slice(0, 6)}…${P.morpho.slice(-5)}, BlueBundlesV1 ${P.blueBundlesV1.slice(0, 6)}…${P.blueBundlesV1.slice(-4)}, market ${P.marketId.slice(0, 10)}…`;
+  durum("");
+  for (const id of ["fiyat", "lltv"]) $(id).textContent = "…";
+  if (hesap && !(await agaGec())) return;
+  alarmHazirla();
+  await piyasaOku().catch(() => durum("Could not read the network right now. Try again in a minute.", "hata"));
 }
 
 async function gonder(tx, ad) {
@@ -85,17 +112,17 @@ async function borcAl() {
     if (r.durum === "BLOCK") throw new Error("Above the 70% limit.");
     if (!$("anladim").checked) throw new Error("Tick the risk box first.");
     if (teminat > 0n) {
-      const izin = await okur.readContract({ address: BASE.cbBTC, abi: ERC20_ABI, functionName: "allowance", args: [hesap, BASE.blueBundlesV1] });
-      if (izin < teminat) await gonder(islem.onay(BASE.cbBTC, BASE.blueBundlesV1, teminat), "1/3 Approve cbBTC (exact amount)");
+      const izin = await okur.readContract({ address: P.teminat, abi: ERC20_ABI, functionName: "allowance", args: [hesap, P.blueBundlesV1] });
+      if (izin < teminat) await gonder(islem.onay(P.teminat, P.blueBundlesV1, teminat), `1/3 Approve ${P.teminatSembol} (exact amount)`);
     }
-    const yetkili = await okur.readContract({ address: BASE.morpho, abi: MORPHO_ABI, functionName: "isAuthorized", args: [hesap, BASE.blueBundlesV1] });
-    if (!yetkili) await gonder(islem.yetki(BASE.morpho, BASE.blueBundlesV1), "2/3 Allow Morpho's bundle to borrow for you");
+    const yetkili = await okur.readContract({ address: P.morpho, abi: MORPHO_ABI, functionName: "isAuthorized", args: [hesap, P.blueBundlesV1] });
+    if (!yetkili) await gonder(islem.yetki(P.morpho, P.blueBundlesV1), "2/3 Allow Morpho's bundle to borrow for you");
     const tx = islem.teminatVeBorc({
-      bundles: BASE.blueBundlesV1, marketParams: piyasa.marketParams, teminat, borc,
+      bundles: P.blueBundlesV1, marketParams: piyasa.marketParams, teminat, borc,
       maxLtv: bundleMaxLtv(r.ltv), komisyonAlici: KOMISYON_ALICI, sonTarih: BigInt(Math.floor(Date.now() / 1000) + 600),
     });
     const h = await gonder(tx, "3/3 Deposit and borrow");
-    durum(`Done. ${usd(r.net)} USDC is in your wallet. Tx ${h.slice(0, 10)}… Turn on phone alerts below so you hear about it if BTC falls.`, "ok");
+    durum(`Done. ${usd(r.net)} USDC is in your wallet. Tx ${P.tarayici}${h} … Turn on phone alerts below so you hear about it if BTC falls.`, "ok");
     await piyasaOku();
   } catch (e) { durum(String(e.shortMessage || e.message).slice(0, 220), "hata"); }
 }
@@ -104,17 +131,17 @@ async function hepsiniOde() {
   try {
     await piyasaOku();
     const azami = piyasa.borc + piyasa.borc / 1000n + 10n ** 6n; // +0.1% +$1 for interest until inclusion; unused part comes back
-    const izin = await okur.readContract({ address: BASE.usdc, abi: ERC20_ABI, functionName: "allowance", args: [hesap, BASE.blueBundlesV1] });
-    if (izin < azami) await gonder(islem.onay(BASE.usdc, BASE.blueBundlesV1, azami), "1/2 Approve USDC for repayment");
-    await gonder(islem.odeVeCek({ bundles: BASE.blueBundlesV1, marketParams: piyasa.marketParams, tumu: true, azamiOdeme: azami, teminatCek: piyasa.teminat, sonTarih: BigInt(Math.floor(Date.now() / 1000) + 600) }), "2/2 Repay and withdraw cbBTC");
-    durum("Repaid. Your cbBTC is back in your wallet.", "ok");
+    const izin = await okur.readContract({ address: P.usdc, abi: ERC20_ABI, functionName: "allowance", args: [hesap, P.blueBundlesV1] });
+    if (izin < azami) await gonder(islem.onay(P.usdc, P.blueBundlesV1, azami), "1/2 Approve USDC for repayment");
+    await gonder(islem.odeVeCek({ bundles: P.blueBundlesV1, marketParams: piyasa.marketParams, tumu: true, azamiOdeme: azami, teminatCek: piyasa.teminat, sonTarih: BigInt(Math.floor(Date.now() / 1000) + 600) }), `2/2 Repay and withdraw ${P.teminatSembol}`);
+    durum(`Repaid. Your ${P.teminatSembol} is back in your wallet.`, "ok");
     await piyasaOku();
   } catch (e) { durum(String(e.shortMessage || e.message).slice(0, 220), "hata"); }
 }
 
 
 // Liquidation alerts (ntfy.sh channel kept in this browser; the worker stores address + channel only).
-const alarmAnahtar = () => "agichainai-borrow-alert:" + (hesap || "").toLowerCase();
+const alarmAnahtar = () => "agichainai-borrow-alert:" + secim + ":" + (hesap || "").toLowerCase();
 function alarmGoster(topic) {
   $("alarmBilgi").classList.toggle("gizli", !topic);
   $("alarmAc").classList.toggle("gizli", !!topic);
@@ -130,7 +157,7 @@ function alarmHazirla() {
 async function alarmAc() {
   try {
     durum("Turning on alerts…");
-    const r = await fetch(API + "/borrow/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: hesap }) });
+    const r = await fetch(API + "/borrow/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: hesap, market: secim }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "could not turn on alerts");
     try { localStorage.setItem(alarmAnahtar(), j.topic); } catch {}
@@ -152,4 +179,6 @@ $("baglan").onclick = baglan;
 $("al").onclick = borcAl;
 $("ode").onclick = hepsiniOde;
 for (const id of ["teminat", "borc"]) $(id).oninput = ozet;
-piyasaOku().catch(() => durum("Could not read Base right now. Try again in a minute.", "hata"));
+$("piyasa").value = secim;
+$("piyasa").onchange = (e) => piyasaSec(e.target.value);
+piyasaSec(secim);

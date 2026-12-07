@@ -18,11 +18,36 @@ export const BASE = {
   marketId: "0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836",
 };
 
+/**
+ * Markets the page offers. All are Morpho Blue BTC/USDC markets with 86% LLTV, verified on-chain
+ * (idToMarketParams) on 2026-12-07. BlueBundlesV1 addresses from Morpho's registry (@morpho-org/morpho-ts).
+ */
+export const PIYASALAR = {
+  "base-cbbtc": {
+    ag: "base", chainId: 8453, etiket: "Base · cbBTC", teminatSembol: "cbBTC", teminat: BASE.cbBTC, usdc: BASE.usdc,
+    morpho: BASE.morpho, blueBundlesV1: BASE.blueBundlesV1, marketId: BASE.marketId, gaz: "under $0.01 per step",
+    rpc: ["https://mainnet.base.org", "https://base-rpc.publicnode.com"], tarayici: "https://basescan.org/tx/",
+  },
+  "eth-cbbtc": {
+    ag: "ethereum", chainId: 1, etiket: "Ethereum · cbBTC", teminatSembol: "cbBTC", teminat: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
+    marketId: "0x64d65c9a2d91c36d56fbc42d69e979335320169b3df63bf92789e2c8883fcc64", gaz: "a few dollars per step",
+    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
+  },
+  "eth-wbtc": {
+    ag: "ethereum", chainId: 1, etiket: "Ethereum · WBTC", teminatSembol: "WBTC", teminat: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
+    marketId: "0x3a85e619751152991742810df6ec69ce473daef99e28a64ab2340d7b7ccfee49", gaz: "a few dollars per step",
+    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
+  },
+};
+
 /** Product rules. */
 export const KURAL = {
-  komisyonPct: 5n * 10n ** 15n, // 0.5% of the borrowed USDC, WAD-scaled
+  komisyonPct: 2n * 10n ** 16n, // 2% of the borrowed USDC, one time, WAD-scaled (Coinbase charges about the same)
   azamiLtv: 70n * 10n ** 16n, // never open or keep a position above 70% LTV through this page (market LLTV is 86%)
   uyariLtv: 60n * 10n ** 16n, // warn above 60%
+  azamiKomisyon: 3n * 10n ** 16n, // hard ceiling for the encoder
   tampon: 5n * 10n ** 15n, // maxLtv sent to the bundle = chosen LTV + 0.5 pt (price can move before inclusion), capped by azamiLtv
 };
 
@@ -91,7 +116,7 @@ export const islem = {
   /** Supply cbBTC and borrow USDC in one transaction; the referral fee is cut from the borrowed USDC. */
   teminatVeBorc: ({ bundles, marketParams, teminat, borc, maxLtv, komisyonPct = KURAL.komisyonPct, komisyonAlici, sonTarih }) => {
     if (maxLtv > KURAL.azamiLtv) throw new Error("maxLtv above the 70% product cap");
-    if (komisyonPct >= WAD / 100n) throw new Error("fee must stay below 1%");
+    if (komisyonPct > KURAL.azamiKomisyon) throw new Error("fee must stay at or below 3%");
     return {
       to: getAddress(bundles),
       data: encodeFunctionData({ abi: BUNDLES_ABI, functionName: "blueBundlesV1SupplyCollateralAndBorrow", args: [mp(marketParams), teminat, borc, maxLtv, BOS_PERMIT, BOS_IMZA, [], komisyonPct, getAddress(komisyonAlici), sonTarih] }),

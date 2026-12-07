@@ -59,11 +59,11 @@ const U = kullanici.account.address;
 await yaz(sahip, cbbtc, A.ERC20Mock.abi, "setBalance", [U, 2n * 10n ** 7n]);
 const sonTarih = () => BigInt(Math.floor(Date.now() / 1000) + 3600);
 
-await k("calculator: 0.2 BTC at $100k, borrow $10,000 → LTV 50%, fee $50, liquidation price ~$58,140", async () => {
+await k("calculator: 0.2 BTC at $100k, borrow $10,000 → LTV 50%, fee $200 (2%), liquidation price ~$58,140", async () => {
   const r = hesapla({ teminat: 2n * 10n ** 7n, borc: 10n ** 10n, oraclePrice: FIYAT, lltv: LLTV });
   assert.equal(r.ltv, 5n * 10n ** 17n);
-  assert.equal(r.komisyon, 5n * 10n ** 7n);
-  assert.equal(r.net, 10n ** 10n - 5n * 10n ** 7n);
+  assert.equal(r.komisyon, 2n * 10n ** 8n);
+  assert.equal(r.net, 10n ** 10n - 2n * 10n ** 8n);
   assert.equal(r.durum, "OK");
   const liq = Number(r.tasfiyeFiyati / 10n ** 30n) / 100; // USDC per BTC (1e36 * 1e6/1e8 scaling → /1e30 gives USDC base units per sat *1e... ) sanity only
   assert.ok(liq > 0);
@@ -72,9 +72,9 @@ await k("calculator: 0.2 BTC at $100k, borrow $10,000 → LTV 50%, fee $50, liqu
   assert.equal(hesapla({ teminat: 2n * 10n ** 7n, borc: 13_000n * 10n ** 6n, oraclePrice: FIYAT, lltv: LLTV }).durum, "WARN");
 });
 
-await k("encoder refuses maxLtv above 70% and fees of 1% or more", async () => {
+await k("encoder refuses maxLtv above 70% and fees above 3%", async () => {
   assert.throws(() => islem.teminatVeBorc({ bundles, marketParams, teminat: 1n, borc: 1n, maxLtv: 71n * 10n ** 16n, komisyonAlici: KOMISYON, sonTarih: 1n }));
-  assert.throws(() => islem.teminatVeBorc({ bundles, marketParams, teminat: 1n, borc: 1n, maxLtv: 5n * 10n ** 17n, komisyonPct: 10n ** 16n, komisyonAlici: KOMISYON, sonTarih: 1n }));
+  assert.throws(() => islem.teminatVeBorc({ bundles, marketParams, teminat: 1n, borc: 1n, maxLtv: 5n * 10n ** 17n, komisyonPct: 31n * 10n ** 15n, komisyonAlici: KOMISYON, sonTarih: 1n }));
   assert.equal(bundleMaxLtv(5n * 10n ** 17n), 505n * 10n ** 15n);
   assert.equal(bundleMaxLtv(699n * 10n ** 15n), KURAL.azamiLtv);
 });
@@ -86,13 +86,13 @@ await k("without authorization the bundle cannot borrow for the user (reverts, n
   assert.equal(await bal(cbbtc, U), 2n * 10n ** 7n);
 });
 
-await k("one transaction: 0.2 cbBTC in as the user's own collateral, $10,000 borrowed, 0.5% fee to AGIChainAI, rest to the user", async () => {
+await k("one transaction: 0.2 cbBTC in as the user's own collateral, $10,000 borrowed, 2% fee to AGIChainAI, rest to the user", async () => {
   await gonder(kullanici, islem.yetki(morpho, bundles));
   const tx = islem.teminatVeBorc({ bundles, marketParams, teminat: 2n * 10n ** 7n, borc: 10n ** 10n, maxLtv: bundleMaxLtv(5n * 10n ** 17n), komisyonAlici: KOMISYON, sonTarih: sonTarih() });
   const r = await gonder(kullanici, tx);
   assert.equal(r.status, "success");
-  assert.equal(await bal(usdc, KOMISYON), 5n * 10n ** 7n); // $50
-  assert.equal(await bal(usdc, U), 10n ** 10n - 5n * 10n ** 7n); // $9,950
+  assert.equal(await bal(usdc, KOMISYON), 2n * 10n ** 8n); // $200
+  assert.equal(await bal(usdc, U), 10n ** 10n - 2n * 10n ** 8n); // $9,800
   assert.equal(await bal(cbbtc, U), 0n);
   assert.equal(await bal(cbbtc, bundles), 0n); // nothing stays in the bundle
   assert.equal(await bal(usdc, bundles), 0n);

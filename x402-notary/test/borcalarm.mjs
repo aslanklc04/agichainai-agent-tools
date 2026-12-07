@@ -52,4 +52,12 @@ await t("cron scan: notifies once, escalates, resets after repay", async () => {
   st.borcUsd = 0; await alarmlariTara(kv, ok_, 500, { gonder });
   assert.equal(JSON.parse(await kv.get(`ba:${a.toLowerCase()}:${k.topic}`)).son, null);
 });
-console.log(`${ok}/4 passed`);
+await t("Ethereum markets: subscription keeps the market, scan reads that market and labels the alert", async () => {
+  const kv = new KV(); const a = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
+  await assert.rejects(alarmEkle(kv, a, 0, "sol-btc"));
+  const k = await alarmEkle(kv, a, 0, "eth-wbtc"); assert.equal(k.piyasa, "eth-wbtc");
+  const st = { btc: 40000, borcUsd: 30000 }; const giden = []; const istenen = [];
+  await alarmlariTara(kv, (m) => { istenen.push(m); return okurYap(st); }, 100, { gonder: async (topic, m) => giden.push(m) });
+  assert.deepEqual(istenen, ["eth-wbtc"]); assert.match(giden[0].govde, /^Ethereum · WBTC: LTV 75\.0%/); assert.match(giden[0].govde, /Add WBTC/);
+});
+console.log(`${ok}/5 passed`);
