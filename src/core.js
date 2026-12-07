@@ -3,6 +3,8 @@
 // supplied by the adapter (viem wallet, Coinbase AgentKit wallet provider, ...). Keys never pass through here.
 import { z } from "zod";
 import { pinFromProbe } from "./x402guard.js";
+import { BUNDLED_OFAC, screenAddress, screenTx, sanctionsPolicy } from "./sanctions.js";
+import { checkMcpServer } from "./mcpcheck.js";
 import {
   parseAbi, encodeFunctionData, formatEther, formatUnits, parseEther, parseUnits,
   getAddress, isAddress, isHex, sha256, toBytes,
@@ -102,6 +104,8 @@ function safeUrl(s) {
  * @param {typeof fetch} [o.fetch] HTTP client (tests only)
  * @param {object} [o.addresses]  override (tests only)
  * @param {object} [o.limits]
+ * @param {false|{addresses:Set<string>}} [o.sanctions] OFAC address list used before any payment or tx check
+ *   (default: the list bundled with this package; pass loadOfacList() for a fresh one, false to turn off)
  */
 export function createAgiTools(o) {
   const A = { ...BASE_MAINNET, ...(o.addresses || {}) };
@@ -109,6 +113,7 @@ export function createAgiTools(o) {
   const read = o.read;
   const maxEth = parseEther(String(L.maxEthPerSwap));
   const HOLDER_MIN = 1_000_000n * 10n ** 18n;
+  const SANC = o.sanctions === false ? null : (o.sanctions || BUNDLED_OFAC);
   // x402 ödemeli GET: önce fiyatı sorar, limiti uygular, sonra EIP-3009 imzasıyla öder.
   async function paidGet(url, init) {
     if (!o.signTypedData) throw new Error("This paid action needs a wallet that can sign typed data (EIP-712). Configure a signer for the agent first.");
@@ -119,6 +124,7 @@ export function createAgiTools(o) {
     const pr = await probe.json();
     const req = (pr.accepts || []).find((x) => x.scheme === "exact" && x.network === "eip155:" + A.chainId && getAddress(x.asset) === getAddress(A.usdc));
     if (!req) throw new Error("The service did not offer a USDC payment on Base");
+    if (SANC && SANC.addresses.has(String(req.payTo).toLowerCase())) throw new Error(`Refused to pay: the payee ${req.payTo} is on the OFAC SDN sanctions list. Nothing was signed.`);
     const maxRaw = parseUnits(String(L.maxX402Usd), 6);
     if (BigInt(req.amount) > maxRaw) throw new Error(`The service asks ${formatUnits(BigInt(req.amount), 6)} USDC, above this agent's x402 limit of ${L.maxX402Usd} USDC`);
     const { wrapFetchWithPaymentFromConfig } = await import("@x402/fetch");
@@ -131,7 +137,7 @@ export function createAgiTools(o) {
     const pay = wrapFetchWithPaymentFromConfig(f, {
       ...xo,
       schemes: [{ network: "eip155:" + A.chainId, client: new ExactEvmScheme(signer) }],
-      policies: [pinFromProbe(req, maxRaw, (why) => reddedilen.push(why)), ...(xo.policies || [])],
+      policies: [pinFromProbe(req, maxRaw, (why) => reddedilen.push(why)), ...(SANC ? [sanctionsPolicy({ list: SANC, onReject: (why) => reddedilen.push(why) })] : []), ...(xo.policies || [])],
       spendControls: { maxAmountPerPayment: "$" + String(L.maxX402Usd) },
     });
     let r;
@@ -179,6 +185,11 @@ export function createAgiTools(o) {
     return Number(((ideal - amountOut) * 10000n) / ideal);
   }
   const txUrl = (h) => "https://basescan.org/tx/" + h;
+  // Yerel yaptırım eşleşmesi: servis çağrılmaz, ödeme yapılmaz.
+  function sanctionsBlock(hits) {
+    return { verdict: "BLOCK", findings: hits.map((a) => ({ code: "OFAC_SDN_MATCH", address: a, detail: "Counterparty is on the OFAC SDN sanctions list" })),
+      checkedLocally: true, listDate: SANC.fetchedAt, paidUsdc: "0" };
+  }
 
   const tools = [
     {
@@ -440,6 +451,8 @@ export function createAgiTools(o) {
       }),
       async run({ to, data, value, maxSpendEth, mustReceive }) {
         if (!/^0x[0-9a-fA-F]{40}$/.test(to)) throw new Error("to must be a 0x-prefixed 20-byte address");
+        const hits = SANC ? screenTx({ to, data }, SANC) : [];
+        if (hits.length) return sanctionsBlock(hits);
         const who = await me();
         const expect = {};
         if (maxSpendEth !== undefined) expect.maxSpendEth = maxSpendEth;
@@ -463,6 +476,35 @@ export function createAgiTools(o) {
       },
     },
     {
+      name: "agi_sanctions_check",
+      description: "Free, local check (no network, no payment) of whether an address, or the counterparties of a transaction (target plus the recipient/spender/operator in ERC-20/721 transfer, approve, transferFrom and setApprovalForAll calldata), are on the OFAC SDN list of sanctioned digital-currency addresses (EVM). Paid checks and x402 payments in this package already run it and refuse to pay a listed payee. Only covers addresses OFAC publishes; it is not a full sanctions or AML check and not legal advice.",
+      schema: z.object({
+        address: z.string().describe("Address to screen (0x…)"),
+        data: z.string().optional().describe("Optional calldata sent to that address; recipients inside it are screened too"),
+      }),
+      async run({ address, data }) {
+        if (!SANC) throw new Error("Sanctions screening is turned off for this agent");
+        const r = screenAddress(address, SANC);
+        const hits = screenTx({ to: address, data }, SANC);
+        return { ...r, sanctioned: hits.length > 0, matches: hits };
+      },
+    },
+    {
+      name: "agi_mcp_check",
+      description: "Free first look at an MCP server before you connect it to an agent that holds a wallet. Give an npm package name and/or the server's tools/list JSON. Flags lookalike names of known crypto MCP servers, install scripts, very new packages, no source repo, setups that put a raw private key or seed in the config, tool descriptions that try to steer the model (tool poisoning, hidden characters, hard-coded addresses), tools that ask for a key as input, and fund-moving tools with no limit field. Returns PASS / WARN / BLOCK and a hash pin per tool; pass the pins back later to catch a server that changed its tools. Only queries the public npm registry; it does not read or run the package's code, so PASS is not proof of safety.",
+      schema: z.object({
+        npm: z.string().optional().describe("npm package name of the MCP server, e.g. @scope/name"),
+        tools: z.string().optional().describe("Optional JSON of the server's tools/list result (the array, or the object with a tools field)"),
+        pins: z.string().optional().describe("Optional JSON {toolName: sha256} returned by an earlier run"),
+      }),
+      async run({ npm, tools, pins }) {
+        if (!npm && !tools) throw new Error("Give npm and/or tools");
+        let t;
+        if (tools) { const j = JSON.parse(tools); t = Array.isArray(j) ? j : j.tools; if (!Array.isArray(t)) throw new Error("tools must be a JSON array or {tools:[...]}"); }
+        return checkMcpServer({ npm, tools: t, pins: pins ? JSON.parse(pins) : undefined, fetchImpl: o.fetch });
+      },
+    },
+    {
       name: "agi_tx_check_lite",
       description: "Free pre-sign verdict for a Base transaction (daily limit per IP): ALLOW / WARN / BLOCK and the finding codes, simulated from the given signer address. Use agi_tx_check for balance changes and reasons.",
       schema: z.object({
@@ -472,6 +514,8 @@ export function createAgiTools(o) {
         value: z.string().optional().describe("ETH value in wei"),
       }),
       async run({ from, to, data, value }) {
+        const hits = SANC ? screenTx({ to, data }, SANC) : [];
+        if (hits.length) return sanctionsBlock(hits);
         const r = await (o.fetch || fetch)(`${A.x402Base}/tx-check/lite`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from, to, data: data || "0x", value: value || "0" }) });
         const j = await r.json();
         if (r.status !== 200) throw new Error((j.error || "Lite check failed") + ` (HTTP ${r.status})`);
