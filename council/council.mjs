@@ -66,7 +66,7 @@ async function sor(model, sistem, metin) {
         const t = j.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join("") || "";
         if (t) return t;
         // Free-tier quota is per model: move to the next candidate on 429/404.
-        if ((r.status === 429 || r.status === 404) && model.yedek?.length) { model.id = model.yedek.shift(); deneme--; continue; }
+        if ((r.status === 429 || r.status === 404 || r.status === 503) && model.yedek?.length) { model.id = model.yedek.shift(); deneme--; continue; }
         throw new Error(JSON.stringify(j).slice(0, 200));
       }
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
