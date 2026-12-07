@@ -50,7 +50,7 @@ export async function ntfyGonder(topic, { baslik, govde, oncelik = "default", et
     body: govde,
     signal: AbortSignal.timeout(8000),
   });
-  if (!r.ok) throw new Error("ntfy " + r.status);
+  if (!r.ok) throw new Error("ntfy " + r.status + " " + (await r.text().catch(() => "")).slice(0, 160));
 }
 
 function yeniTopic() {

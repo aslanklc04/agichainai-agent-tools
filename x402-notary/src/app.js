@@ -955,13 +955,13 @@ export function uygulamaKur(ay) {
     if (!isAddress(String(b.address || ""))) return json(c, { error: "address required" }, 400);
     const simdi = Math.floor(Date.now() / 1000);
     let k; try { k = await alarmEkle(c.env.WATCH_KV, b.address, simdi); } catch (e) { return json(c, { error: e.message }, 400); }
-    let durum = null;
+    let durum = null, bildirim = "sent";
     try {
       const p = await pozisyonOku(okur, { kullanici: k.adres });
       durum = p.borc === 0n ? "No open loan yet; alerts start when you borrow." : `Current loan-to-value ${alarmYuzde(p.ltv)}.`;
       await ntfyGonder(k.topic, { baslik: "AGIChainAI alerts are on", govde: `You will get a notification here if ${k.adres.slice(0, 6)}…${k.adres.slice(-4)} goes above 72%, 78% or 82% loan-to-value (liquidation at 86%). ${durum}`, oncelik: "default", etiket: "bell" });
-    } catch {}
-    return json(c, { address: k.adres, topic: k.topic, subscribeUrl: "https://ntfy.sh/" + k.topic, levels: ["72%", "78%", "82%"], liquidationAt: "86%", days: ALARM_GUN, status: durum });
+    } catch (e) { bildirim = String(e.message || e).slice(0, 200); }
+    return json(c, { address: k.adres, topic: k.topic, subscribeUrl: "https://ntfy.sh/" + k.topic, levels: ["72%", "78%", "82%"], liquidationAt: "86%", days: ALARM_GUN, status: durum, testNotification: bildirim });
   });
   app.delete("/borrow/alerts", async (c) => {
     if (!c.env?.WATCH_KV) return json(c, { error: "alerts not enabled" }, 503);
