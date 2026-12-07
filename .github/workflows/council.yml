@@ -1,0 +1,61 @@
+# Model council: when a brief is pushed to council/requests/ (any branch), ChatGPT, Gemini, DeepSeek,
+# Kimi and Qwen each propose a product, critique each other and vote. The result is committed to
+# council/results/ on the same branch. Keys are repository secrets: OPENROUTER_API_KEY and/or GEMINI_API_KEY.
+name: Council
+
+on:
+  push:
+    paths: ["council/requests/**"]
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "Path of the brief, e.g. council/requests/2026-12-08.md"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: council-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  council:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+
+      - name: Find the brief(s)
+        id: bul
+        run: |
+          if [ -n "${{ github.event.inputs.request }}" ]; then
+            echo "files=${{ github.event.inputs.request }}" >> "$GITHUB_OUTPUT"
+          else
+            F=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- council/requests/ | tr '\n' ' ')
+            echo "files=$F" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run the council
+        if: steps.bul.outputs.files != ''
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          for f in ${{ steps.bul.outputs.files }}; do node council/council.mjs "$f"; done
+
+      - name: Commit the result
+        if: steps.bul.outputs.files != ''
+        run: |
+          git config user.name "aslanklc04"
+          git config user.email "aslanklc04@gmail.com"
+          git add council/results/
+          git diff --cached --quiet && exit 0
+          git commit -m "council: results for ${{ steps.bul.outputs.files }}"
+          git push
