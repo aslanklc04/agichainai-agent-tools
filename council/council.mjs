@@ -15,8 +15,8 @@ const VENDORS = [
   { ad: "Kimi", onek: "moonshotai/" },
   { ad: "Qwen", onek: "qwen/" },
 ];
-const MAX_PROMPT_PRICE = Number(process.env.COUNCIL_MAX_PRICE || "0.000004"); // USD per prompt token (= $4 / 1M)
-const MAX_TOKENS = Number(process.env.COUNCIL_MAX_TOKENS || "1800");
+const MAX_PROMPT_PRICE = Number(process.env.COUNCIL_MAX_PRICE || "0.000001"); // USD per prompt token (= $4 / 1M)
+const MAX_TOKENS = Number(process.env.COUNCIL_MAX_TOKENS || "3000");
 const OR = process.env.OPENROUTER_API_KEY;
 const GK = process.env.GEMINI_API_KEY;
 
@@ -26,19 +26,22 @@ async function modelSec() {
   if (!OR) return [];
   const r = await fetch("https://openrouter.ai/api/v1/models");
   const { data } = await r.json();
+  const ucretli = process.env.COUNCIL_PAID !== "0";
+  const fiyat = (m) => Number(m.pricing?.prompt ?? 1) + Number(m.pricing?.completion ?? 1) / 4; // output ~1/4 of tokens
   const secim = [];
   for (const v of VENDORS) {
     const aday = data
       .filter((m) => m.id.startsWith(v.onek))
-      .filter((m) => !/image|audio|vision-only|embed|guard|tts|search/i.test(m.id))
+      .filter((m) => !m.id.includes(":") || m.id.endsWith(":free")) // no :batch / :extended / :online variants
+      .filter((m) => !/image|audio|vision|embed|guard|tts|search|code|omni|realtime|exp/i.test(m.id))
       .filter((m) => (m.context_length || 0) >= 32000)
       .filter((m) => (m.architecture?.output_modalities || ["text"]).includes("text"))
       .filter((m) => Number(m.pricing?.prompt ?? 1) <= MAX_PROMPT_PRICE)
       .sort((a, b) => (b.created || 0) - (a.created || 0));
-    // Default: newest free (:free) variant, so the council runs with no OpenRouter credit.
-    // COUNCIL_PAID=1 (repository variable) switches to the newest paid-but-cheap model.
-    const ucretli = process.env.COUNCIL_PAID === "1";
-    const m = (ucretli ? aday.find((x) => !x.id.endsWith(":free")) : aday.find((x) => x.id.endsWith(":free"))) || aday[0];
+    const bedava = aday.find((x) => x.id.endsWith(":free") || fiyat(x) === 0);
+    // Among the five newest paid models, take the cheapest: recent enough, and a run stays at a few cents.
+    const ucuz = aday.filter((x) => !x.id.endsWith(":free")).slice(0, 5).sort((a, b) => fiyat(a) - fiyat(b))[0];
+    const m = bedava || (ucretli ? ucuz : null);
     if (m) secim.push({ ad: v.ad, id: m.id, yol: "openrouter" });
   }
   return secim;
@@ -53,17 +56,21 @@ async function sor(model, sistem, metin) {
           body: JSON.stringify({ systemInstruction: { parts: [{ text: sistem }] }, contents: [{ role: "user", parts: [{ text: metin }] }], generationConfig: { maxOutputTokens: MAX_TOKENS } }),
         });
         const j = await r.json();
-        const t = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
+        const t = j.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join("") || "";
         if (t) return t;
+        // Free-tier quota is per model: move to the next candidate on 429/404.
+        if ((r.status === 429 || r.status === 404) && model.yedek?.length) { model.id = model.yedek.shift(); deneme--; continue; }
         throw new Error(JSON.stringify(j).slice(0, 200));
       }
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { authorization: `Bearer ${OR}`, "content-type": "application/json", "x-title": "AGIChainAI council" },
-        body: JSON.stringify({ model: model.id, max_tokens: MAX_TOKENS, messages: [{ role: "system", content: sistem }, { role: "user", content: metin }] }),
+        // Low reasoning effort so thinking models leave room for the answer.
+        body: JSON.stringify({ model: model.id, max_tokens: MAX_TOKENS, reasoning: { effort: "low", exclude: true }, messages: [{ role: "system", content: sistem }, { role: "user", content: metin }] }),
       });
       const j = await r.json();
-      const t = j.choices?.[0]?.message?.content || "";
+      const c = j.choices?.[0]?.message?.content;
+      const t = (Array.isArray(c) ? c.map((x) => x.text || "").join("") : c || "").trim();
       if (t) return t;
       throw new Error(JSON.stringify(j).slice(0, 200));
     } catch (e) {
@@ -86,18 +93,30 @@ async function main() {
     if (!id) {
       try {
         const j = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GK}&pageSize=200`)).json();
-        const ad = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(m.name) && !/image|tts|audio|live|exp|preview|lite/.test(m.name))
+        const ad = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(m.name) && !/image|tts|audio|live|omni|embedding/.test(m.name))
           .map((m) => m.name.replace("models/", "")).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-        id = ad[0];
+        // Stable models first, previews last; each has its own free-tier quota.
+        var yedek = [...ad.filter((x) => !/preview|exp/.test(x)), ...ad.filter((x) => /preview|exp/.test(x))];
+        id = yedek.shift();
       } catch {}
     }
-    if (id) modeller = modeller.filter((m) => m.ad !== "Gemini").concat({ ad: "Gemini", id, yol: "gemini" });
+    if (id) modeller = modeller.filter((m) => m.ad !== "Gemini").concat({ ad: "Gemini", id, yol: "gemini", yedek: typeof yedek !== "undefined" ? yedek.slice(0, 6) : [] });
   }
   if (modeller.length < 2) throw new Error("Need at least two models: set OPENROUTER_API_KEY (and/or GEMINI_API_KEY) as repository secrets.");
 
   // Round 1: proposals
   const oneriler = await Promise.all(modeller.map((m) => sor(m, SISTEM,
     `${brief}\n\nRound 1 (proposal). Propose the single best product for the brief above. Use these headings: Problem (with evidence and sources), Gap (why existing solutions fail), Product, Who pays and how much, How to simulate/test it before launch (with a pass/fail metric), Risks. Max 450 words.`)));
+  // Members whose proposal failed (API error, empty answer) leave the council for this run.
+  const hatali = modeller.map((m, i) => ({ m, o: oneriler[i] })).filter((x) => x.o.startsWith("(no answer"));
+  const kalan = modeller.map((m, i) => ({ m, o: oneriler[i] })).filter((x) => !x.o.startsWith("(no answer"));
+  modeller = kalan.map((x) => x.m);
+  oneriler.splice(0, oneriler.length, ...kalan.map((x) => x.o));
+  if (modeller.length < 2) {
+    fs.mkdirSync("council/results", { recursive: true });
+    fs.writeFileSync(`council/results/${path.basename(dosya, ".md")}.md`, `# Council could not meet\n\nFewer than two models answered.\n\n${hatali.map((x) => `- ${x.m.ad} (\`${x.m.id}\`): ${x.o}`).join("\n")}\n`);
+    console.log("fewer than two models answered"); return;
+  }
   const harf = (i) => String.fromCharCode(65 + i);
   const anonim = oneriler.map((o, i) => `### Proposal ${harf(i)}\n${o}`).join("\n\n");
 
@@ -126,6 +145,7 @@ async function main() {
   const cikti = [
     `# Council result: ${ad}`, "",
     `Members: ${modeller.map((m, i) => `${harf(i)} = ${m.ad} (\`${m.id}\`)`).join(", ")}`, "",
+    ...(hatali.length ? [`Did not answer this time: ${hatali.map((x) => `${x.m.ad} (${x.o.slice(12, 120)})`).join("; ")}`, ""] : []),
     "## Vote (Borda count, nobody votes for their own proposal)",
     ...sira.map(([h, p], k) => `${k + 1}. Proposal ${h} (${modeller[h.charCodeAt(0) - 65].ad}): ${p} points`), "", ...gerekce, "",
     "## Proposals", "", anonim, "",
