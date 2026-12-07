@@ -35,8 +35,10 @@ async function modelSec() {
       .filter((m) => (m.architecture?.output_modalities || ["text"]).includes("text"))
       .filter((m) => Number(m.pricing?.prompt ?? 1) <= MAX_PROMPT_PRICE)
       .sort((a, b) => (b.created || 0) - (a.created || 0));
-    // Prefer the newest paid-but-cheap model; fall back to a :free variant.
-    const m = aday.find((x) => !x.id.endsWith(":free")) || aday[0];
+    // Default: newest free (:free) variant, so the council runs with no OpenRouter credit.
+    // COUNCIL_PAID=1 (repository variable) switches to the newest paid-but-cheap model.
+    const ucretli = process.env.COUNCIL_PAID === "1";
+    const m = (ucretli ? aday.find((x) => !x.id.endsWith(":free")) : aday.find((x) => x.id.endsWith(":free"))) || aday[0];
     if (m) secim.push({ ad: v.ad, id: m.id, yol: "openrouter" });
   }
   return secim;
