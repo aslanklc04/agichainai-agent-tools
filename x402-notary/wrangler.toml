@@ -9,6 +9,8 @@ keep_vars = true
 [vars]
 FACILITATOR_URL = "https://facilitator.payai.network"
 PRICE = "$0.02"
+# VerdictBond on Base (deployed 2026-12-07, block 67327941): paid verdicts point to the claim page.
+BOND_ADDRESS = "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37"
 
 # Same KV namespace the dashboard binds (lp-watch-x402): watches, receipts, Exit Guard, borrow alerts.
 [[kv_namespaces]]
