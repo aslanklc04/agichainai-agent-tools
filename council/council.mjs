@@ -44,6 +44,13 @@ async function modelSec() {
     const m = bedava || (ucretli ? ucuz : null);
     if (m) secim.push({ ad: v.ad, id: m.id, yol: "openrouter" });
   }
+  // Free members: the strongest free models on OpenRouter (cost nothing, so the council still meets when credit runs out).
+  const ucretsiz = data.filter((m) => m.id.endsWith(":free") && !/vl|omni|nano|lightning|lyria|clip|toolcall|1\.7b|stealth/i.test(m.id) && (m.context_length || 0) >= 32000)
+    .sort((a, b) => (b.created || 0) - (a.created || 0));
+  for (const [ad, onek] of [["Nemotron (NVIDIA)", "nvidia/"], ["Gemma (Google)", "google/gemma"]]) {
+    const m = ucretsiz.filter((x) => x.id.startsWith(onek)).sort((a, b) => (/ultra|31b|70b|120b|550b/i.test(b.id) ? 1 : 0) - (/ultra|31b|70b|120b|550b/i.test(a.id) ? 1 : 0))[0];
+    if (m && process.env.COUNCIL_FREE_EXTRA !== "0") secim.push({ ad, id: m.id, yol: "openrouter" });
+  }
   return secim;
 }
 
@@ -93,10 +100,12 @@ async function main() {
     if (!id) {
       try {
         const j = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GK}&pageSize=200`)).json();
-        const ad = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(m.name) && !/image|tts|audio|live|omni|embedding/.test(m.name))
+        const ad = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/.test(m.name) && /pro|flash/.test(m.name) && !/image|tts|audio|live|omni|embedding|robotics|computer/.test(m.name))
           .map((m) => m.name.replace("models/", "")).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-        // Stable models first, previews last; each has its own free-tier quota.
-        var yedek = [...ad.filter((x) => !/preview|exp/.test(x)), ...ad.filter((x) => /preview|exp/.test(x))];
+        // Most capable first: pro, then flash, then flash-lite; stable before preview. Each has its own free-tier quota,
+        // and a 429 moves to the next one.
+        const sinif = (x) => (/lite/.test(x) ? 2 : /pro/.test(x) ? 0 : 1) * 2 + (/preview|exp/.test(x) ? 1 : 0);
+        var yedek = [...ad].sort((a, b) => sinif(a) - sinif(b));
         id = yedek.shift();
       } catch {}
     }
