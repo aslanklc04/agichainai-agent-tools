@@ -1,0 +1,16 @@
+{
+  "_note": "Fixed council members and vote weights. Weight = how much one ranking point from that member counts (more capable model = larger weight). Weights are the operator's judgment of capability (December 2026), not a benchmark; edit them here. If a pinned model disappears from its provider, the newest model of that vendor is used instead.",
+  "members": [
+    { "ad": "ChatGPT", "id": "openai/gpt-6-luna-pro", "yol": "openrouter", "agirlik": 1.4 },
+    { "ad": "Gemini", "id": "auto-pro-then-flash", "yol": "gemini", "agirlik": 1.4 },
+    { "ad": "Kimi", "id": "moonshotai/kimi-k2.5", "yol": "openrouter", "agirlik": 1.3 },
+    { "ad": "Nemotron (NVIDIA)", "id": "nvidia/nemotron-3-ultra-550b-a55b:free", "yol": "openrouter", "agirlik": 1.3 },
+    { "ad": "DeepSeek", "id": "deepseek/deepseek-v4.1-flash-1017", "yol": "openrouter", "agirlik": 1.1 },
+    { "ad": "Qwen", "id": "qwen/qwen3.7-flash", "yol": "openrouter", "agirlik": 1.0 },
+    { "ad": "Gemma (Google)", "id": "google/gemma-4-31b-it:free", "yol": "openrouter", "agirlik": 0.9 }
+  ],
+  "claude": {
+    "_note": "Claude (the daily R&D task) may add its own proposal to a brief under a heading '## Claude proposal'. It is critiqued and voted on anonymously like the others. Claude does not vote inside the Action; it reads the result and makes the final decision as arbiter.",
+    "ad": "Claude (Ar-Ge)"
+  }
+}

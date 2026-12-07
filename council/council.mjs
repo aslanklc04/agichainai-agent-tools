@@ -66,7 +66,7 @@ async function sor(model, sistem, metin) {
         const t = j.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join("") || "";
         if (t) return t;
         // Free-tier quota is per model: move to the next candidate on 429/404.
-        if ((r.status === 429 || r.status === 404) && model.yedek?.length) { model.id = model.yedek.shift(); deneme--; continue; }
+        if ((r.status === 429 || r.status === 404 || r.status === 503) && model.yedek?.length) { model.id = model.yedek.shift(); deneme--; continue; }
         throw new Error(JSON.stringify(j).slice(0, 200));
       }
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -89,81 +89,110 @@ async function sor(model, sistem, metin) {
 
 const SISTEM = "You are one member of a product council for AGIChainAI (agichainai.com: a Base-chain site with an AI-agent safety API paid over x402, a small DEX, a non-custodial BTC-backed borrowing page on Morpho, an on-chain verdict guarantee pool, and the AGI token). Be concrete, cite real evidence or say when you have none, never invent numbers, and never propose custodial products, gambling, yield promises, wash trading or fake reviews. Answer in English.";
 
-async function main() {
-  const dosya = process.argv[2];
-  if (!dosya) throw new Error("usage: council.mjs <request.md>");
-  const brief = fs.readFileSync(dosya, "utf8");
-  let modeller = await modelSec();
-  if (GK) {
-    // Google AI Studio (free tier with a Gmail account): newest "flash" text model unless GEMINI_MODEL is set.
-    let id = process.env.GEMINI_MODEL;
-    if (!id) {
+// Members come from council/models.json (fixed list + vote weights). A pinned OpenRouter model that no longer exists
+// is replaced by the newest model of the same vendor; Gemini uses the AI Studio free tier (pro first, then flash).
+async function uyeleriKur() {
+  const cfg = JSON.parse(fs.readFileSync(new URL("./models.json", import.meta.url), "utf8"));
+  let liste = [];
+  if (OR) { try { liste = (await (await fetch("https://openrouter.ai/api/v1/models")).json()).data || []; } catch {} }
+  const uyeler = [];
+  for (const u of cfg.members) {
+    if (u.yol === "gemini") {
+      if (!GK) continue;
+      let yedek = [];
       try {
         const j = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GK}&pageSize=200`)).json();
         const ad = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/.test(m.name) && /pro|flash/.test(m.name) && !/image|tts|audio|live|omni|embedding|robotics|computer/.test(m.name))
           .map((m) => m.name.replace("models/", "")).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-        // Most capable first: pro, then flash, then flash-lite; stable before preview. Each has its own free-tier quota,
-        // and a 429 moves to the next one.
         const sinif = (x) => (/lite/.test(x) ? 2 : /pro/.test(x) ? 0 : 1) * 2 + (/preview|exp/.test(x) ? 1 : 0);
-        var yedek = [...ad].sort((a, b) => sinif(a) - sinif(b));
-        id = yedek.shift();
+        yedek = [...ad].sort((a, b) => sinif(a) - sinif(b));
       } catch {}
+      const id = process.env.GEMINI_MODEL || yedek.shift();
+      if (id) uyeler.push({ ad: u.ad, id, yol: "gemini", yedek: yedek.slice(0, 6), agirlik: u.agirlik });
+      continue;
     }
-    if (id) modeller = modeller.filter((m) => m.ad !== "Gemini").concat({ ad: "Gemini", id, yol: "gemini", yedek: typeof yedek !== "undefined" ? yedek.slice(0, 6) : [] });
+    if (!OR) continue;
+    let id = u.id;
+    if (liste.length && !liste.some((m) => m.id === id)) {
+      const onek = id.split("/")[0] + "/" + (id.split("/")[1] || "").split("-")[0];
+      const yeni = liste.filter((m) => m.id.startsWith(onek) && (!m.id.includes(":") || m.id.endsWith(":free")) === true && id.endsWith(":free") === m.id.endsWith(":free"))
+        .sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+      if (!yeni) continue;
+      id = yeni.id;
+    }
+    uyeler.push({ ad: u.ad, id, yol: "openrouter", agirlik: u.agirlik });
   }
-  if (modeller.length < 2) throw new Error("Need at least two models: set OPENROUTER_API_KEY (and/or GEMINI_API_KEY) as repository secrets.");
+  return { uyeler, claudeAd: cfg.claude?.ad || "Claude (Ar-Ge)" };
+}
+
+async function main() {
+  const dosya = process.argv[2];
+  if (!dosya) throw new Error("usage: council.mjs <request.md>");
+  const tam = fs.readFileSync(dosya, "utf8");
+  // Claude's own proposal (optional) is cut out of the brief so the models do not see whose it is.
+  const ci = tam.search(/^## Claude proposal\s*$/m);
+  const brief = ci >= 0 ? tam.slice(0, ci).trim() : tam;
+  const claudeOneri = ci >= 0 ? tam.slice(ci).replace(/^## Claude proposal\s*$/m, "").trim() : "";
+
+  const { uyeler, claudeAd } = await uyeleriKur();
+  if (uyeler.length < 2) throw new Error("Need at least two models: set OPENROUTER_API_KEY (and/or GEMINI_API_KEY) as repository secrets.");
 
   // Round 1: proposals
-  const oneriler = await Promise.all(modeller.map((m) => sor(m, SISTEM,
+  const ham = await Promise.all(uyeler.map((m) => sor(m, SISTEM,
     `${brief}\n\nRound 1 (proposal). Propose the single best product for the brief above. Use these headings: Problem (with evidence and sources), Gap (why existing solutions fail), Product, Who pays and how much, How to simulate/test it before launch (with a pass/fail metric), Risks. Max 450 words.`)));
-  // Members whose proposal failed (API error, empty answer) leave the council for this run.
-  const hatali = modeller.map((m, i) => ({ m, o: oneriler[i] })).filter((x) => x.o.startsWith("(no answer"));
-  const kalan = modeller.map((m, i) => ({ m, o: oneriler[i] })).filter((x) => !x.o.startsWith("(no answer"));
-  modeller = kalan.map((x) => x.m);
-  oneriler.splice(0, oneriler.length, ...kalan.map((x) => x.o));
+  const hatali = uyeler.map((m, i) => ({ m, o: ham[i] })).filter((x) => x.o.startsWith("(no answer"));
+  const modeller = uyeler.filter((_, i) => !ham[i].startsWith("(no answer"));
+  // Proposals: each answering model, plus Claude's if given. Order is shuffled so letters do not reveal authors.
+  let oneriler = modeller.map((m) => ({ yazar: m.ad, uye: m, metin: ham[uyeler.indexOf(m)] }));
+  if (claudeOneri) oneriler.push({ yazar: claudeAd, uye: null, metin: claudeOneri });
+  for (let i = oneriler.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [oneriler[i], oneriler[j]] = [oneriler[j], oneriler[i]]; }
+  const ad = path.basename(dosya, ".md");
   if (modeller.length < 2) {
     fs.mkdirSync("council/results", { recursive: true });
-    fs.writeFileSync(`council/results/${path.basename(dosya, ".md")}.md`, `# Council could not meet\n\nFewer than two models answered.\n\n${hatali.map((x) => `- ${x.m.ad} (\`${x.m.id}\`): ${x.o}`).join("\n")}\n`);
+    fs.writeFileSync(`council/results/${ad}.md`, `# Council could not meet\n\nFewer than two models answered.\n\n${hatali.map((x) => `- ${x.m.ad} (\`${x.m.id}\`): ${x.o}`).join("\n")}\n`);
     console.log("fewer than two models answered"); return;
   }
   const harf = (i) => String.fromCharCode(65 + i);
-  const anonim = oneriler.map((o, i) => `### Proposal ${harf(i)}\n${o}`).join("\n\n");
+  const anonim = oneriler.map((o, i) => `### Proposal ${harf(i)}\n${o.metin}`).join("\n\n");
+  const kendi = (m) => harf(oneriler.findIndex((o) => o.uye === m));
 
-  // Round 2: critique (each model reviews all proposals, anonymised)
+  // Round 2: critique (every member reviews every proposal, anonymised)
   const elestiri = await Promise.all(modeller.map((m) => sor(m, SISTEM,
-    `${brief}\n\n${anonim}\n\nRound 2 (critique). For EACH proposal give: two real strengths, two real weaknesses, and one change that would make it better. Be specific. Max 500 words.`)));
+    `${brief}\n\n${anonim}\n\nRound 2 (critique). For EACH proposal give: two real strengths, two real weaknesses, and one change that would make it better. Be specific. Max 600 words.`)));
 
-  // Round 3: vote (not for your own proposal)
-  const oylar = await Promise.all(modeller.map((m, i) => sor(m, SISTEM,
-    `${brief}\n\n${anonim}\n\nCritiques:\n${elestiri.map((e, j) => `#### Reviewer ${j + 1}\n${e}`).join("\n\n")}\n\nRound 3 (vote). You wrote Proposal ${harf(i)}; do not vote for it. Rank the OTHER proposals from best to worst for real revenue and real user value. Reply with JSON only: {"ranking":["X","Y",...],"why":"one sentence"}`)));
+  // Round 3: vote (never for your own proposal)
+  const oylar = await Promise.all(modeller.map((m) => sor(m, SISTEM,
+    `${brief}\n\n${anonim}\n\nCritiques:\n${elestiri.map((e, j) => `#### Reviewer ${j + 1}\n${e}`).join("\n\n")}\n\nRound 3 (vote). You wrote Proposal ${kendi(m)}; do not vote for it. Rank ALL the other proposals from best to worst for real revenue and real user value. Reply with JSON only: {"ranking":["X","Y",...],"why":"one sentence"}`)));
 
-  // Borda count
+  // Weighted Borda count: a member's points are multiplied by its capability weight (council/models.json).
   const puan = Object.fromEntries(oneriler.map((_, i) => [harf(i), 0]));
   const gerekce = [];
   oylar.forEach((o, i) => {
+    const m = modeller[i];
     try {
       const j = JSON.parse((o.match(/\{[\s\S]*\}/) || ["{}"])[0]);
-      const r = (j.ranking || []).filter((x) => x in puan && x !== harf(i));
-      r.forEach((x, k) => { puan[x] += r.length - k; });
-      gerekce.push(`- ${modeller[i].ad}: ${r.join(" > ")}. ${j.why || ""}`);
-    } catch { gerekce.push(`- ${modeller[i].ad}: (vote could not be read)`); }
+      const r = [...new Set((j.ranking || []).filter((x) => x in puan && x !== kendi(m)))];
+      r.forEach((x, k) => { puan[x] += (r.length - k) * (m.agirlik || 1); });
+      gerekce.push(`- ${m.ad} (weight ${m.agirlik || 1}): ${r.join(" > ")}. ${j.why || ""}`);
+    } catch { gerekce.push(`- ${m.ad}: (vote could not be read)`); }
   });
   const sira = Object.entries(puan).sort((a, b) => b[1] - a[1]);
+  const yazar = (h) => oneriler[h.charCodeAt(0) - 65].yazar;
 
-  const ad = path.basename(dosya, ".md");
   const cikti = [
     `# Council result: ${ad}`, "",
-    `Members: ${modeller.map((m, i) => `${harf(i)} = ${m.ad} (\`${m.id}\`)`).join(", ")}`, "",
+    `Members (vote weight): ${modeller.map((m) => `${m.ad} \`${m.id}\` (${m.agirlik || 1})`).join(", ")}${claudeOneri ? `; ${claudeAd} submitted a proposal (critiqued and voted on, does not vote here; final decision is Claude's as arbiter)` : ""}`, "",
     ...(hatali.length ? [`Did not answer this time: ${hatali.map((x) => `${x.m.ad} (${x.o.slice(12, 120)})`).join("; ")}`, ""] : []),
-    "## Vote (Borda count, nobody votes for their own proposal)",
-    ...sira.map(([h, p], k) => `${k + 1}. Proposal ${h} (${modeller[h.charCodeAt(0) - 65].ad}): ${p} points`), "", ...gerekce, "",
+    "## Vote (weighted Borda count; nobody votes for their own proposal)",
+    ...sira.map(([h, p], k) => `${k + 1}. Proposal ${h} (${yazar(h)}): ${Math.round(p * 10) / 10} points`), "", ...gerekce, "",
     "## Proposals", "", anonim, "",
     "## Critiques", "", ...elestiri.map((e, j) => `### ${modeller[j].ad}\n${e}`), "",
+    "## Arbiter", "", "_Claude (daily R&D) reads this result, checks the claims against sources, adds its own critique and makes the final decision in the research document._", "",
     `_Generated ${new Date().toISOString()} by council/council.mjs. Model claims are unverified until checked against sources._`,
   ].join("\n");
   fs.mkdirSync("council/results", { recursive: true });
   fs.writeFileSync(`council/results/${ad}.md`, cikti);
-  console.log(`wrote council/results/${ad}.md; winner Proposal ${sira[0][0]}`);
+  console.log(`wrote council/results/${ad}.md; leader Proposal ${sira[0][0]} (${yazar(sira[0][0])})`);
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });
