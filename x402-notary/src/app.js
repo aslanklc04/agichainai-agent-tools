@@ -20,9 +20,11 @@ import { txKontrol } from "./txcheck.js";
 import { kanitDogrula, kanitHash } from "./kanit.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, odenmisleriTasi, istekOzeti } from "./receipt.js";
 import { kalkanOnayi } from "./shield.js";
+import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, alarmYuzde, ALARM_GUN } from "./borcalarm.js";
+import { pozisyonOku } from "../borc/borc.js";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.8.0";
+export const SURUM = "1.9.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -190,7 +192,7 @@ export function uygulamaKur(ay) {
   // Tarayıcıdaki ödeme sayfaları ve ajanlar için CORS: ödeme başlıkları gönderilebilir ve okunabilir.
   app.use("*", cors({
     origin: "*",
-    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
     allowHeaders: ["content-type", "PAYMENT-SIGNATURE", "X-PAYMENT", "Access-Control-Expose-Headers"],
     exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"],
     maxAge: 86400,
@@ -944,6 +946,31 @@ export function uygulamaKur(ay) {
     return json(c, { guardId: g.id, watching: g.tokenler, max: MAX_TOKEN });
   });
 
+  // Borrow page: free liquidation alerts by phone (ntfy.sh). Read-only; never touches funds.
+  app.post("/borrow/alerts", async (c) => {
+    if (!c.env?.WATCH_KV) return json(c, { error: "alerts not enabled" }, 503);
+    const s = await ipSiniri(c.env.WATCH_KV, "ba" + (c.req.header("CF-Connecting-IP") || ""), 10);
+    if (!s.ok) return json(c, { error: "Too many requests today." }, 429);
+    let b = {}; try { b = await c.req.json(); } catch {}
+    if (!isAddress(String(b.address || ""))) return json(c, { error: "address required" }, 400);
+    const simdi = Math.floor(Date.now() / 1000);
+    let k; try { k = await alarmEkle(c.env.WATCH_KV, b.address, simdi); } catch (e) { return json(c, { error: e.message }, 400); }
+    let durum = null;
+    try {
+      const p = await pozisyonOku(okur, { kullanici: k.adres });
+      durum = p.borc === 0n ? "No open loan yet; alerts start when you borrow." : `Current loan-to-value ${alarmYuzde(p.ltv)}.`;
+      await ntfyGonder(k.topic, { baslik: "AGIChainAI alerts are on", govde: `You will get a notification here if ${k.adres.slice(0, 6)}…${k.adres.slice(-4)} goes above 72%, 78% or 82% loan-to-value (liquidation at 86%). ${durum}`, oncelik: "default", etiket: "bell" });
+    } catch {}
+    return json(c, { address: k.adres, topic: k.topic, subscribeUrl: "https://ntfy.sh/" + k.topic, levels: ["72%", "78%", "82%"], liquidationAt: "86%", days: ALARM_GUN, status: durum });
+  });
+  app.delete("/borrow/alerts", async (c) => {
+    if (!c.env?.WATCH_KV) return json(c, { error: "alerts not enabled" }, 503);
+    let b = {}; try { b = await c.req.json(); } catch {}
+    if (!isAddress(String(b.address || ""))) return json(c, { error: "address required" }, 400);
+    let ok; try { ok = await alarmSil(c.env.WATCH_KV, b.address, b.topic); } catch (e) { return json(c, { error: e.message }, 400); }
+    return json(c, { removed: ok });
+  });
+
   // Zamanlanmış tarama (index.js scheduled → tara)
   const lpTara = async (kv) => izlemeleriTara(kv, (t) => lpKilitAnalizi(okur, ay.lp, t), async (w, o, s) => {
     if (!w.hedef?.webhook) return;
@@ -959,7 +986,8 @@ export function uygulamaKur(ay) {
     }, Math.floor(Date.now() / 1000));
   };
   // LP izlemeleri ~30 dakikada bir, Exit Guard her çalışmada (cron 10 dakika).
-  const tara = async (kv, { lp = true } = {}) => ({ guard: await bekciTara(kv), lp: lp ? await lpTara(kv) : null });
+  const borcTara = async (kv) => { try { return await alarmlariTara(kv, okur, Math.floor(Date.now() / 1000)); } catch (e) { return { error: String(e.message || e).slice(0, 120) }; } };
+  const tara = async (kv, { lp = true } = {}) => ({ guard: await bekciTara(kv), lp: lp ? await lpTara(kv) : null, borrow: await borcTara(kv) });
 
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.

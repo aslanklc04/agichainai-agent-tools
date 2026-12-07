@@ -3,6 +3,7 @@ import { createPublicClient, createWalletClient, custom, http, formatUnits, pars
 import { base } from "viem/chains";
 import { BASE, KURAL, WAD, hesapla, bundleMaxLtv, islem, pozisyonOku, ERC20_ABI, MORPHO_ABI } from "./borc.js";
 
+const API = "https://agichainai-notary.aslanklc04.workers.dev";
 const KOMISYON_ALICI = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426"; // AGIChainAI operator wallet
 const $ = (id) => document.getElementById(id);
 const okur = createPublicClient({ chain: base, transport: http("https://mainnet.base.org") });
@@ -62,6 +63,7 @@ async function baglan() {
   hesap = getAddress(a);
   yazici = createWalletClient({ account: hesap, chain: base, transport: custom(window.ethereum) });
   $("baglan").textContent = hesap.slice(0, 6) + "…" + hesap.slice(-4);
+  alarmHazirla();
   await piyasaOku();
 }
 
@@ -93,7 +95,7 @@ async function borcAl() {
       maxLtv: bundleMaxLtv(r.ltv), komisyonAlici: KOMISYON_ALICI, sonTarih: BigInt(Math.floor(Date.now() / 1000) + 600),
     });
     const h = await gonder(tx, "3/3 Deposit and borrow");
-    durum(`Done. ${usd(r.net)} USDC is in your wallet. Tx ${h.slice(0, 10)}…`, "ok");
+    durum(`Done. ${usd(r.net)} USDC is in your wallet. Tx ${h.slice(0, 10)}… Turn on phone alerts below so you hear about it if BTC falls.`, "ok");
     await piyasaOku();
   } catch (e) { durum(String(e.shortMessage || e.message).slice(0, 220), "hata"); }
 }
@@ -110,6 +112,42 @@ async function hepsiniOde() {
   } catch (e) { durum(String(e.shortMessage || e.message).slice(0, 220), "hata"); }
 }
 
+
+// Liquidation alerts (ntfy.sh channel kept in this browser; the worker stores address + channel only).
+const alarmAnahtar = () => "agichainai-borrow-alert:" + (hesap || "").toLowerCase();
+function alarmGoster(topic) {
+  $("alarmBilgi").classList.toggle("gizli", !topic);
+  $("alarmAc").classList.toggle("gizli", !!topic);
+  if (!topic) return;
+  $("alarmLink").href = "https://ntfy.sh/" + topic; $("alarmLink").textContent = "ntfy.sh/" + topic; $("alarmTopic").textContent = topic;
+}
+function alarmHazirla() {
+  $("alarmAc").disabled = !hesap;
+  $("alarmAc").textContent = hesap ? "Turn on phone alerts" : "Connect wallet to turn on alerts";
+  let t = null; try { t = localStorage.getItem(alarmAnahtar()); } catch {}
+  alarmGoster(hesap ? t : null);
+}
+async function alarmAc() {
+  try {
+    durum("Turning on alerts…");
+    const r = await fetch(API + "/borrow/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: hesap }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "could not turn on alerts");
+    try { localStorage.setItem(alarmAnahtar(), j.topic); } catch {}
+    alarmGoster(j.topic);
+    durum("Alerts are on. " + (j.status || ""), "ok");
+  } catch (e) { durum(String(e.message).slice(0, 200), "hata"); }
+}
+async function alarmKapat() {
+  let t = null; try { t = localStorage.getItem(alarmAnahtar()); } catch {}
+  try {
+    if (t) await fetch(API + "/borrow/alerts", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: hesap, topic: t }) });
+    try { localStorage.removeItem(alarmAnahtar()); } catch {}
+    alarmGoster(null); durum("Alerts turned off.", "ok");
+  } catch (e) { durum(String(e.message).slice(0, 200), "hata"); }
+}
+$("alarmAc").onclick = alarmAc;
+$("alarmKapat").onclick = alarmKapat;
 $("baglan").onclick = baglan;
 $("al").onclick = borcAl;
 $("ode").onclick = hepsiniOde;

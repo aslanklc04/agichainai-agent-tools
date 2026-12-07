@@ -71,6 +71,21 @@
     <p><button id="ode" class="ikincil">Repay all and withdraw cbBTC</button></p>
   </section>
 
+  <section id="alarm">
+    <h2>Liquidation alerts on your phone (free)</h2>
+    <p class="ince">We check your position every 10 minutes and send a notification at 72%, 78% and 82% loan-to-value (Morpho liquidates at 86%). Alerts use the free <a href="https://ntfy.sh" rel="noopener">ntfy</a> app: no account, no email, no phone number. We can only read your public position; we can never move your funds.</p>
+    <p><button id="alarmAc" class="ikincil" disabled>Connect wallet to turn on alerts</button></p>
+    <div id="alarmBilgi" class="gizli">
+      <p><b>Alerts are on.</b> To receive them:</p>
+      <ol>
+        <li>Install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" rel="noopener">Android</a>, or open the link below in your browser and allow notifications.</li>
+        <li>Subscribe to your private channel: <a id="alarmLink" rel="noopener" target="_blank"></a><br><span class="ince">In the app: tap +, paste the channel name <code id="alarmTopic"></code>. Keep it private; anyone with it can read your alerts.</span></li>
+      </ol>
+      <p class="ince">A test notification ("alerts are on") was sent to the channel just now. Alerts run for one year.</p>
+      <p><button id="alarmKapat" class="ikincil">Turn off alerts</button></p>
+    </div>
+  </section>
+
   <p id="durum"></p>
 
   <section>
