@@ -1,0 +1,166 @@
+// Daily read-only health check of every live AGIChainAI product.
+// Runs in GitHub Actions (workflow "Live check"); writes checks/<date>.md and checks/<date>.json.
+// Read-only: HTTP GETs, free lite calls and eth_call / eth_getLogs. It never signs or pays anything.
+import { writeFileSync, mkdirSync } from "node:fs";
+
+const W = "https://agichainai-notary.aslanklc04.workers.dev";
+const SITE = "https://agichainai.com";
+const AGI = "0x77c444d787400be0dce69626ef1234ce7e0cee80";
+const USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const WETH = "0x4200000000000000000000000000000000000006";
+const BOND = "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37";
+const BOND_BLOCK = 67327941;
+const FOUNDER = "0x0f3a5d0f1977c2b3863a6903ed18568c55700426";
+const POOLS = {
+  "Own DEX AGI/ETH (V2)": { a: "0x8c9d076B9c682B98De8a46ba8fcDAFFd91615CA1", q: WETH, qd: 18, qs: "WETH", v: 2 },
+  "Uniswap V3 1% AGI/WETH": { a: "0xa371ae64fff03f16b22b0ebff4a620e0339e59ab", q: WETH, qd: 18, qs: "WETH", v: 3 },
+  "Uniswap V3 1% AGI/USDC": { a: "0x56c19a18b6a1130a2798500b030408fd70a64350", q: USDC, qd: 6, qs: "USDC", v: 3 },
+  "Aerodrome CL AGI/WETH": { a: "0x5176d04B0A9C79767AE4cCEE4989598E31b65DE0", q: WETH, qd: 18, qs: "WETH", v: 3 },
+  "Aerodrome CL AGI/USDC": { a: "0x9d3b3975C7d89ae7Fd993A64D13E184bCdac5456", q: USDC, qd: 6, qs: "USDC", v: 3 },
+};
+const T = {
+  TalepAcildi: "0x70d2be15938776ecb008bfe033fe8d09c8c95f1062f9103632f1a359750170db",
+  TalepOdendi: "0x25e5fce0f1ac9e124cb3dc9d5c06c762d66a10bbce048dded7ffb73e360b69d0",
+  TalepReddedildi: "0x03ef0bc1aa5b3bb6212f469ed3fa0239b740f8892c35a7c4d259497616de541b",
+  CekmeDuyuruldu: "0xf255688b3bf5f6f4c36bf613c11b7b2965b334cd631a96bea9eb5459b36af807",
+  Cekildi: "0xc71a486da8135cad73771f8566119dc1fb9eeafc2ecc6c6e9ab2220ee1931b5c",
+  Yatirildi: "0xc6bb211d71ac8d4354b5171b22200c07b63dca7d005fa0e1cf1bf6ea2e6b3225",
+  SwapV3: "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67",
+  SwapV2: "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+  Transfer: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+};
+const RPC = ["https://base-rpc.publicnode.com", "https://1rpc.io/base", "https://mainnet.base.org"];
+
+const out = { at: new Date().toISOString(), http: {}, chain: {}, listings: {}, problems: [] };
+const sorun = (s) => out.problems.push(s);
+
+async function get(url, opt = {}) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(20000), headers: { "user-agent": "agichainai-live-check", ...(opt.headers || {}) } });
+    const text = await r.text();
+    let body = text; try { body = JSON.parse(text); } catch {}
+    return { status: r.status, ms: Date.now() - t0, body, len: text.length };
+  } catch (e) { return { status: 0, ms: Date.now() - t0, error: String(e.message || e) }; }
+}
+
+let rpcI = 0;
+async function rpc(method, params) {
+  for (let k = 0; k < RPC.length * 2; k++) {
+    const u = RPC[(rpcI + k) % RPC.length];
+    const r = await get(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+    if (r.status === 200 && r.body && r.body.result !== undefined) { rpcI = (rpcI + k) % RPC.length; return r.body.result; }
+  }
+  throw new Error(`rpc ${method} failed`);
+}
+const pad = (a) => a.toLowerCase().replace("0x", "").padStart(64, "0");
+const call = (to, data) => rpc("eth_call", [{ to, data }, "latest"]);
+const bal = async (tok, who) => BigInt(await call(tok, "0x70a08231" + pad(who)));
+const fmt = (v, d, p = 4) => (Number(v) / 10 ** d).toLocaleString("en-US", { maximumFractionDigits: p });
+
+async function logs(address, topics, from, to, step = 9000) {
+  const all = [];
+  for (let b = from; b <= to; b += step + 1) {
+    const e = Math.min(b + step, to);
+    all.push(...(await rpc("eth_getLogs", [{ address, topics, fromBlock: "0x" + b.toString(16), toBlock: "0x" + e.toString(16) }])));
+  }
+  return all;
+}
+
+// 1) Worker and site over HTTP
+const httpChecks = {
+  "worker /status": W + "/status",
+  "worker /verdicts/stats": W + "/verdicts/stats",
+  "worker /openapi.json": W + "/openapi.json",
+  "worker /llms.txt": W + "/llms.txt",
+  "worker /registry": W + "/registry",
+  "worker /borrow/alerts": W + "/borrow/alerts",
+  "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
+  "worker /tx-check (402 probe)": W + "/tx-check",
+  "site /": SITE + "/",
+  "site /borrow/": SITE + "/borrow/",
+  "site /exchange/": SITE + "/exchange/",
+  "site /bond/": SITE + "/bond/",
+  "site /exchange/uniswap.html": SITE + "/exchange/uniswap.html",
+  "site /exchange/aerodrome.html": SITE + "/exchange/aerodrome.html",
+  "site /sitemap.xml": SITE + "/sitemap.xml",
+  "site /exchange/config.js": SITE + "/exchange/config.js",
+};
+for (const [k, u] of Object.entries(httpChecks)) {
+  const r = await get(u);
+  out.http[k] = { status: r.status, ms: r.ms, len: r.len, error: r.error };
+  if (k.startsWith("worker /status")) out.http[k].body = r.body;
+  if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
+  if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
+  if (k.startsWith("worker /borrow/alerts")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 400) : r.body;
+  if (k.startsWith("worker /openapi.json") && r.body?.paths) out.http[k].body = { version: r.body.info?.version, paths: Object.keys(r.body.paths).length };
+  if (k.startsWith("worker /llms.txt") && typeof r.body === "string") out.http[k].mentionsBond = /VerdictBond|guarantee/i.test(r.body);
+  if (k.startsWith("site /bond/") && typeof r.body === "string") out.http[k].hasAddress = r.body.toLowerCase().includes(BOND);
+  if (k.startsWith("site /borrow/") && typeof r.body === "string") out.http[k].riskText = { fee2: /2\s?%/.test(r.body), liquidation: /liquidat|tasfiye/i.test(r.body), ltv70: /70\s?%/.test(r.body) };
+  if (k.startsWith("site /sitemap.xml") && typeof r.body === "string") out.http[k].urls = (r.body.match(/<loc>/g) || []).length;
+  const ok = k.includes("402 probe") ? r.status === 402 : (k.includes("/lite") ? [200, 429].includes(r.status) : r.status === 200);
+  if (!ok) sorun(`${k}: HTTP ${r.status}${r.error ? " " + r.error : ""}`);
+}
+const ex = out.http["worker /tx-check (402 probe)"];
+
+// 2) Chain
+try {
+  const head = Number(await rpc("eth_blockNumber", []));
+  out.chain.block = head;
+  const bondAgi = await bal(AGI, BOND);
+  out.chain.bond = { agi: fmt(bondAgi, 18, 0) };
+  const bekleyen = BigInt(await call(BOND, "0x22aa8e7c"));
+  const zaman = Number(BigInt(await call(BOND, "0x8a695a80")));
+  out.chain.bond.pendingWithdraw = fmt(bekleyen, 18, 0);
+  out.chain.bond.withdrawAt = zaman ? new Date(zaman * 1000).toISOString() : null;
+  if (bekleyen > 0n) sorun(`VerdictBond: withdrawal announced (${fmt(bekleyen, 18, 0)} AGI, at ${out.chain.bond.withdrawAt})`);
+  const ev = await logs(BOND, [], BOND_BLOCK, head);
+  const say = {};
+  const ad = Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k]));
+  for (const l of ev) { const n = ad[l.topics[0]] || l.topics[0]; say[n] = (say[n] || 0) + 1; }
+  out.chain.bond.events = say;
+  const acik = new Set(ev.filter((l) => l.topics[0] === T.TalepAcildi).map((l) => l.topics[1]));
+  for (const l of ev) if ([T.TalepOdendi, T.TalepReddedildi].includes(l.topics[0])) acik.delete(l.topics[1]);
+  out.chain.bond.openClaims = [...acik];
+  out.chain.bond.claimTx = ev.filter((l) => l.topics[0] === T.TalepAcildi).map((l) => ({ makbuz: l.topics[1], tx: l.transactionHash, block: Number(l.blockNumber) }));
+  if (acik.size) sorun(`VerdictBond: ${acik.size} OPEN CLAIM(S): ${[...acik].join(", ")}`);
+
+  const eth = BigInt(await rpc("eth_getBalance", [FOUNDER, "latest"]));
+  out.chain.founder = { eth: fmt(eth, 18, 6), usdc: fmt(await bal(USDC, FOUNDER), 6, 2), agi: fmt(await bal(AGI, FOUNDER), 18, 0) };
+  // incoming USDC to founder in the last ~2 days (borrow fees, any revenue)
+  const gun2 = 2 * 43200;
+  const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
+  out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
+
+  // pools: reserves and swaps in the last 24h
+  out.chain.pools = {};
+  for (const [n, p] of Object.entries(POOLS)) {
+    const agi = await bal(AGI, p.a), q = await bal(p.q, p.a);
+    const sw = await logs(p.a, [p.v === 2 ? T.SwapV2 : T.SwapV3], head - 43200, head);
+    out.chain.pools[n] = { agi: fmt(agi, 18, 0), quote: `${fmt(q, p.qd, 6)} ${p.qs}`, swaps24h: sw.length };
+  }
+} catch (e) { sorun("chain: " + e.message); out.chain.error = String(e.message); }
+
+// 3) Listings and distribution
+const ds = await get("https://api.dexscreener.com/latest/dex/tokens/" + AGI);
+out.listings.dexscreenerPairs = ds.body?.pairs ? ds.body.pairs.length : `HTTP ${ds.status}`;
+const gt = await get("https://api.geckoterminal.com/api/v2/networks/base/tokens/" + AGI + "/pools", { headers: { accept: "application/json" } });
+out.listings.geckoterminal = Array.isArray(gt.body?.data) ? gt.body.data.map((x) => ({ name: x.attributes?.name, reserveUsd: x.attributes?.reserve_in_usd, vol24h: x.attributes?.volume_usd?.h24 })) : `HTTP ${gt.status}`;
+const npm = await get("https://registry.npmjs.org/agichainai-agent-tools/latest");
+out.listings.npmVersion = npm.body?.version || `HTTP ${npm.status}`;
+for (const p of ["last-week", "last-month"]) {
+  const d = await get(`https://api.npmjs.org/downloads/point/${p}/agichainai-agent-tools`);
+  out.listings["npm " + p] = d.body?.downloads ?? `HTTP ${d.status}`;
+}
+const mcp = await get("https://registry.modelcontextprotocol.io/v0/servers?search=agichainai");
+out.listings.mcpRegistry = Array.isArray(mcp.body?.servers) ? mcp.body.servers.map((s) => `${s.server?.name || s.name} ${s.server?.version || s.version || ""}`) : `HTTP ${mcp.status}`;
+
+// 4) Report
+const gun = out.at.slice(0, 10);
+mkdirSync("checks", { recursive: true });
+writeFileSync(`checks/${gun}.json`, JSON.stringify(out, null, 2));
+const L = [`# Live check ${out.at}`, "", out.problems.length ? "## PROBLEMS\n\n" + out.problems.map((p) => "- " + p).join("\n") : "## No problems found", "", "## HTTP", "", "| check | status | ms |", "|---|---|---|"];
+for (const [k, v] of Object.entries(out.http)) L.push(`| ${k} | ${v.status}${v.error ? " " + v.error : ""} | ${v.ms} |`);
+L.push("", "## Details", "", "```json", JSON.stringify({ http: Object.fromEntries(Object.entries(out.http).filter(([, v]) => Object.keys(v).length > 4)), chain: out.chain, listings: out.listings }, null, 2), "```");
+writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
+console.log(L.slice(0, 8).join("\n"));
