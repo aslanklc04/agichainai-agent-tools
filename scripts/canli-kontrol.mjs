@@ -74,9 +74,10 @@ const httpChecks = {
   "worker /openapi.json": W + "/openapi.json",
   "worker /llms.txt": W + "/llms.txt",
   "worker /registry": W + "/registry",
-  "worker /borrow/alerts": W + "/borrow/alerts",
+  "worker POST /borrow/alerts (empty body → 400)": [W + "/borrow/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }],
+  "worker POST /tx-check/lite": [W + "/tx-check/lite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: FOUNDER, to: AGI }) }],
+  "worker POST /tx-check (402 probe)": [W + "/tx-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: FOUNDER, to: AGI }) }],
   "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
-  "worker /tx-check (402 probe)": W + "/tx-check",
   "site /": SITE + "/",
   "site /borrow/": SITE + "/borrow/",
   "site /exchange/": SITE + "/exchange/",
@@ -87,21 +88,20 @@ const httpChecks = {
   "site /exchange/config.js": SITE + "/exchange/config.js",
 };
 for (const [k, u] of Object.entries(httpChecks)) {
-  const r = await get(u);
+  const r = Array.isArray(u) ? await get(u[0], u[1]) : await get(u);
   out.http[k] = { status: r.status, ms: r.ms, len: r.len, error: r.error };
   if (k.startsWith("worker /status")) out.http[k].body = r.body;
   if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
   if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
-  if (k.startsWith("worker /borrow/alerts")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 400) : r.body;
+  if (k.includes("/borrow/alerts") || k.includes("/tx-check")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 300) : JSON.stringify(r.body).slice(0, 300);
   if (k.startsWith("worker /openapi.json") && r.body?.paths) out.http[k].body = { version: r.body.info?.version, paths: Object.keys(r.body.paths).length };
   if (k.startsWith("worker /llms.txt") && typeof r.body === "string") out.http[k].mentionsBond = /VerdictBond|guarantee/i.test(r.body);
   if (k.startsWith("site /bond/") && typeof r.body === "string") out.http[k].hasAddress = r.body.toLowerCase().includes(BOND);
   if (k.startsWith("site /borrow/") && typeof r.body === "string") out.http[k].riskText = { fee2: /2\s?%/.test(r.body), liquidation: /liquidat|tasfiye/i.test(r.body), ltv70: /70\s?%/.test(r.body) };
   if (k.startsWith("site /sitemap.xml") && typeof r.body === "string") out.http[k].urls = (r.body.match(/<loc>/g) || []).length;
-  const ok = k.includes("402 probe") ? r.status === 402 : (k.includes("/lite") ? [200, 429].includes(r.status) : r.status === 200);
+  const ok = k.includes("402 probe") ? r.status === 402 : k.includes("→ 400") ? r.status === 400 : (k.includes("/lite") ? [200, 429].includes(r.status) : r.status === 200);
   if (!ok) sorun(`${k}: HTTP ${r.status}${r.error ? " " + r.error : ""}`);
 }
-const ex = out.http["worker /tx-check (402 probe)"];
 
 // 2) Chain
 try {
@@ -143,7 +143,7 @@ try {
 
 // 3) Listings and distribution
 const ds = await get("https://api.dexscreener.com/latest/dex/tokens/" + AGI);
-out.listings.dexscreenerPairs = ds.body?.pairs ? ds.body.pairs.length : `HTTP ${ds.status}`;
+out.listings.dexscreenerPairs = ds.status === 200 ? (ds.body?.pairs?.length || 0) : `HTTP ${ds.status}`;
 const gt = await get("https://api.geckoterminal.com/api/v2/networks/base/tokens/" + AGI + "/pools", { headers: { accept: "application/json" } });
 out.listings.geckoterminal = Array.isArray(gt.body?.data) ? gt.body.data.map((x) => ({ name: x.attributes?.name, reserveUsd: x.attributes?.reserve_in_usd, vol24h: x.attributes?.volume_usd?.h24 })) : `HTTP ${gt.status}`;
 const npm = await get("https://registry.npmjs.org/agichainai-agent-tools/latest");
