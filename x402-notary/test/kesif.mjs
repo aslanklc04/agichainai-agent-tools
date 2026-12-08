@@ -90,6 +90,13 @@ await k("Rehber: x-agentcash-guidance.llmsTxtUrl → /llms.txt (text/plain, kıs
   const t = await r.text(); assert.ok(t.length < 6000, "uzun: " + t.length);
   assert.match(t, /\/tx-check/); assert.match(t, /\$0\.01/); assert.match(t, /\/openapi\.json/);
 });
+await k("llms.txt: VerdictBond güvencesi yalnızca BOND ayarlıysa anlatılır", async () => {
+  const t0 = await (await al(app, "/llms.txt")).text();
+  assert.doesNotMatch(t0, /VerdictBond/);
+  const t1 = await (await al(kur({ bond: "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37" }), "/llms.txt")).text();
+  assert.match(t1, /## Guarantee/); assert.match(t1, /0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37/); assert.match(t1, /not insurance/);
+  assert.ok(t1.length < 6000);
+});
 await k("İletişim e-postası yalnızca ayarlanınca yayınlanır (CONTACT_EMAIL)", async () => {
   assert.equal(oa.info.contact?.email, undefined);
   const o2 = await (await al(kur({ contactEmail: "ops@example.com" }), "/openapi.json")).json();
