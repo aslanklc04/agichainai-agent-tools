@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "lts/*"
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
       - name: Run backtest
         run: node backtest/geri-test-b1.mjs "${N:-300}"
         env:
