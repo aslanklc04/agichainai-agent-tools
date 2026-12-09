@@ -1,12 +1,12 @@
 {
- "at": "2026-12-09T07:47:36.986Z",
+ "at": "2026-12-09T07:51:17.134Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$48,270",
+    "fiyat": "$48,259",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
@@ -19,7 +19,7 @@
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "1,000,000 AGI (≈ $14.79)",
+    "havuz": "1,000,000 AGI (≈ $14.76)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
     "tavan": "50,000 AGI (≈ $0.74)",
     "sure": "7 days",

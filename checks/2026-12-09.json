@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-09T07:46:38.254Z",
+  "at": "2026-12-09T07:50:36.150Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 652,
+      "ms": 215,
       "len": 276,
       "body": {
         "ok": true,
@@ -19,7 +19,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 505,
+      "ms": 453,
       "len": 1002,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -56,7 +56,7 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 38,
+      "ms": 31,
       "len": 9420,
       "body": {
         "version": "1.10.0",
@@ -65,36 +65,36 @@
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 34,
+      "ms": 15,
       "len": 2003,
       "mentionsBond": false
     },
     "worker /registry": {
       "status": 200,
-      "ms": 17,
+      "ms": 28,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 260,
+      "ms": 302,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 4009,
+      "ms": 582,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-09T07:46:43.757Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-09T07:50:37.757Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 132,
+      "ms": 79,
       "len": 3064,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1421,
+      "ms": 1139,
       "len": 501,
       "body": {
         "token": {
@@ -118,12 +118,12 @@
     },
     "site /": {
       "status": 200,
-      "ms": 148,
+      "ms": 112,
       "len": 28193
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 206,
+      "ms": 45,
       "len": 8060,
       "riskText": {
         "fee2": true,
@@ -133,39 +133,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 122,
+      "ms": 12,
       "len": 36494
     },
     "site /bond/": {
       "status": 200,
-      "ms": 93,
+      "ms": 10,
       "len": 15402,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 68,
+      "ms": 61,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 61,
+      "ms": 54,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 183,
+      "ms": 57,
       "len": 3018,
       "urls": 18
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 139,
+      "ms": 10,
       "len": 2398
     }
   },
   "chain": {
-    "block": 68060154,
+    "block": 68061319,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -212,7 +212,13 @@
   },
   "listings": {
     "dexscreenerPairs": 0,
-    "geckoterminal": "HTTP 429",
+    "geckoterminal": [
+      {
+        "name": "AGI / USDC 1%",
+        "reserveUsd": "168.9423461247",
+        "vol24h": "0.0"
+      }
+    ],
     "npmVersion": "0.7.3",
     "npm last-week": 646,
     "npm last-month": 2448,
