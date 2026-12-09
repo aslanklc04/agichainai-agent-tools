@@ -1,0 +1,47 @@
+{
+ "at": "2026-12-09T07:47:36.986Z",
+ "site": "https://agichainai.com",
+ "sayfalar": {
+  "/borrow/": {
+   "durum": 200,
+   "alanlar": {
+    "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
+    "fiyat": "$48,270",
+    "lltv": "86.00%",
+    "oFee": "$0 (2%, one time)",
+    "uyari": "",
+    "durum": ""
+   },
+   "konsolHatalari": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ]
+  },
+  "/bond/": {
+   "durum": 200,
+   "alanlar": {
+    "havuz": "1,000,000 AGI (≈ $14.79)",
+    "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
+    "tavan": "50,000 AGI (≈ $0.74)",
+    "sure": "7 days",
+    "bekleme": "14 days",
+    "cekme": "none",
+    "hakem": "0x0F3A…0426",
+    "talepler": "Could not load the claim list right now; try again in a minute.",
+    "durum": ""
+   },
+   "konsolHatalari": []
+  },
+  "/exchange/": {
+   "durum": 200,
+   "alanlar": {
+    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000148",
+    "one-cikan-liste": "",
+    "t-bilgi": ""
+   },
+   "konsolHatalari": []
+  }
+ },
+ "sorunlar": [
+  "/borrow/: 1 konsol hatası"
+ ]
+}
