@@ -13,7 +13,8 @@ const SAYFALAR = [
 ];
 const BOS = /^(\s*|—|-|…|\.\.\.|loading.*|yükleniyor.*|0x?)$/i;
 
-const tarayici = await chromium.launch();
+// Actions koşucusunda kurulu Google Chrome kullanılır (PW_CHANNEL=chrome); tarayıcı indirmeye gerek kalmaz.
+const tarayici = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 const out = { at: new Date().toISOString(), site: SITE, sayfalar: {}, sorunlar: [] };
 for (const s of SAYFALAR) {
   const sayfa = await tarayici.newPage();

@@ -29,9 +29,11 @@ jobs:
         run: node scripts/canli-kontrol.mjs
       - name: Browser check (JS-driven page content, no wallet)
         continue-on-error: true
+        timeout-minutes: 6
+        env:
+          PW_CHANNEL: chrome
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
-          npx playwright install --with-deps chromium
           node scripts/tarayici-kontrol.mjs
       - name: Commit the result
         run: |
