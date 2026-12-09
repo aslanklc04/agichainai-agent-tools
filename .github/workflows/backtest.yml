@@ -1,0 +1,44 @@
+# B1 backtest: replays the live token check (unchanged src/tokencheck.js) at historical Base blocks
+# via a public archive RPC and compares its verdicts with what happened 7 days later. Read-only.
+name: Backtest
+
+on:
+  push:
+    paths: ["backtest-results/requests/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  b1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: x402-notary
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - run: npm ci --no-audit --no-fund
+      - name: Run backtest
+        run: node backtest/geri-test-b1.mjs "${N:-300}"
+        env:
+          N: ${{ vars.BACKTEST_N }}
+      - name: Commit the result
+        if: always()
+        working-directory: .
+        run: |
+          git config user.name "aslanklc04"
+          git config user.email "aslanklc04@gmail.com"
+          git add backtest-results/*.md backtest-results/*.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "backtest: B1 $(date -u +%F)"
+          git pull --rebase -q || true
+          git push
