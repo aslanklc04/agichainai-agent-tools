@@ -39,6 +39,18 @@ jobs:
         run: |
           git config user.name "aslanklc04"
           git config user.email "aslanklc04@gmail.com"
+          # On main, results go to a separate "checks" branch: every commit to main redeploys the Worker.
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            mkdir -p /tmp/sonuc && cp checks/*.md checks/*.json /tmp/sonuc/ 2>/dev/null || true
+            git stash -u -q || true
+            if git fetch -q origin checks 2>/dev/null; then git checkout -q -B checks FETCH_HEAD; else git checkout -q --orphan checks && git rm -rqf . && git clean -fdq; fi
+            mkdir -p checks && cp /tmp/sonuc/* checks/ 2>/dev/null || true
+            git add checks
+            git diff --cached --quiet && exit 0
+            git commit -q -m "live check: $(date -u +%F)"
+            git push -q origin checks
+            exit 0
+          fi
           git add checks/*.md checks/*.json
           git diff --cached --quiet && exit 0
           git commit -m "live check: $(date -u +%F)"
