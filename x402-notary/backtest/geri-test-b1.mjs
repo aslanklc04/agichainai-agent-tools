@@ -194,7 +194,8 @@ async function main() {
   // 3) Takas sayımı (satılamıyor vekili): açılış sırasına göre 25'lik gruplar, her grup yalnız kendi [b1,b7] aralığında
   const takas = new Map(ornek.map((o) => [o.pair.toLowerCase(), { alim: 0, satim: 0 }]));
   const sirali = [...ornek].sort((a, b) => Number(a.b1 - b.b1));
-  for (let i = 0; i < sirali.length; i += 25) {
+  // Takas sayımı çok sayıda getLogs ister; ücretsiz RPC'lerde 55 dakikaya sığmadı. Yalnız TAKAS_SAY=1 ile çalışır.
+  for (let i = 0; process.env.TAKAS_SAY === "1" && i < sirali.length; i += 25) {
     const grup = sirali.slice(i, i + 25);
     const enBas = grup[0].b1, enSon = grup.reduce((m, o) => (o.b7 > m ? o.b7 : m), 0n);
     const ls = await loglar({ address: grup.map((o) => o.pair), topics: [TOP.swapV2] }, enBas, enSon, 10000n);
@@ -214,7 +215,7 @@ async function main() {
   const satirlar = ornek.map((o) => {
     const t = takas.get(o.pair.toLowerCase());
     const rug = o.d1.lpArz > 0n && o.d7.lpArz * 5n <= o.d1.lpArz;
-    const satilamaz = t.alim >= 10 && t.satim <= 2;
+    const satilamaz = process.env.TAKAS_SAY === "1" && t.alim >= 10 && t.satim <= 2;
     const cokus = o.d7.weth * 10n < o.d1.weth;
     const kodlar = (o.kontrol.risks || []).filter((x) => x.level !== "info").map((x) => x.code);
     const isaretli = o.kontrol.verdict === "DANGER" || o.kontrol.verdict === "CAUTION";
