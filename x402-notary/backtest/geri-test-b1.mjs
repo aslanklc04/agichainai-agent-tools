@@ -85,16 +85,19 @@ function sabitIstemci(blok) {
 
 // eth_getLogs, aralık reddedilirse ikiye bölerek
 async function loglar(filtre, bas, son, parca = 10000n) {
-  const out = [];
+  const out = []; let hizDeneme = 0;
   for (let a = bas; a <= son; ) {
     let b = a + parca - 1n; if (b > son) b = son;
     try {
       const r = await ham("eth_getLogs", [{ ...filtre, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16) }]);
       out.push(...r); a = b + 1n;
     } catch (e) {
+      // Hız sınırı: aynı parçayı bekleyip yeniden dene; aralık reddi: parçayı küçült
+      if (/429|limit reached|rate|too many/i.test(e.message) && (hizDeneme = (hizDeneme || 0) + 1) <= 12) { await bekle(3000 * hizDeneme); continue; }
       if (parca <= 500n) throw e;
       parca /= 2n;
     }
+    hizDeneme = 0;
   }
   return out;
 }
@@ -184,12 +187,18 @@ async function main() {
     if (Date.now() - t0 > 40 * 60 * 1000) { console.log("süre sınırı: erken durdu"); break; }
   }
 
-  // 3) Takas sayımı (satılamıyor vekili): adres dizisiyle toplu getLogs
+  // Ara kayıt: token kontrolleri pahalı; sonraki adım hata verse de kaybolmasın
+  mkdirSync("../backtest-results", { recursive: true });
+  writeFileSync(`../backtest-results/b1-${new Date().toISOString().slice(0, 10)}-ara.json`, JSON.stringify(ornek, (k, v) => (typeof v === "bigint" ? String(v) : v)));
+
+  // 3) Takas sayımı (satılamıyor vekili): açılış sırasına göre 25'lik gruplar, her grup yalnız kendi [b1,b7] aralığında
   const takas = new Map(ornek.map((o) => [o.pair.toLowerCase(), { alim: 0, satim: 0 }]));
-  const enBas = ornek.reduce((m, o) => (o.b1 < m ? o.b1 : m), simdi), enSon = ornek.reduce((m, o) => (o.b7 > m ? o.b7 : m), 0n);
-  for (let i = 0; i < ornek.length; i += 40) {
-    const grup = ornek.slice(i, i + 40);
-    const ls = await loglar({ address: grup.map((o) => o.pair), topics: [TOP.swapV2] }, enBas, enSon, 5000n);
+  const sirali = [...ornek].sort((a, b) => Number(a.b1 - b.b1));
+  for (let i = 0; i < sirali.length; i += 25) {
+    const grup = sirali.slice(i, i + 25);
+    const enBas = grup[0].b1, enSon = grup.reduce((m, o) => (o.b7 > m ? o.b7 : m), 0n);
+    const ls = await loglar({ address: grup.map((o) => o.pair), topics: [TOP.swapV2] }, enBas, enSon, 10000n);
+    console.log(`takas grubu ${i / 25 + 1}/${Math.ceil(sirali.length / 25)}: ${ls.length} log`);
     const harita = new Map(grup.map((o) => [o.pair.toLowerCase(), o]));
     for (const l of ls) {
       const o = harita.get(l.address.toLowerCase()); if (!o) continue;
