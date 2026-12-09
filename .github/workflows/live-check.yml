@@ -1,0 +1,46 @@
+# Read-only daily check of every live product (Worker, site, VerdictBond, pools, founder wallet, listings).
+# Writes checks/<date>.md and .json to the branch it ran on. Never signs or pays anything.
+name: Live check
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    paths: ["checks/requests/**", "scripts/canli-kontrol.mjs", "scripts/tarayici-kontrol.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - name: Run the check
+        run: node scripts/canli-kontrol.mjs
+      - name: Browser check (JS-driven page content, no wallet)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          PW_CHANNEL: chrome
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          node scripts/tarayici-kontrol.mjs
+      - name: Commit the result
+        run: |
+          git config user.name "aslanklc04"
+          git config user.email "aslanklc04@gmail.com"
+          git add checks/*.md checks/*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "live check: $(date -u +%F)"
+          git pull --rebase -q || true
+          git push

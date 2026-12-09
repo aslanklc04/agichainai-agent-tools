@@ -303,6 +303,7 @@ export function uygulamaKur(ay) {
       "## Scam registry",
       "- GET /registry -> addresses reported with an AGI bond on Base. /tx-check warns on pending reports and blocks finalized ones.",
       "",
+      ...(ay.bond ? ["## Guarantee", `- Paid verdicts (tx-check, token-check, exit-check) carry a signed receipt and a guarantee block: if a paid verdict was wrong, open a claim within 7 days at https://www.agichainai.com/bond/ (VerdictBond ${ay.bond} on Base, up to ${ay.bondMaxAgi || "50000"} AGI per claim). The arbiter decides each claim; payment is in AGI, whose liquidity is thin. This is a good-faith guarantee, not insurance.`, ""] : []),
       "## AGI holders",
       "- Wallets holding AGI (GET /hold/{address}) or with an AGI pass (GET /pass/{address}) get a free daily quota by sending the signed AGI-HOLDER header. No yield or reward.",
       "",
