@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "17 5 * * *"
   push:
-    paths: ["checks/requests/**", "scripts/canli-kontrol.mjs"]
+    paths: ["checks/requests/**", "scripts/canli-kontrol.mjs", "scripts/tarayici-kontrol.mjs"]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,12 @@ jobs:
           node-version: "lts/*"
       - name: Run the check
         run: node scripts/canli-kontrol.mjs
+      - name: Browser check (JS-driven page content, no wallet)
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node scripts/tarayici-kontrol.mjs
       - name: Commit the result
         run: |
           git config user.name "aslanklc04"
