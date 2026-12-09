@@ -1,0 +1,47 @@
+# Runs the browser check against an unmerged website branch, served locally on the runner, with real Base RPC reads.
+# Used to test site fixes before they go live. Read-only: no wallet, nothing signed.
+name: Site preview check
+
+on:
+  push:
+    paths: ["checks/requests/site-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which website branch
+        id: dal
+        run: echo "ref=$(ls checks/requests/site-* | tail -1 | xargs head -1 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: aslanklc04/agichainai-website
+          ref: ${{ steps.dal.outputs.ref }}
+          path: site
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - name: Serve and check
+        env:
+          PW_CHANNEL: chrome
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          (cd site && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          node scripts/tarayici-kontrol.mjs http://localhost:8765
+          for f in checks/*-tarayici.*; do mv "$f" "${f/-tarayici/-onizleme}"; done
+      - name: Commit the result
+        run: |
+          git config user.name "aslanklc04"
+          git config user.email "aslanklc04@gmail.com"
+          git add checks/*-onizleme.*
+          git diff --cached --quiet && exit 0
+          git commit -m "site preview check: ${{ steps.dal.outputs.ref }}"
+          git pull --rebase -q || true
+          git push
