@@ -23,12 +23,20 @@ jobs:
         working-directory: x402-notary
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v5
         with:
           node-version: "lts/*"
       - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
       - name: Run backtest
-        run: node backtest/geri-test-b1.mjs "${N:-300}"
+        run: |
+          # A request file whose name contains "b1v2" runs the v2 study (all candidates, deployer clustering, V4 census)
+          if git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1v2'; then
+            node backtest/geri-test-b1v2.mjs
+          else
+            node backtest/geri-test-b1.mjs "${N:-300}"
+          fi
         env:
           N: ${{ vars.BACKTEST_N }}
       - name: Commit the result
