@@ -21,7 +21,10 @@ for (const s of SAYFALAR) {
   const hatalar = [];
   sayfa.on("console", (m) => { if (m.type() === "error") hatalar.push(m.text().slice(0, 200)); });
   sayfa.on("pageerror", (e) => hatalar.push("pageerror: " + String(e.message).slice(0, 200)));
-  const r = { durum: null, alanlar: {}, konsolHatalari: hatalar };
+  // Konsol 404 iletisi adres vermiyor: başarısız yanıtların adresini ayrıca yaz (sorgu dizesi kesilir, anahtar sızmaz)
+  const basarisiz = [];
+  sayfa.on("response", (y) => { if (y.status() >= 400) basarisiz.push(`HTTP ${y.status()} ${y.url().split("?")[0].slice(0, 160)}`); });
+  const r = { durum: null, alanlar: {}, konsolHatalari: hatalar, basarisizIstekler: basarisiz };
   try {
     const cev = await sayfa.goto(SITE + s.yol, { waitUntil: "domcontentloaded", timeout: 30000 });
     r.durum = cev ? cev.status() : null;
@@ -44,6 +47,7 @@ for (const [yol, r] of Object.entries(out.sayfalar)) {
   md.push(`## ${yol} (HTTP ${r.durum})`, "", "| element | text |", "|---|---|");
   for (const [id, t] of Object.entries(r.alanlar)) md.push(`| #${id} | ${(t ?? "missing").replace(/\|/g, "/")} |`);
   if (r.konsolHatalari.length) md.push("", "Console errors:", ...r.konsolHatalari.slice(0, 8).map((x) => "- " + x));
+  if (r.basarisizIstekler.length) md.push("", "Failed requests:", ...r.basarisizIstekler.slice(0, 8).map((x) => "- " + x));
   md.push("");
 }
 writeFileSync(`checks/${gun}-tarayici.md`, md.join("\n"));
