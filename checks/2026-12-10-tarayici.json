@@ -1,12 +1,12 @@
 {
- "at": "2026-12-10T07:19:33.651Z",
+ "at": "2026-12-10T20:50:21.521Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$48,486",
+    "fiyat": "$47,393",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
@@ -17,9 +17,9 @@
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "1,000,000 AGI (≈ $15.23)",
+    "havuz": "1,000,000 AGI (≈ $15.08)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
-    "tavan": "50,000 AGI (≈ $0.76)",
+    "tavan": "50,000 AGI (≈ $0.75)",
     "sure": "7 days",
     "bekleme": "14 days",
     "cekme": "none",
@@ -28,13 +28,15 @@
     "durum": ""
    },
    "konsolHatalari": [
-    "Failed to load resource: the server responded with a status of 404 ()"
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Access to fetch at 'https://1rpc.io/base' from origin 'https://agichainai.com' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allo",
+    "Failed to load resource: net::ERR_FAILED"
    ]
   },
   "/exchange/": {
    "durum": 200,
    "alanlar": {
-    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000152",
+    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000151",
     "one-cikan-liste": "",
     "t-bilgi": ""
    },
@@ -42,6 +44,6 @@
   }
  },
  "sorunlar": [
-  "/bond/: 1 konsol hatası"
+  "/bond/: 3 konsol hatası"
  ]
 }
