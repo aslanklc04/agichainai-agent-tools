@@ -1,0 +1,239 @@
+{
+  "at": "2026-12-10T07:18:38.059Z",
+  "http": {
+    "worker /status": {
+      "status": 200,
+      "ms": 519,
+      "len": 276,
+      "body": {
+        "ok": true,
+        "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
+        "version": "1.10.0",
+        "facilitator": "coinbase-cdp",
+        "notaryRecords": 3,
+        "lastSettlement": null,
+        "agiBurnedByNotary": "1755.080097204241153284",
+        "serviceWalletEth": "0.000141632402610544",
+        "serviceWalletUsdc": "0.083"
+      }
+    },
+    "worker /verdicts/stats": {
+      "status": 200,
+      "ms": 673,
+      "len": 1002,
+      "body": {
+        "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
+        "note": "Every paid verdict carries a receipt signed by the service wallet and is counted here once its payment has settled (verdicts whose payment failed are not counted). The first entry, on 2026-11-29, is a one-time test purchase by the operator. Receipts can be checked at POST /receipt/verify or GET /receipt/{receiptHash}.",
+        "byService": {
+          "tx-check": {
+            "BLOCK": 1
+          }
+        },
+        "daily": [
+          {
+            "day": "2026-11-29",
+            "receipts": 1
+          }
+        ],
+        "total": 1,
+        "externalPayments": {
+          "note": "x402 payments to the service wallet from wallets with no link to the operator, settled before the receipt log started (2026-11-27), so they have no receipt. Checked on-chain as USDC transfers to the service wallet. Payer addresses are not listed, to protect customers' privacy.",
+          "totalUsd": 0.03,
+          "payments": [
+            {
+              "time": "2026-11-25T00:02:10Z",
+              "usdc": 0.02,
+              "service": "notary (a record followed the payment)"
+            },
+            {
+              "time": "2026-11-26T09:20:18Z",
+              "usdc": 0.01,
+              "service": "a $0.01 endpoint (not recorded)"
+            }
+          ]
+        }
+      }
+    },
+    "worker /openapi.json": {
+      "status": 200,
+      "ms": 17,
+      "len": 9420,
+      "body": {
+        "version": "1.10.0",
+        "paths": 13
+      }
+    },
+    "worker /llms.txt": {
+      "status": 200,
+      "ms": 21,
+      "len": 2423,
+      "mentionsBond": true
+    },
+    "worker /registry": {
+      "status": 200,
+      "ms": 30,
+      "len": 1208
+    },
+    "worker POST /borrow/alerts (empty body → 400)": {
+      "status": 400,
+      "ms": 267,
+      "len": 28,
+      "body": "{\"error\":\"address required\"}"
+    },
+    "worker POST /tx-check/lite": {
+      "status": 200,
+      "ms": 3810,
+      "len": 221,
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-10T07:18:43.385Z\"}"
+    },
+    "worker POST /tx-check (402 probe)": {
+      "status": 402,
+      "ms": 74,
+      "len": 3064,
+      "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
+    },
+    "worker /token-check/lite (AGI)": {
+      "status": 200,
+      "ms": 814,
+      "len": 501,
+      "body": {
+        "token": {
+          "address": "0x77c444d787400be0DCE69626ef1234ce7E0CEE80",
+          "name": "AGI",
+          "symbol": "AGI",
+          "decimals": 18,
+          "totalSupply": "1000000000"
+        },
+        "verdict": "SAFE",
+        "score": 100,
+        "risks": [],
+        "honeypot": false,
+        "sellTaxPct": 0,
+        "rugRisk": "LOW",
+        "full": "https://agichainai-notary.aslanklc04.workers.dev/token-check?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80",
+        "fullPrice": "$0.01",
+        "holderAccess": "free full checks (200/day) with a 30-day AGI pass: burn 1000000 AGI and POST the tx to /pass/activate",
+        "remainingToday": 19
+      }
+    },
+    "site /": {
+      "status": 200,
+      "ms": 60,
+      "len": 28193
+    },
+    "site /borrow/": {
+      "status": 200,
+      "ms": 64,
+      "len": 8126,
+      "riskText": {
+        "fee2": true,
+        "liquidation": true,
+        "ltv70": true
+      }
+    },
+    "site /exchange/": {
+      "status": 200,
+      "ms": 55,
+      "len": 36494
+    },
+    "site /bond/": {
+      "status": 200,
+      "ms": 34,
+      "len": 16022,
+      "hasAddress": true
+    },
+    "site /exchange/uniswap.html": {
+      "status": 200,
+      "ms": 36,
+      "len": 25018
+    },
+    "site /exchange/aerodrome.html": {
+      "status": 200,
+      "ms": 40,
+      "len": 25598
+    },
+    "site /sitemap.xml": {
+      "status": 200,
+      "ms": 34,
+      "len": 3018,
+      "urls": 18
+    },
+    "site /exchange/config.js": {
+      "status": 200,
+      "ms": 19,
+      "len": 2398
+    }
+  },
+  "chain": {
+    "block": 68483746,
+    "bond": {
+      "agi": "1,000,000",
+      "pendingWithdraw": "0",
+      "withdrawAt": null,
+      "events": {
+        "Yatirildi": 1
+      },
+      "openClaims": [],
+      "claimTx": []
+    },
+    "founder": {
+      "eth": "0.000023",
+      "usdc": "0",
+      "agi": "383,012,900",
+      "usdcIn48h": []
+    },
+    "pools": {
+      "Own DEX AGI/ETH (V2)": {
+        "agi": "986,626",
+        "quote": "0.010136 WETH",
+        "swaps24h": 0
+      },
+      "Uniswap V3 1% AGI/WETH": {
+        "agi": "9,986,450",
+        "quote": "0.000137 WETH",
+        "swaps24h": 0
+      },
+      "Uniswap V3 1% AGI/USDC": {
+        "agi": "10,000,269",
+        "quote": "0.00457 USDC",
+        "swaps24h": 0
+      },
+      "Aerodrome CL AGI/WETH": {
+        "agi": "10,000,000",
+        "quote": "0 WETH",
+        "swaps24h": 0
+      },
+      "Aerodrome CL AGI/USDC": {
+        "agi": "10,000,000",
+        "quote": "0 USDC",
+        "swaps24h": 0
+      }
+    }
+  },
+  "listings": {
+    "dexscreenerPairs": 0,
+    "geckoterminal": [
+      {
+        "name": "AGI / USDC 1%",
+        "reserveUsd": "168.9423461247",
+        "vol24h": "0.0"
+      }
+    ],
+    "npmVersion": "0.7.3",
+    "npm last-week": 628,
+    "npm last-month": 2489,
+    "mcpRegistry": [
+      "io.github.aslanklc04/agichainai-agent-tools 0.1.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.2.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.3.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.4.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.5.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.6.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.7.0",
+      "io.github.aslanklc04/agichainai-agent-tools 0.7.1",
+      "io.github.aslanklc04/agichainai-agent-tools 0.7.2",
+      "io.github.aslanklc04/agichainai-agent-tools 0.7.3"
+    ]
+  },
+  "problems": []
+}
