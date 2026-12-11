@@ -1,0 +1,70 @@
+{
+ "at": "2026-12-11T09:43:58.573Z",
+ "site": "http://localhost:8765",
+ "sayfalar": {
+  "/borrow/": {
+   "durum": 200,
+   "alanlar": {
+    "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
+    "fiyat": "$46,595",
+    "lltv": "86.00%",
+    "oFee": "$0 (2%, one time)",
+    "uyari": "",
+    "durum": ""
+   },
+   "konsolHatalari": [],
+   "basarisizIstekler": [],
+   "rpc": {
+    "mainnet.base.org": {
+     "istek": 3,
+     "tamam": 3,
+     "hata": 0,
+     "enYavasMs": 171
+    }
+   }
+  },
+  "/bond/": {
+   "durum": 200,
+   "alanlar": {
+    "havuz": "1,000,000 AGI (≈ $14.83)",
+    "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
+    "tavan": "50,000 AGI (≈ $0.74)",
+    "sure": "7 days",
+    "bekleme": "14 days",
+    "cekme": "none",
+    "hakem": "0x0F3A…0426",
+    "talepler": "No claims yet.",
+    "durum": ""
+   },
+   "konsolHatalari": [],
+   "basarisizIstekler": [],
+   "rpc": {
+    "base-rpc.publicnode.com": {
+     "istek": 36,
+     "tamam": 36,
+     "hata": 0,
+     "enYavasMs": 266
+    }
+   }
+  },
+  "/exchange/": {
+   "durum": 200,
+   "alanlar": {
+    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000148",
+    "one-cikan-liste": "",
+    "t-bilgi": ""
+   },
+   "konsolHatalari": [],
+   "basarisizIstekler": [],
+   "rpc": {
+    "mainnet.base.org": {
+     "istek": 4,
+     "tamam": 3,
+     "hata": 0,
+     "enYavasMs": 85
+    }
+   }
+  }
+ },
+ "sorunlar": []
+}
