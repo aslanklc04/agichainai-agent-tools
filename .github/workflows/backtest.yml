@@ -32,7 +32,9 @@ jobs:
       - name: Run backtest
         run: |
           # A request file whose name contains "b1v2" runs the v2 study (all candidates, deployer clustering, V4 census)
-          if git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1v4'; then
+          if git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1ikiz'; then
+            node backtest/geri-test-b1ikiz.mjs
+          elif git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1v4'; then
             node backtest/geri-test-b1v4.mjs
           elif git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1v2'; then
             node backtest/geri-test-b1v2.mjs
