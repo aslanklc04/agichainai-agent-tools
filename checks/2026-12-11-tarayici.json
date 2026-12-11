@@ -1,12 +1,12 @@
 {
- "at": "2026-12-11T09:40:25.810Z",
+ "at": "2026-12-11T09:48:11.886Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$46,548",
+    "fiyat": "$46,646",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
@@ -19,50 +19,38 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 226
+     "enYavasMs": 286
     }
    }
   },
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "…",
+    "havuz": "1,000,000 AGI (≈ $14.86)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
-    "tavan": "…",
-    "sure": "…",
-    "bekleme": "…",
-    "cekme": "…",
-    "hakem": "…",
-    "talepler": "Loading…",
+    "tavan": "50,000 AGI (≈ $0.74)",
+    "sure": "7 days",
+    "bekleme": "14 days",
+    "cekme": "none",
+    "hakem": "0x0F3A…0426",
+    "talepler": "No claims yet.",
     "durum": ""
    },
    "konsolHatalari": [],
    "basarisizIstekler": [],
    "rpc": {
     "base-rpc.publicnode.com": {
-     "istek": 1,
-     "tamam": 1,
+     "istek": 37,
+     "tamam": 37,
      "hata": 0,
-     "enYavasMs": 179
-    },
-    "1rpc.io": {
-     "istek": 1,
-     "tamam": 0,
-     "hata": 0,
-     "enYavasMs": 0
-    },
-    "mainnet.base.org": {
-     "istek": 1,
-     "tamam": 1,
-     "hata": 0,
-     "enYavasMs": 160
+     "enYavasMs": 277
     }
    }
   },
   "/exchange/": {
    "durum": 200,
    "alanlar": {
-    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000148",
+    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000149",
     "one-cikan-liste": "",
     "t-bilgi": ""
    },
@@ -73,13 +61,10 @@
      "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 164
+     "enYavasMs": 161
     }
    }
   }
  },
- "sorunlar": [
-  "/bond/: #havuz boş kaldı (\"…\")",
-  "/bond/: #talepler boş kaldı (\"Loading…\")"
- ]
+ "sorunlar": []
 }
