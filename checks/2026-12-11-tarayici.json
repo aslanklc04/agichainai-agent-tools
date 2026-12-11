@@ -1,12 +1,12 @@
 {
- "at": "2026-12-11T09:38:19.368Z",
+ "at": "2026-12-11T09:40:25.810Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$46,556",
+    "fiyat": "$46,548",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
@@ -19,48 +19,43 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 210
+     "enYavasMs": 226
     }
    }
   },
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "1,000,000 AGI (≈ $14.83)",
+    "havuz": "…",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
-    "tavan": "50,000 AGI (≈ $0.74)",
-    "sure": "7 days",
-    "bekleme": "14 days",
-    "cekme": "none",
-    "hakem": "0x0F3A…0426",
-    "talepler": "No claims yet.",
+    "tavan": "…",
+    "sure": "…",
+    "bekleme": "…",
+    "cekme": "…",
+    "hakem": "…",
+    "talepler": "Loading…",
     "durum": ""
    },
-   "konsolHatalari": [
-    "Access to fetch at 'https://1rpc.io/base' from origin 'https://agichainai.com' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
-    "Failed to load resource: net::ERR_FAILED"
-   ],
-   "basarisizIstekler": [
-    "FAILED net::ERR_FAILED https://1rpc.io/base"
-   ],
+   "konsolHatalari": [],
+   "basarisizIstekler": [],
    "rpc": {
     "base-rpc.publicnode.com": {
-     "istek": 37,
-     "tamam": 37,
+     "istek": 1,
+     "tamam": 1,
      "hata": 0,
-     "enYavasMs": 926
+     "enYavasMs": 179
     },
     "1rpc.io": {
      "istek": 1,
      "tamam": 0,
-     "hata": 1,
-     "enYavasMs": 1239
+     "hata": 0,
+     "enYavasMs": 0
     },
     "mainnet.base.org": {
      "istek": 1,
      "tamam": 1,
      "hata": 0,
-     "enYavasMs": 173
+     "enYavasMs": 160
     }
    }
   },
@@ -75,15 +70,16 @@
    "basarisizIstekler": [],
    "rpc": {
     "mainnet.base.org": {
-     "istek": 3,
+     "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 183
+     "enYavasMs": 164
     }
    }
   }
  },
  "sorunlar": [
-  "/bond/: 2 konsol hatası"
+  "/bond/: #havuz boş kaldı (\"…\")",
+  "/bond/: #talepler boş kaldı (\"Loading…\")"
  ]
 }
