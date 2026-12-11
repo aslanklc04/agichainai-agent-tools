@@ -24,7 +24,16 @@ for (const s of SAYFALAR) {
   // Konsol 404 iletisi adres vermiyor: başarısız yanıtların adresini ayrıca yaz (sorgu dizesi kesilir, anahtar sızmaz)
   const basarisiz = [];
   sayfa.on("response", (y) => { if (y.status() >= 400) basarisiz.push(`HTTP ${y.status()} ${y.url().split("?")[0].slice(0, 160)}`); });
-  const r = { durum: null, alanlar: {}, konsolHatalari: hatalar, basarisizIstekler: basarisiz };
+  // Ağ düzeyinde düşen istekler (CORS, bağlantı reddi) yanıt olayı üretmez: ayrıca yaz
+  sayfa.on("requestfailed", (q) => basarisiz.push(`FAILED ${(q.failure() && q.failure().errorText) || "?"} ${q.url().split("?")[0].slice(0, 160)}`));
+  // RPC istekleri: sunucu başına sayı, tamamlanan, bekleyen ve en yavaş süre (sayfa "…" ile asılı kalırsa nedeni görünsün)
+  const rpc = {}, basla = new Map();
+  const rpcMu = (u) => /publicnode|1rpc|base\.org|llamarpc|alchemy|infura|drpc/.test(u);
+  sayfa.on("request", (q) => { if (q.method() === "POST" && rpcMu(q.url())) { basla.set(q, Date.now()); const h = new URL(q.url()).host; (rpc[h] = rpc[h] || { istek: 0, tamam: 0, hata: 0, enYavasMs: 0 }).istek++; } });
+  const bitti = (q, hata) => { if (!basla.has(q)) return; const h = new URL(q.url()).host; const ms = Date.now() - basla.get(q); basla.delete(q); rpc[h][hata ? "hata" : "tamam"]++; rpc[h].enYavasMs = Math.max(rpc[h].enYavasMs, ms); };
+  sayfa.on("requestfinished", (q) => bitti(q, false));
+  sayfa.on("requestfailed", (q) => bitti(q, true));
+  const r = { durum: null, alanlar: {}, konsolHatalari: hatalar, basarisizIstekler: basarisiz, rpc };
   try {
     const cev = await sayfa.goto(SITE + s.yol, { waitUntil: "domcontentloaded", timeout: 30000 });
     r.durum = cev ? cev.status() : null;
@@ -48,6 +57,7 @@ for (const [yol, r] of Object.entries(out.sayfalar)) {
   for (const [id, t] of Object.entries(r.alanlar)) md.push(`| #${id} | ${(t ?? "missing").replace(/\|/g, "/")} |`);
   if (r.konsolHatalari.length) md.push("", "Console errors:", ...r.konsolHatalari.slice(0, 8).map((x) => "- " + x));
   if (r.basarisizIstekler.length) md.push("", "Failed requests:", ...r.basarisizIstekler.slice(0, 8).map((x) => "- " + x));
+  if (r.rpc && Object.keys(r.rpc).length) md.push("", "RPC: " + Object.entries(r.rpc).map(([h, v]) => `${h} ${v.tamam}/${v.istek} ok, ${v.hata} failed, ${v.istek - v.tamam - v.hata} pending, slowest ${v.enYavasMs} ms`).join("; "));
   md.push("");
 }
 writeFileSync(`checks/${gun}-tarayici.md`, md.join("\n"));
