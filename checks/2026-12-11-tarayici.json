@@ -1,37 +1,65 @@
 {
- "at": "2026-12-11T07:24:52.469Z",
+ "at": "2026-12-11T07:31:39.269Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$46,808",
+    "fiyat": "$46,798",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
     "durum": ""
    },
    "konsolHatalari": [],
-   "basarisizIstekler": []
+   "basarisizIstekler": [],
+   "rpc": {
+    "mainnet.base.org": {
+     "istek": 3,
+     "tamam": 3,
+     "hata": 0,
+     "enYavasMs": 77
+    }
+   }
   },
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "…",
+    "havuz": "1,000,000 AGI (≈ $14.86)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
-    "tavan": "…",
-    "sure": "…",
-    "bekleme": "…",
-    "cekme": "…",
-    "hakem": "…",
-    "talepler": "Loading…",
+    "tavan": "50,000 AGI (≈ $0.74)",
+    "sure": "7 days",
+    "bekleme": "14 days",
+    "cekme": "none",
+    "hakem": "0x0F3A…0426",
+    "talepler": "No claims yet.",
     "durum": ""
    },
    "konsolHatalari": [
     "Failed to load resource: the server responded with a status of 404 ()"
    ],
-   "basarisizIstekler": []
+   "basarisizIstekler": [],
+   "rpc": {
+    "base-rpc.publicnode.com": {
+     "istek": 36,
+     "tamam": 36,
+     "hata": 0,
+     "enYavasMs": 296
+    },
+    "1rpc.io": {
+     "istek": 1,
+     "tamam": 1,
+     "hata": 0,
+     "enYavasMs": 12239
+    },
+    "mainnet.base.org": {
+     "istek": 1,
+     "tamam": 1,
+     "hata": 0,
+     "enYavasMs": 62
+    }
+   }
   },
   "/exchange/": {
    "durum": 200,
@@ -41,12 +69,18 @@
     "t-bilgi": ""
    },
    "konsolHatalari": [],
-   "basarisizIstekler": []
+   "basarisizIstekler": [],
+   "rpc": {
+    "mainnet.base.org": {
+     "istek": 3,
+     "tamam": 3,
+     "hata": 0,
+     "enYavasMs": 52
+    }
+   }
   }
  },
  "sorunlar": [
-  "/bond/: #havuz boş kaldı (\"…\")",
-  "/bond/: #talepler boş kaldı (\"Loading…\")",
   "/bond/: 1 konsol hatası"
  ]
 }
