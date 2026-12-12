@@ -162,9 +162,16 @@ out.listings.mcpRegistry = Array.isArray(mcp.body?.servers) ? mcp.body.servers.m
   const lr = await get(`${CDP}/resources?type=http&payTo=${SW}&limit=100`);
   const items = lr.body?.items || lr.body?.resources || null;
   out.listings.bazaarByPayTo = Array.isArray(items) ? { count: items.length, resources: items.map((x) => x.resource?.url || x.resource || x.url).slice(0, 20) } : `HTTP ${lr.status} ${typeof lr.body === "string" ? lr.body.slice(0, 120) : JSON.stringify(lr.body).slice(0, 120)}`;
-  const sr = await get(`${CDP}/search?query=${encodeURIComponent("pre-sign transaction check Base")}&limit=20`);
-  const si = sr.body?.items || sr.body?.resources || null;
-  out.listings.bazaarSearch = Array.isArray(si) ? { results: si.length, ours: si.filter((x) => JSON.stringify(x).includes("agichainai")).length, top: si.slice(0, 5).map((x) => x.resource?.url || x.resource) } : `HTTP ${sr.status}`;
+  const fiyat = (x) => { const a = (x.accepts || [])[0] || {}; const v = a.amount ?? a.maxAmountRequired; return v ? Number(v) / 1e6 : null; };
+  out.listings.bazaarSearch = {};
+  for (const q of ["pre-sign transaction check Base", "token security honeypot check", "transaction simulation before signing", "rug pull liquidity lock check", "notarize hash onchain", "Base gas price"]) {
+    const sr = await get(`${CDP}/search?query=${encodeURIComponent(q)}&limit=20`);
+    const si = sr.body?.items || sr.body?.resources || null;
+    if (!Array.isArray(si)) { out.listings.bazaarSearch[q] = `HTTP ${sr.status}`; continue; }
+    const rank = si.findIndex((x) => JSON.stringify(x).includes("agichainai"));
+    const ours = rank >= 0 ? si[rank] : null;
+    out.listings.bazaarSearch[q] = { results: si.length, ourRank: rank >= 0 ? rank + 1 : null, ours: ours ? { url: ours.resource?.url || ours.resource, lastUpdated: ours.lastUpdated, priceUsd: fiyat(ours), desc: String(ours.resource?.description || ours.description || ours.accepts?.[0]?.description || "").slice(0, 160) } : null, top: si.slice(0, 5).map((x) => ({ url: x.resource?.url || x.resource, priceUsd: fiyat(x), lastUpdated: x.lastUpdated })) };
+  }
 }
 // Funnel counter (Worker 1.11.0+): daily aggregate lite / 402 / paid counts, own check separated. 404 = not deployed yet.
 const fn = await get(W + "/funnel");
