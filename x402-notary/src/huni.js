@@ -4,7 +4,7 @@
 // KV ücretsiz planı günde 1.000 yazma verir: sayaç günde en çok YAZMA_TAVANI yazma yapar, sonra "capped" olur.
 // Eşzamanlı isteklerde birkaç sayım kaybolabilir (oku-yaz); sayılar alt sınırdır.
 
-export const YAZMA_TAVANI = 600;
+export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
 const UCRETLI = new Set(["/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
 const LITE = new Set(["/tx-check/lite", "/token-check/lite", "/exit-check/lite"]);
