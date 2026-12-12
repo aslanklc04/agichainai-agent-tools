@@ -1,14 +1,14 @@
 {
-  "at": "2026-12-12T16:16:45.214Z",
+  "at": "2026-12-12T20:41:40.076Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 284,
+      "ms": 344,
       "len": 276,
       "body": {
         "ok": true,
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
-        "version": "1.10.0",
+        "version": "1.11.0",
         "facilitator": "coinbase-cdp",
         "notaryRecords": 3,
         "lastSettlement": null,
@@ -19,7 +19,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 558,
+      "ms": 580,
       "len": 1002,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -56,45 +56,45 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 38,
+      "ms": 37,
       "len": 9420,
       "body": {
-        "version": "1.10.0",
+        "version": "1.11.0",
         "paths": 13
       }
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 40,
+      "ms": 44,
       "len": 2423,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 27,
+      "ms": 21,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 304,
+      "ms": 288,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 520,
+      "ms": 503,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-12T16:16:46.965Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-12T20:41:41.862Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 56,
+      "ms": 80,
       "len": 3064,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 804,
+      "ms": 849,
       "len": 501,
       "body": {
         "token": {
@@ -118,12 +118,12 @@
     },
     "site /": {
       "status": 200,
-      "ms": 77,
+      "ms": 83,
       "len": 28193
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 48,
+      "ms": 39,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -133,39 +133,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 45,
+      "ms": 56,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 43,
+      "ms": 32,
       "len": 17301,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 41,
+      "ms": 22,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 41,
+      "ms": 31,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 24,
+      "ms": 38,
       "len": 3018,
       "urls": 18
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 44,
+      "ms": 33,
       "len": 2398
     }
   },
   "chain": {
-    "block": 69509163,
+    "block": 69588638,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -330,7 +330,7 @@
         ]
       },
       "transaction simulation before signing": {
-        "results": 11,
+        "results": 12,
         "ourRank": null,
         "ours": null,
         "top": [
@@ -414,31 +414,31 @@
             "lastUpdated": "2026-12-11T15:56:28.456Z"
           },
           {
+            "url": "https://agentsvc.io/api/v1/proxy/iota-notarize",
+            "priceUsd": 0.01,
+            "lastUpdated": "2026-12-09T06:01:45.711Z"
+          },
+          {
             "url": "https://itchinsync.com/api/snap-hash",
             "priceUsd": 0.005,
             "lastUpdated": "2026-12-11T13:00:20.538Z"
           },
           {
-            "url": "https://402.com.tr/api/x402/hash",
-            "priceUsd": 0.002,
-            "lastUpdated": "2026-11-27T07:43:20.316Z"
-          },
-          {
-            "url": "https://agentsvc.io/api/v1/proxy/iota-notarize",
-            "priceUsd": 0.01,
-            "lastUpdated": "2026-12-09T06:01:45.711Z"
+            "url": "https://grid402.online/api/v1/notarize",
+            "priceUsd": 0.005,
+            "lastUpdated": "2026-12-11T04:00:39.659Z"
           }
         ]
       },
       "Base gas price": {
-        "results": 11,
+        "results": 10,
         "ourRank": null,
         "ours": null,
         "top": [
           {
             "url": "https://base-gas-x402-production.up.railway.app/gas",
             "priceUsd": 0.002,
-            "lastUpdated": "2026-12-11T19:57:30.709Z"
+            "lastUpdated": "2026-12-12T19:08:26.381Z"
           },
           {
             "url": "https://igneos.systems/api/v1/base/gas-priority.php",
@@ -465,5 +465,52 @@
     }
   },
   "problems": [],
-  "funnel": "HTTP 404"
+  "funnel": [
+    {
+      "date": "2026-12-12",
+      "steps": {
+        "paywall402": 246,
+        "discovery": 16,
+        "paidError": 15,
+        "liteError": 12
+      },
+      "paths": {
+        "/lp-lock paywall402": 118,
+        "/tx-check paywall402": 87,
+        "/openapi.json discovery": 6,
+        "/token-check paywall402": 11,
+        "/base/gas paywall402": 5,
+        "/llms.txt discovery": 3,
+        "/notarize paywall402": 11,
+        "/exit-guard paidError": 3,
+        "/exit-check paywall402": 2,
+        "/exit-guard paywall402": 3,
+        "/ discovery": 4,
+        "/notarize paidError": 7,
+        "/.well-known/x402 discovery": 3,
+        "/base/balance paywall402": 5,
+        "/lp-watch paywall402": 2,
+        "/tx-check/lite liteError": 3,
+        "/exit-check/lite liteError": 5,
+        "/token-check/lite liteError": 4,
+        "/lp-watch paidError": 2,
+        "/tx-check paidError": 3,
+        "/base/price paywall402": 2
+      },
+      "ownLiveCheck": {
+        "discovery": 1,
+        "paywall402": 1,
+        "lite": 1
+      },
+      "capped": false
+    },
+    {
+      "date": "2026-12-11",
+      "steps": {}
+    },
+    {
+      "date": "2026-12-10",
+      "steps": {}
+    }
+  ]
 }
