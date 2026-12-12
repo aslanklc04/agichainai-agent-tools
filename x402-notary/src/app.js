@@ -7,6 +7,7 @@ import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, G
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { huniSay, huniOku } from "./huni.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
   decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader,
@@ -25,7 +26,7 @@ import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.10.0";
+export const SURUM = "1.11.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -201,6 +202,16 @@ export function uygulamaKur(ay) {
     exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"],
     maxAge: 86400,
   }));
+  // Huni sayacı (salt okuma, toplu, kişisel veri yok): yanıt döndükten sonra günlük sayaç artırılır; hata isteği etkilemez.
+  app.use("*", async (c, next) => {
+    await next();
+    try {
+      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent") }).catch(() => {});
+      let ctx = null; try { ctx = c.executionCtx; } catch {}
+      if (ctx?.waitUntil) ctx.waitUntil(is); else await is;
+    } catch {}
+  });
+  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
   const GIRDI_SEMA = {
     type: "object", required: ["hash"], additionalProperties: false,

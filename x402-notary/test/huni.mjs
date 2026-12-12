@@ -1,0 +1,50 @@
+// Huni sayacı: sınıflama, kendi kontrolümüzün ayrılması, kişisel veri yokluğu, yazma tavanı, okuma.
+import assert from "node:assert";
+import { huniSinifi, huniSay, huniOku, YAZMA_TAVANI } from "../src/huni.js";
+let n = 0; const ok = (m) => { n++; console.log("  ✔ " + m); };
+const kvm = new Map(); const kv = { get: async (k) => kvm.get(k) ?? null, put: async (k, v) => kvm.set(k, v) };
+const T = Date.parse("2026-12-12T08:00:00Z");
+
+assert.equal(huniSinifi({ path: "/tx-check/lite", status: 200 }), "lite");
+assert.equal(huniSinifi({ path: "/token-check/lite", status: 429 }), "liteLimited");
+assert.equal(huniSinifi({ path: "/tx-check", status: 402, odemeli: false }), "paywall402");
+assert.equal(huniSinifi({ path: "/tx-check", status: 402, odemeli: true }), "paymentRejected");
+assert.equal(huniSinifi({ path: "/token-check", status: 200, odemeli: true }), "paid");
+assert.equal(huniSinifi({ path: "/token-check", status: 400 }), "invalidInput");
+assert.equal(huniSinifi({ path: "/llms.txt", status: 200 }), "discovery");
+assert.equal(huniSinifi({ path: "/status", status: 200 }), null);
+assert.equal(huniSinifi({ path: "/funnel", status: 200 }), null);
+assert.equal(huniSinifi({ path: "/receipt/0xabc", status: 200 }), null);
+ok("sınıflama: lite / 402 / ücretli / keşif / sayılmayan");
+
+await huniSay(kv, { path: "/tx-check/lite", status: 200, ua: "python-httpx/0.27" }, T);
+await huniSay(kv, { path: "/tx-check/lite", status: 200, ua: "python-httpx/0.27" }, T);
+await huniSay(kv, { path: "/tx-check", status: 402, odemeli: false, ua: "node" }, T);
+await huniSay(kv, { path: "/tx-check", status: 402, odemeli: false, ua: "agichainai-live-check/1" }, T);
+assert.equal(await huniSay(kv, { path: "/status", status: 200 }, T), false);
+const k = JSON.parse(kvm.get("f:2026-12-12"));
+assert.deepEqual(k.steps, { lite: 2, paywall402: 1 });
+assert.deepEqual(k.self, { paywall402: 1 });
+assert.equal(k.paths["/tx-check/lite lite"], 2);
+ok("sayım + kendi canlı kontrolümüz müşteri sayılmıyor");
+
+const metin = kvm.get("f:2026-12-12");
+assert.ok(!/0x[0-9a-f]{40}/i.test(metin) && !/httpx|node/.test(metin) && !/\d+\.\d+\.\d+\.\d+/.test(metin));
+ok("kayıtta IP, adres ya da User-Agent yok");
+
+const kvm2 = new Map(); const kv2 = { get: async (x) => kvm2.get(x) ?? null, put: async (x, v) => kvm2.set(x, v) };
+let yazma = 0; const kv2s = { get: kv2.get, put: async (x, v) => { yazma++; return kv2.put(x, v); } };
+for (let i = 0; i < YAZMA_TAVANI + 50; i++) await huniSay(kv2s, { path: "/tx-check/lite", status: 200 }, T);
+assert.equal(yazma, YAZMA_TAVANI + 1); assert.equal(JSON.parse(kvm2.get("f:2026-12-12")).capped, true);
+ok(`yazma tavanı: ${YAZMA_TAVANI} + 1 işaret yazması, sonra durur`);
+
+const g = await huniOku(kv, 3, T);
+assert.equal(g.length, 3); assert.equal(g[0].date, "2026-12-12"); assert.equal(g[0].steps.lite, 2); assert.deepEqual(g[1].steps, {});
+assert.equal((await huniOku(null, 2, T))[0].steps && true, true);
+ok("okuma: son günler, KV yoksa boş");
+
+// KV okuma hatası isteği bozmaz: sayaç sıfırdan başlar; yazma hatası middleware'de .catch ile yutulur.
+const bozuk = { get: async () => { throw new Error("kv down"); }, put: async () => {} };
+assert.equal(await huniSay(bozuk, { path: "/tx-check/lite", status: 200 }, T), true);
+ok("KV okuma hatası fırlatmaz");
+console.log(`huni: ${n}/6`);
