@@ -26,7 +26,7 @@ import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.11.0";
+export const SURUM = "1.11.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -206,12 +206,12 @@ export function uygulamaKur(ay) {
   app.use("*", async (c, next) => {
     await next();
     try {
-      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent") }).catch(() => {});
+      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method }).catch(() => {});
       let ctx = null; try { ctx = c.executionCtx; } catch {}
       if (ctx?.waitUntil) ctx.waitUntil(is); else await is;
     } catch {}
   });
-  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
+  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
   const GIRDI_SEMA = {
     type: "object", required: ["hash"], additionalProperties: false,
@@ -1009,6 +1009,17 @@ export function uygulamaKur(ay) {
   const borcTara = async (kv) => { try { return await alarmlariTara(kv, borcOkur, Math.floor(Date.now() / 1000)); } catch (e) { return { error: String(e.message || e).slice(0, 120) }; } };
   const tara = async (kv, { lp = true } = {}) => ({ guard: await bekciTara(kv), lp: lp ? await lpTara(kv) : null, borrow: await borcTara(kv) });
 
+  // Paid tools that only accept POST: a GET/HEAD (crawlers, indexers, curious agents) used to get a bare 404,
+  // which reads as "this resource is broken". Answer 405 with Allow: POST and how to call it instead.
+  const YALNIZ_POST = {
+    "/tx-check": { free: "/tx-check/lite (POST, same body)", example: { from: "0x…", to: "0x…", data: "0x…", value: "0" } },
+    "/notarize": { example: { hash: "0x<64 hex>", label: "optional note" } },
+    "/lp-watch": { example: { token: "0x…", webhook: "https://…" } },
+    "/exit-guard": { free: "/exit-check/lite?wallet=0x… (GET)", example: { wallet: "0x…", webhook: "https://…" } },
+  };
+  for (const [yol, b] of Object.entries(YALNIZ_POST)) {
+    app.on(["GET", "HEAD"], yol, (c) => json(c, { error: `${yol} takes POST with a JSON body (x402: the unpaid POST returns 402 with the price and payment terms).`, method: "POST", example: b.example, ...(b.free ? { freeAlternative: b.free } : {}), docs: ay.publicUrl + "/openapi.json" }, 405, { Allow: "POST, OPTIONS" }));
+  }
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.
   app.onError((e, c) => { console.error("ERR", e && (e.stack || e.message)); return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500); });
