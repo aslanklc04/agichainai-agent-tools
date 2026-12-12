@@ -113,5 +113,16 @@ await k("Başlık bilgisi: info.description tüm servisi anlatır (yalnızca not
   assert.match(oa.info.description, /tx-check|transaction/i); assert.match(oa.info.title, /AGIChainAI/);
 });
 
+await k("Huni sayacı: ödemesiz çağrının 402'si ve llms.txt sayılır, /funnel kişisel veri vermez", async () => {
+  const kvm = new Map(); const env = { WATCH_KV: { get: async (x) => kvm.get(x) ?? null, put: async (x, v) => kvm.set(x, v) } };
+  const r402 = await app.fetch(new Request(KOK + "/base/gas", { headers: { "user-agent": "some-agent/1.0" } }), env);
+  assert.equal(r402.status, 402);
+  await app.fetch(new Request(KOK + "/llms.txt"), env);
+  await app.fetch(new Request(KOK + "/base/gas", { headers: { "user-agent": "agichainai-live-check/1" } }), env);
+  const f = await (await app.fetch(new Request(KOK + "/funnel"), env)).json();
+  assert.equal(f.days[0].steps.paywall402, 1); assert.equal(f.days[0].steps.discovery, 1); assert.equal(f.days[0].ownLiveCheck.paywall402, 1);
+  assert.ok(!/some-agent/.test(JSON.stringify(f)));
+});
+
 console.log(`\n${gecen} geçti, ${kalan} kaldı`);
 process.exit(kalan ? 1 : 0);

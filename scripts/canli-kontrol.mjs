@@ -154,6 +154,21 @@ for (const p of ["last-week", "last-month"]) {
 }
 const mcp = await get("https://registry.modelcontextprotocol.io/v0/servers?search=agichainai");
 out.listings.mcpRegistry = Array.isArray(mcp.body?.servers) ? mcp.body.servers.map((s) => `${s.server?.name || s.name} ${s.server?.version || s.version || ""}`) : `HTTP ${mcp.status}`;
+// Coinbase Bazaar / Agentic.Market index: is any of our resources listed? payTo = our service wallet (already public on /status).
+// Agentic.Market says resources are indexed when the CDP facilitator settles a payment on a Bazaar-enabled endpoint.
+{
+  const SW = out.http["worker /status"]?.body?.serviceWallet || "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6";
+  const CDP = "https://api.cdp.coinbase.com/platform/v2/x402/discovery";
+  const lr = await get(`${CDP}/resources?type=http&payTo=${SW}&limit=100`);
+  const items = lr.body?.items || lr.body?.resources || null;
+  out.listings.bazaarByPayTo = Array.isArray(items) ? { count: items.length, resources: items.map((x) => x.resource?.url || x.resource || x.url).slice(0, 20) } : `HTTP ${lr.status} ${typeof lr.body === "string" ? lr.body.slice(0, 120) : JSON.stringify(lr.body).slice(0, 120)}`;
+  const sr = await get(`${CDP}/search?query=${encodeURIComponent("pre-sign transaction check Base")}&limit=20`);
+  const si = sr.body?.items || sr.body?.resources || null;
+  out.listings.bazaarSearch = Array.isArray(si) ? { results: si.length, ours: si.filter((x) => JSON.stringify(x).includes("agichainai")).length, top: si.slice(0, 5).map((x) => x.resource?.url || x.resource) } : `HTTP ${sr.status}`;
+}
+// Funnel counter (Worker 1.11.0+): daily aggregate lite / 402 / paid counts, own check separated. 404 = not deployed yet.
+const fn = await get(W + "/funnel");
+out.funnel = fn.status === 200 ? fn.body.days.slice(0, 3) : `HTTP ${fn.status}`;
 
 // 4) Report
 const gun = out.at.slice(0, 10);
@@ -161,6 +176,6 @@ mkdirSync("checks", { recursive: true });
 writeFileSync(`checks/${gun}.json`, JSON.stringify(out, null, 2));
 const L = [`# Live check ${out.at}`, "", out.problems.length ? "## PROBLEMS\n\n" + out.problems.map((p) => "- " + p).join("\n") : "## No problems found", "", "## HTTP", "", "| check | status | ms |", "|---|---|---|"];
 for (const [k, v] of Object.entries(out.http)) L.push(`| ${k} | ${v.status}${v.error ? " " + v.error : ""} | ${v.ms} |`);
-L.push("", "## Details", "", "```json", JSON.stringify({ http: Object.fromEntries(Object.entries(out.http).filter(([, v]) => Object.keys(v).length > 4)), chain: out.chain, listings: out.listings }, null, 2), "```");
+L.push("", "## Details", "", "```json", JSON.stringify({ http: Object.fromEntries(Object.entries(out.http).filter(([, v]) => Object.keys(v).length > 4)), chain: out.chain, listings: out.listings, funnel: out.funnel }, null, 2), "```");
 writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
