@@ -74,5 +74,7 @@ export default {
     const u = env.PUBLIC_URL || "https://agichainai-notary.aslanklc04.workers.dev";
     const dk = new Date(_event.scheduledTime || Date.now()).getUTCMinutes();
     ctx.waitUntil(kur(env, u).tara(env.WATCH_KV, { lp: dk < 10 || (dk >= 30 && dk < 40) }).then((r) => console.log("WATCH_SCAN", JSON.stringify(r))));
+    // One-time live self-test of the delivery-guaranteed router (runs once, then a KV marker stops it).
+    ctx.waitUntil(kur(env, u).rotaOzTest(env.WATCH_KV).then((r) => console.log("ROUTE_SELFTEST_RUN", JSON.stringify(r).slice(0, 500))).catch((e) => console.log("ROUTE_SELFTEST_ERR", String(e))));
   },
 };

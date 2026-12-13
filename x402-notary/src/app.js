@@ -30,7 +30,7 @@ import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.12.0";
+export const SURUM = "1.12.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1083,6 +1083,27 @@ export function uygulamaKur(ay) {
     tasks: Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, { description: g.aciklama, price: yonUsd(yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(k).ajanFiyati), sellers: g.saticilar.length }])),
     note: "We pay the sellers from our own wallet and resell the validated result. We never hold your funds.",
   }));
+  // Tek seferlik canlı öz-test (kullanıcı onayı, 13 Aralık): her görev bir kez gerçek satıcılara servis cüzdanından
+  // ödenerek çalıştırılır; ajan tahsilatı YOKTUR (operatör testi, gelir sayılmaz). Sonuç GET /route/selftest'te.
+  const OZTEST = "oztest:v1";
+  const OZTEST_GIRDI = { "web-search": { query: "Base network gas fees" }, "web-extract": { url: "https://example.com" }, "token-price": { symbol: "ETH" } };
+  const rotaOzTest = async (kv) => {
+    if (!kv) return { skipped: "no kv" };
+    const d = yonDepo(kv);
+    if (await d.get(OZTEST)) return { skipped: "done" };
+    await d.put(OZTEST, { durum: "running", at: new Date().toISOString() });
+    const y = yonlendiriciKur({ katalog: KATALOG, girdiGecerli: GIRDI_GECERLI, depo: d, saticiyaOde, ajanDogrula: async () => ({ gecerli: true }), ajanTahsil: async () => ({ basarili: true, tx: "operator-selftest-no-charge" }) });
+    const sonuc = {};
+    for (const [k, g] of Object.entries(OZTEST_GIRDI)) {
+      const t = await y.isle({ kategori: k, girdi: g, odeme: { operatorSelftest: true } }).catch((e) => ({ durum: 0, govde: { error: String(e.message || e).slice(0, 120) } }));
+      sonuc[k] = { status: t.durum, seller: t.govde.seller || null, attempts: t.govde.attempts || [], sample: t.govde.result ? JSON.stringify(t.govde.result.normalized).slice(0, 300) : t.govde.error };
+    }
+    const kayit = { durum: "done", at: new Date().toISOString(), note: "One-time operator self-test: sellers were paid from the service wallet; no agent was charged; not revenue.", sonuc };
+    await d.put(OZTEST, kayit);
+    console.log("ROUTE_SELFTEST", JSON.stringify(kayit));
+    return kayit;
+  };
+  app.get("/route/selftest", async (c) => json(c, (await yonDepo(c.env?.WATCH_KV).get(OZTEST)) || { durum: "pending" }));
   app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.
@@ -1092,5 +1113,5 @@ export function uygulamaKur(ay) {
     if (e && e.asama === "facilitator") return json(c, { error: "Payment service temporarily unavailable; nothing was charged. Free lite checks still work: /tx-check/lite, /token-check/lite, /exit-check/lite.", retryAfterSeconds: 60 }, 503, { "X-Error-Stage": "facilitator", "Retry-After": "60" });
     return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500, { "X-Error-Stage": "internal" });
   });
-  return { app, hesap, tara };
+  return { app, hesap, tara, rotaOzTest };
 }
