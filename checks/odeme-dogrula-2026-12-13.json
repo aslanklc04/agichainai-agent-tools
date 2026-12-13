@@ -1,6 +1,6 @@
 {
- "at": "2026-12-13T09:52:49.130Z",
- "blok": 69825968,
+ "at": "2026-12-13T09:55:24.811Z",
+ "blok": 69826746,
  "kurucu": {
   "eth": 0.000008375900663458,
   "usdc": 0.005117
@@ -8,13 +8,6 @@
  "servisUsdc": 0.085203,
  "kurucuyaGelen": [],
  "kurucudanGiden": [
-  {
-   "tx": "0x541568c2ec49834ecf3972f05d8efe30bf764bd6626aa1c8cbfd7762dd84629a",
-   "blok": 69821073,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.0023
-  },
   {
    "tx": "0x9d61fc0e703779e025e3f8dfd94f832ca7dd3d72f733c54bb3bab539693bfc25",
    "blok": 69824640,
@@ -38,13 +31,6 @@
   }
  ],
  "servistenGiden": [
-  {
-   "tx": "0x841763e4a6e85cd8557f2e10ea18b4e32d5f98b36215e6d027d3f6f840dfcc89",
-   "blok": 69821069,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
-   "usdc": 0.001
-  },
   {
    "tx": "0x4beb5201b6cff8e77a590f24818921a07512bd6491a0758cdb4a853d7fba525e",
    "blok": 69824637,
@@ -1025,6 +1011,21 @@
   },
   "web page markdown": {
    "sonuc": 9,
+   "bizimSira": null,
+   "bizim": null
+  },
+  "AGIChainAI Router": {
+   "sonuc": 12,
+   "bizimSira": 4,
+   "bizim": "https://agichainai-notary.aslanklc04.workers.dev/tx-check"
+  },
+  "delivery guaranteed token price": {
+   "sonuc": 15,
+   "bizimSira": 13,
+   "bizim": "https://agichainai-notary.aslanklc04.workers.dev/route/token-price"
+  },
+  "delivery guaranteed markdown web page": {
+   "sonuc": 2,
    "bizimSira": null,
    "bizim": null
   }
