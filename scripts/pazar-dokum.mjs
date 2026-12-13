@@ -27,7 +27,7 @@ for (let off = 0; Date.now() < bitis; off += 100) {
     const url = String(x.resource?.url || x.resource || "");
     const [host, path] = yolu(url);
     const v = a.amount ?? a.maxAmountRequired;
-    satirlar.push({ host, path, usd: v ? Number(v) / 1e6 : null, net: a.network || "", upd: x.lastUpdated || "", d: String(x.resource?.description || a.description || x.description || "").slice(0, 200), m: x.metadata ? JSON.stringify(x.metadata).slice(0, 300) : undefined });
+    satirlar.push({ host, path, usd: v ? Number(v) / 1e6 : null, net: a.network || "", upd: x.lastUpdated || "", d: String(x.resource?.description || a.description || x.description || "").slice(0, 200), c30: x.quality?.l30DaysTotalCalls ?? null, p30: x.quality?.l30DaysUniquePayers ?? null, last: x.quality?.lastCalledAt || "", payTo: a.payTo || "" });
   }
   sayfa++;
 }
