@@ -1,50 +1,70 @@
 {
- "at": "2026-12-13T09:45:05.027Z",
- "blok": 69823647,
+ "at": "2026-12-13T09:52:49.130Z",
+ "blok": 69825968,
  "kurucu": {
   "eth": 0.000008375900663458,
-  "usdc": 0.01472
+  "usdc": 0.005117
  },
- "servisUsdc": 0.0806,
- "kurucuyaGelen": [
-  {
-   "tx": "0x9e9bd6fc7a7c3bc08e5b62b07a3fd5634df0928cf14bad691b045e1490e9ddd8",
-   "blok": 69820013,
-   "from": "0xd0b53d9277642d899df5c87a3966a349a798f224",
-   "to": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "usdc": 0.01932
-  }
- ],
+ "servisUsdc": 0.085203,
+ "kurucuyaGelen": [],
  "kurucudanGiden": [
-  {
-   "tx": "0xb20743c3aa80550574fdb43de46c17762f78946467f0069e7beea91831ca1968",
-   "blok": 69820083,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.0023
-  },
   {
    "tx": "0x541568c2ec49834ecf3972f05d8efe30bf764bd6626aa1c8cbfd7762dd84629a",
    "blok": 69821073,
    "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
    "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
    "usdc": 0.0023
+  },
+  {
+   "tx": "0x9d61fc0e703779e025e3f8dfd94f832ca7dd3d72f733c54bb3bab539693bfc25",
+   "blok": 69824640,
+   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "usdc": 0.0023
+  },
+  {
+   "tx": "0xf002a4c38ccb341f1a3384857bac6c25eb790197babb3e9c3054a8782e865ca8",
+   "blok": 69825232,
+   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "usdc": 0.0023
+  },
+  {
+   "tx": "0xadde29939fdf10312053ad990abc3dd809cedc77b17c9b1ac2647ba961ef405d",
+   "blok": 69825494,
+   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "usdc": 0.005003
   }
  ],
  "servistenGiden": [
-  {
-   "tx": "0x01a14bc0ddacba7d7f26cfa760e32d1883d841d63743cc3640fc45cb94e5c043",
-   "blok": 69820079,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
-   "usdc": 0.001
-  },
   {
    "tx": "0x841763e4a6e85cd8557f2e10ea18b4e32d5f98b36215e6d027d3f6f840dfcc89",
    "blok": 69821069,
    "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
    "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
    "usdc": 0.001
+  },
+  {
+   "tx": "0x4beb5201b6cff8e77a590f24818921a07512bd6491a0758cdb4a853d7fba525e",
+   "blok": 69824637,
+   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
+   "usdc": 0.001
+  },
+  {
+   "tx": "0xa7f4ceb171a01175a80ce8ac65a4b444f41fb2a327341b8c15c58906f36b59eb",
+   "blok": 69825228,
+   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
+   "usdc": 0.001
+  },
+  {
+   "tx": "0x2b30ca65ee75d8ddc384d27a3536b566b88ea0f626060a383e7d9fba627ca1dc",
+   "blok": 69825491,
+   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "to": "0xc49b157887e51c21cb655f39cf65d6a4c2a4c337",
+   "usdc": 0.003
   }
  ],
  "status": {
@@ -56,7 +76,7 @@
   "lastSettlement": null,
   "agiBurnedByNotary": "1755.080097204241153284",
   "serviceWalletEth": "0.000141632402610544",
-  "serviceWalletUsdc": "0.0806"
+  "serviceWalletUsdc": "0.085203"
  },
  "funnelBugun": {
   "date": "2026-12-13",
@@ -120,7 +140,7 @@
   },
   {
    "url": "https://x402.clashofcoins.com/shop/x402/buy",
-   "upd": "2026-12-13T09:38:27.577Z",
+   "upd": "2026-12-13T09:48:41.127Z",
    "q": {
     "l30DaysTotalCalls": 208451,
     "l30DaysUniquePayers": 954,
@@ -237,7 +257,7 @@
   },
   {
    "url": "https://blockrun.ai/api/v1/chat/completions",
-   "upd": "2026-12-13T09:35:59.113Z",
+   "upd": "2026-12-13T09:43:57.488Z",
    "q": {
     "l30DaysTotalCalls": 60033,
     "l30DaysUniquePayers": 316,
@@ -471,7 +491,7 @@
   },
   {
    "url": "https://api.anchor-x402.com/v1/price/token",
-   "upd": "2026-12-13T09:36:29.745Z",
+   "upd": "2026-12-13T09:48:23.091Z",
    "q": {
     "l30DaysTotalCalls": 1433,
     "l30DaysUniquePayers": 15,
@@ -633,7 +653,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
-   "upd": "2026-12-13T09:27:48.924Z",
+   "upd": "2026-12-13T09:42:11.357Z",
    "q": {
     "l30DaysTotalCalls": 8121,
     "l30DaysUniquePayers": 42,
@@ -714,7 +734,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/table-extraction",
-   "upd": "2026-12-13T09:30:47.313Z",
+   "upd": "2026-12-13T09:41:46.294Z",
    "q": {
     "l30DaysTotalCalls": 2705,
     "l30DaysUniquePayers": 47,
@@ -930,7 +950,7 @@
   },
   {
    "url": "https://api.nansen.ai/api/v1/token-screener",
-   "upd": "2026-12-13T09:34:11.068Z",
+   "upd": "2026-12-13T09:44:25.189Z",
    "q": {
     "l30DaysTotalCalls": 620,
     "l30DaysUniquePayers": 28,
@@ -966,7 +986,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/meadow",
-   "upd": "2026-12-13T09:35:57.217Z",
+   "upd": "2026-12-13T09:48:50.145Z",
    "q": {
     "l30DaysTotalCalls": 12574,
     "l30DaysUniquePayers": 27,
@@ -994,9 +1014,9 @@
  ],
  "aramalar": {
   "delivery guaranteed web search": {
-   "sonuc": 1,
-   "bizimSira": null,
-   "bizim": null
+   "sonuc": 2,
+   "bizimSira": 1,
+   "bizim": "https://agichainai-notary.aslanklc04.workers.dev/route/web-search"
   },
   "token price USD symbol": {
    "sonuc": 16,
