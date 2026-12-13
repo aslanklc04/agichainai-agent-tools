@@ -40,6 +40,7 @@ async function chat(model, messages, tools) {
     const text = await r.text(); let j; try { j = JSON.parse(text); } catch { j = { raw: text }; }
     if (r.status === 429) { const ra = Number(r.headers.get("retry-after")) || 30; console.error(`429, waiting ${ra}s`); if (ra > 600) throw new Error("daily rate limit: " + text.slice(0, 200)); await sleep(ra * 1000); continue; }
     if (!r.ok) throw new Error(`${r.status} ${text.slice(0, 300)}`);
+    if (!j.choices) throw new Error(`no choices (HTTP ${r.status}, ${r.headers.get("content-type")}): ${text.slice(0, 300)}`);
     return j;
   }
   throw new Error("rate limited");

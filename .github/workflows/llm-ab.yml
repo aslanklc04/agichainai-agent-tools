@@ -24,7 +24,8 @@ jobs:
         working-directory: suzgec
         env:
           LLM_API_KEY: ${{ secrets.GITHUB_TOKEN }}
-          LLM_MODELS: openai/gpt-4.1-mini,openai/gpt-4o-mini
+          LLM_MODELS: openai/gpt-4.1-mini
+          ONLY: web-ltv
         run: node bench/llm-ab.mjs
       - if: always()
         uses: actions/upload-artifact@v4
