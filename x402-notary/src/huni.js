@@ -37,7 +37,7 @@ export function uaSinifi(ua) {
   return "other";
 }
 
-export async function huniSay(kv, { path, status, odemeli, ua, method }, simdiMs = Date.now()) {
+export async function huniSay(kv, { path, status, odemeli, ua, method, asama }, simdiMs = Date.now()) {
   if (!kv) return false;
   const sinif = huniSinifi({ path, status, odemeli });
   if (!sinif) return false;
@@ -51,7 +51,11 @@ export async function huniSay(kv, { path, status, odemeli, ua, method }, simdiMs
   else {
     k.steps[sinif] = (k.steps[sinif] || 0) + 1;
     // Non-success steps keep method and status, so a 404 from a GET on a POST-only tool is not mistaken for a failed payment.
-    const ayrinti = (sinif === "paidError" || sinif === "liteError" || sinif === "invalidInput") ? ` ${method || "?"} ${status}` : "";
+    // Error stage (chain / facilitator / internal, from our own X-Error-Stage header) and whether a payment header was sent
+    // ("pay"): tells a real payment attempt apart from a probe. Only fixed words are stored, never header contents.
+    const hata = sinif === "paidError" || sinif === "liteError" || sinif === "invalidInput";
+    const asamaTemiz = /^(chain|facilitator|internal)$/.test(String(asama || "")) ? " " + asama : "";
+    const ayrinti = hata ? ` ${method || "?"} ${status}${asamaTemiz}${odemeli ? " pay" : ""}` : "";
     const p = path + " " + sinif + ayrinti;
     k.paths[p] = (k.paths[p] || 0) + 1;
     const us = sinif + " " + uaSinifi(ua);

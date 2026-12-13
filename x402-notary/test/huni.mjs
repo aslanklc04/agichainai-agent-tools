@@ -70,3 +70,18 @@ console.log(`huni: ${n}/6`);
   console.log("  ✔ hata adımlarında yöntem/durum, istemci sınıfları, UA saklanmıyor");
 }
 assert.equal((await import("../src/huni.js")).huniSinifi({ path: "/tx-check", status: 405 }), "wrongMethod"); console.log("  ✔ 405 = wrongMethod");
+
+// 1.11.2: error stage and payment-header flag on error paths (fixed words only)
+{
+  const m = new Map(); const kv = { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } };
+  const T = Date.parse("2026-12-13T12:00:00Z");
+  await huniSay(kv, { path: "/lp-lock", status: 503, method: "GET", odemeli: true, asama: "chain", ua: "x402-fetch/2" }, T);
+  await huniSay(kv, { path: "/base/gas", status: 503, method: "GET", odemeli: false, asama: "facilitator" }, T);
+  await huniSay(kv, { path: "/tx-check", status: 500, method: "POST", odemeli: true, asama: "<script>" }, T);
+  const k = JSON.parse(m.get("f:2026-12-13"));
+  assert.equal(k.paths["/lp-lock paidError GET 503 chain pay"], 1);
+  assert.equal(k.paths["/base/gas paidError GET 503 facilitator"], 1);
+  assert.equal(k.paths["/tx-check paidError POST 500 pay"], 1, "unknown stage words are dropped");
+  assert.equal(k.clients["paidError x402Client"], 1);
+  console.log("  ✔ hata aşaması ve ödeme başlığı işareti (yalnızca sabit kelimeler)");
+}
