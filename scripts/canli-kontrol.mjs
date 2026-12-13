@@ -188,6 +188,6 @@ writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
 
 // Research branch only: full Bazaar catalog dump (read-only).
-try { await import("./yonlendirici-yoklama.mjs"); } catch (e) { console.log("yoklama failed", e.message); }
+try { await import("./cuzdan-bakiye.mjs"); } catch (e) { console.log("bakiye failed", e.message); }
 
 
