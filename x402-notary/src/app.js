@@ -710,7 +710,7 @@ export function uygulamaKur(ay) {
     return odemeli(c, { etiket: "BALANCE", bazaar: bakiyeB, kaynak: veriKaynak("/base/balance", "ETH and ERC-20 balances of any Base address (up to 20 tokens per call), plus whether it is a contract.", ["balance", "wallet"]), uret: () => bakiyeBilgisi(okur, a, tk) });
   });
 
-  // ───────── Süzgeç: büyük araç çıktısını ajanın bağlamına girmeden küçültür ($0.002; AGI geçişiyle günde 200 ücretsiz) ─────────
+  // ───────── Süzgeç: büyük araç çıktısını ajanın bağlamına girmeden küçültür ($0.01; AGI geçişiyle günde 25 ücretsiz) ─────────
   // Durumsuz: içerik yalnızca istek süresince bellekte işlenir, saklanmaz. Ödeme ancak sonuç üretildikten sonra tahsil edilir.
   const SZ_USD = SZ_FIYAT.replace("$", "");
   const SZ_ORNEK = { content: "[suzgec] passages most relevant to \"pricing\":\n## Pricing\nPay per call in USDC …", engine: "html+focus", tokens: { raw: 15355, delivered: 252, saved: 15103, savedPct: 98.4, counter: "estimate" } };
@@ -718,7 +718,13 @@ export function uygulamaKur(ay) {
   const szBazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { content: "<html>…</html>", focus: "pricing", budget: 1500 }, inputSchema: SZ_SEMA, output: { example: SZ_ORNEK } });
   const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Süzgeç context compressor for AI agents: send a large tool output (web page HTML, JSON API response, CSV, CI/npm log, text) and get back what the model needs at a fraction of the tokens: readable page text with links, JSON records summarized with a queryable schema, logs reduced to errors with repeats collapsed, optional focus on your question; then exact answers with query ops (grep, table group/sum/count, slice, section, get). Median 88% fewer tokens on our published 44-case benchmark with 44/44 answers preserved. Nothing is stored. $${SZ_USD} USDC per call, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Suzgec", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/compress", async (c) => {
-    let g = null; try { g = await c.req.json(); } catch {}
+    // Ücretsiz plan CPU sınırı: aşırı büyük gövdeyi JSON olarak ayrıştırmadan reddet (hiç tahsilat yok).
+    const tavan = SZ_MAX_KARAKTER * 4 + 4096;
+    const cokBuyuk = () => json(c, { error: `body too large; "content" is limited to ${SZ_MAX_KARAKTER} characters per call; nothing was charged.` }, 413);
+    if (Number(c.req.header("content-length") || 0) > tavan) return cokBuyuk();
+    let metin = ""; try { metin = await c.req.text(); } catch {}
+    if (metin.length > tavan) return cokBuyuk();
+    let g = null; try { g = JSON.parse(metin); } catch {}
     return odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: () => suzgecIsle(suzgecGirdi(g)) });
   });
   app.get("/compress", (c) => json(c, { error: "POST JSON {\"content\": \"…\", \"focus\": \"optional\", \"budget\": 1500, \"query\": {optional}}", price: `$${SZ_USD} USDC per call (x402), or free ${SZ_GUN}/day with an AGI pass`, docs: ay.publicUrl + "/openapi.json" }, 405, { Allow: "POST" }));

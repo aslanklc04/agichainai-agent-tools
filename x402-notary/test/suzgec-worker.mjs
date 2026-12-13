@@ -59,11 +59,11 @@ const SATIRLAR = Array.from({ length: 400 }, (_, i) => ({ id: i, status: i % 4 =
   const r = await al("/compress", { content: SAYFA });
   assert.equal(r.status, 402);
   const pr = JSON.parse(Buffer.from(r.headers.get("PAYMENT-REQUIRED"), "base64").toString());
-  assert.equal(pr.accepts[0].amount, "2000");
+  assert.equal(pr.accepts[0].amount, "10000");
   assert.ok(pr.extensions?.bazaar?.info?.input, "402 Bazaar bilgisi taşımalı");
-  const g = await r.json(); assert.equal(g.holderAccess.header, "AGI-HOLDER"); assert.equal(g.holderAccess.dailyLimit, 200);
+  const g = await r.json(); assert.equal(g.holderAccess.header, "AGI-HOLDER"); assert.equal(g.holderAccess.dailyLimit, 25);
   assert.equal(sayac.verify, 0);
-  ok("ödemesiz POST /compress → 402, 2000 = 0,002 $, Bazaar bilgisi ve AGI geçişi yolu (günde 200)");
+  ok("ödemesiz POST /compress → 402, 10000 = 0,01 $, Bazaar bilgisi ve AGI geçişi yolu (günde 25)");
 }
 {
   const { al, sayac, kv } = kur({});
@@ -90,12 +90,13 @@ const SATIRLAR = Array.from({ length: 400 }, (_, i) => ({ id: i, status: i % 4 =
 }
 {
   const { al, sayac } = kur({});
-  for (const [govde, desen] of [[{}, /content/], [{ content: "x".repeat(500_001) }, /limit is 500000/], [{ content: "a b c", budget: 50 }, /budget/], [{ content: "[1,2]", query: { op: "rm" } }, /query.op/], [{ content: JSON.stringify(SATIRLAR), query: { op: "table", groupBy: 5 } }, /wrong shape/], [{ content: "abc", query: { op: "grep", pattern: "(", regex: true } }, /bad regex/]]) {
+  for (const [govde, desen] of [[{}, /content/], [{ content: "x".repeat(200_001) }, /limit is 200000/], [{ content: "a b c", budget: 50 }, /budget/], [{ content: "[1,2]", query: { op: "rm" } }, /query.op/], [{ content: JSON.stringify(SATIRLAR), query: { op: "table", groupBy: 5 } }, /wrong shape/], [{ content: "abc", query: { op: "grep", pattern: "(", regex: true } }, /bad regex/]]) {
     const r = await al("/compress", govde, ODEME); const g = await r.json();
     assert.equal(r.status, 400, JSON.stringify(g)); assert.match(g.error, desen); assert.match(g.error, /nothing was charged/);
   }
+  const buyuk = await al("/compress", { content: "y".repeat(900_000) }, ODEME); assert.equal(buyuk.status, 413);
   assert.equal(sayac.settle, 0);
-  ok("geçersiz girdi (boş, 500k üstü, bütçe, bilinmeyen op, bozuk tablo/regex) → 400, hiç tahsilat yok");
+  ok("çok büyük gövde ayrıştırılmadan 413; geçersiz girdi (boş, 200k üstü, bütçe, bilinmeyen op, bozuk tablo/regex) → 400, hiç tahsilat yok");
 }
 {
   const { al } = kur({});

@@ -53,13 +53,13 @@ BENCH_FIXTURES=bench/fixtures-holdout SKIP_CODE=1 BENCH_OUT=holdout.json node be
 LLM_API_KEY=… LLM_MODELS=… node bench/llm-ab.mjs           # answer quality with real models (not run yet)
 ```
 
-## Hosted API (AGIChainAI Worker, branch only: not live yet)
+## Hosted API (AGIChainAI Worker)
 
 `POST https://<worker>/compress` with `{"content": "…", "focus": "optional", "budget": 1500, "query": {optional}}`.
-Pay per call over x402 ($0.002 USDC on Base), or free 200 calls/day with an AGI pass (`AGI-HOLDER` header).
+Pay per call over x402 ($0.01 USDC on Base), or free 25 calls/day with an AGI pass (`AGI-HOLDER` header).
 Stateless: the content is processed in memory for that request and never stored, so there are no handles; to get
 more, send the same content again with a `query` (`grep`, `table`, `slice`, `section`, `get`, `full`). Invalid input
-returns 400 and is never charged; payment is settled only after the result is produced. Max 500,000 characters.
+returns 400 and is never charged; payment is settled only after the result is produced. Max 200,000 characters (keeps each call inside the Workers free plan CPU limit).
 
 The Worker has no tokenizer tables (bundle size, CPU), so it fits budgets with a fast estimate (`src/core/count.js`),
 calibrated on the benchmark data at 1.10x–1.54x the o200k count and never below. Benchmark with the engine on the

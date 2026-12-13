@@ -6,9 +6,9 @@ import { createSuzgec } from "../../suzgec/src/core/pipeline-core.js";
 import { MemoryStore } from "../../suzgec/src/core/store-core.js";
 import { countTokens } from "../../suzgec/src/core/count.js";
 
-export const SZ_FIYAT = "$0.002";
-export const SZ_GUN = 200; // free calls per day with an AGI pass; each free call is one KV write (free plan: 1,000 writes/day shared)
-export const SZ_MAX_KARAKTER = 500_000; // keeps one call within the Worker's CPU budget
+export const SZ_FIYAT = "$0.01";
+export const SZ_GUN = 25; // free calls per day with an AGI pass; each free call is one KV write (free plan: 1,000 writes/day shared)
+export const SZ_MAX_KARAKTER = 200_000; // keeps one call well inside the free plan's ~10 ms CPU (measured 4-11 ms up to ~420 KB in workerd)
 const OPLAR = ["table", "grep", "slice", "section", "get", "full"];
 
 const kullaniciHatasi = (m) => Object.assign(new Error(m), { kullanici: true });
