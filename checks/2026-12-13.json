@@ -1,10 +1,10 @@
 {
-  "at": "2026-12-13T09:29:06.069Z",
+  "at": "2026-12-13T09:34:10.169Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 456,
-      "len": 276,
+      "ms": 369,
+      "len": 277,
       "body": {
         "ok": true,
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -14,12 +14,12 @@
         "lastSettlement": null,
         "agiBurnedByNotary": "1755.080097204241153284",
         "serviceWalletEth": "0.000141632402610544",
-        "serviceWalletUsdc": "0.078"
+        "serviceWalletUsdc": "0.0793"
       }
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 453,
+      "ms": 665,
       "len": 1002,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -56,7 +56,7 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 37,
+      "ms": 22,
       "len": 12723,
       "body": {
         "version": "1.12.1",
@@ -65,36 +65,36 @@
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 40,
+      "ms": 33,
       "len": 3298,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 31,
+      "ms": 33,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 313,
+      "ms": 321,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 4030,
+      "ms": 839,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:29:11.415Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:34:12.430Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 98,
+      "ms": 122,
       "len": 3064,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1184,
+      "ms": 1555,
       "len": 501,
       "body": {
         "token": {
@@ -118,12 +118,12 @@
     },
     "site /": {
       "status": 200,
-      "ms": 160,
+      "ms": 180,
       "len": 28193
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 65,
+      "ms": 105,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -133,39 +133,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 76,
+      "ms": 110,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 62,
+      "ms": 102,
       "len": 17301,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 64,
+      "ms": 90,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 63,
+      "ms": 202,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 81,
+      "ms": 96,
       "len": 3085,
       "urls": 19
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 46,
+      "ms": 90,
       "len": 2398
     }
   },
   "chain": {
-    "block": 69818889,
+    "block": 69820398,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -177,10 +177,16 @@
       "claimTx": []
     },
     "founder": {
-      "eth": "0.000023",
-      "usdc": "0",
+      "eth": "0.000008",
+      "usdc": "0.02",
       "agi": "383,012,900",
-      "usdcIn48h": []
+      "usdcIn48h": [
+        {
+          "from": "0xd0b53d9277642d899df5c87a3966a349a798f224",
+          "usdc": "0.02",
+          "tx": "0x9e9bd6fc7a7c3bc08e5b62b07a3fd5634df0928cf14bad691b045e1490e9ddd8"
+        }
+      ]
     },
     "pools": {
       "Own DEX AGI/ETH (V2)": {

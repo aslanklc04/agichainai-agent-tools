@@ -1,0 +1,998 @@
+{
+ "at": "2026-12-13T09:35:04.606Z",
+ "blok": 69820645,
+ "kurucu": {
+  "eth": 0.000008375900663458,
+  "usdc": 0.01702
+ },
+ "servisUsdc": 0.0793,
+ "kurucuyaGelen": [
+  {
+   "tx": "0x9e9bd6fc7a7c3bc08e5b62b07a3fd5634df0928cf14bad691b045e1490e9ddd8",
+   "blok": 69820013,
+   "from": "0xd0b53d9277642d899df5c87a3966a349a798f224",
+   "to": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "usdc": 0.01932
+  }
+ ],
+ "kurucudanGiden": [
+  {
+   "tx": "0xb20743c3aa80550574fdb43de46c17762f78946467f0069e7beea91831ca1968",
+   "blok": 69820083,
+   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "usdc": 0.0023
+  }
+ ],
+ "servistenGiden": [
+  {
+   "tx": "0x01a14bc0ddacba7d7f26cfa760e32d1883d841d63743cc3640fc45cb94e5c043",
+   "blok": 69820079,
+   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
+   "usdc": 0.001
+  }
+ ],
+ "status": {
+  "ok": true,
+  "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
+  "version": "1.12.1",
+  "facilitator": "coinbase-cdp",
+  "notaryRecords": 3,
+  "lastSettlement": null,
+  "agiBurnedByNotary": "1755.080097204241153284",
+  "serviceWalletEth": "0.000141632402610544",
+  "serviceWalletUsdc": "0.0793"
+ },
+ "funnelBugun": {
+  "date": "2026-12-13",
+  "steps": {
+   "paywall402": 274,
+   "paidError": 14,
+   "discovery": 10,
+   "liteError": 3
+  },
+  "paths": {
+   "/lp-lock paywall402": 122,
+   "/tx-check paywall402": 100,
+   "/token-check paywall402": 12,
+   "/notarize paywall402": 18,
+   "/exit-check paywall402": 5,
+   "/tx-check paidError": 7,
+   "/base/balance paywall402": 5,
+   "/base/price paywall402": 4,
+   "/ discovery": 1,
+   "/.well-known/x402 discovery": 4,
+   "/openapi.json discovery": 5,
+   "/base/gas paywall402": 4,
+   "/exit-guard paywall402": 2,
+   "/lp-watch paywall402": 2,
+   "/notarize paidError": 7,
+   "/tx-check/lite liteError": 1,
+   "/exit-check/lite liteError": 1,
+   "/token-check/lite liteError": 1
+  },
+  "clients": {},
+  "ownLiveCheck": {},
+  "capped": true
+ },
+ "dizindeBizim": [
+  {
+   "url": "https://keyring-agent.blockchhub.link/api/send-native",
+   "upd": "2026-12-13T09:02:07Z",
+   "q": {
+    "l30DaysTotalCalls": 10464,
+    "l30DaysUniquePayers": 10461,
+    "lastCalledAt": "2026-12-13T06:04:36.336Z"
+   }
+  },
+  {
+   "url": "https://ax1-new.vercel.app/api/dashboard/q-verdict/resource",
+   "upd": "2026-12-13T08:56:57.852Z",
+   "q": {
+    "l30DaysTotalCalls": 560661,
+    "l30DaysUniquePayers": 1836,
+    "lastCalledAt": "2026-12-13T06:04:41.009Z"
+   }
+  },
+  {
+   "url": "https://keyring-agent.blockchhub.link/api/send-token",
+   "upd": "2026-12-13T09:03:51.291Z",
+   "q": {
+    "l30DaysTotalCalls": 10655,
+    "l30DaysUniquePayers": 10653,
+    "lastCalledAt": "2026-12-13T06:04:06.623Z"
+   }
+  },
+  {
+   "url": "https://x402.clashofcoins.com/shop/x402/buy",
+   "upd": "2026-12-13T09:27:36.668Z",
+   "q": {
+    "l30DaysTotalCalls": 208451,
+    "l30DaysUniquePayers": 954,
+    "lastCalledAt": "2026-12-13T06:05:16.157Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/quote",
+   "upd": "2026-12-13T03:32:59.192Z",
+   "q": {
+    "l30DaysTotalCalls": 153778,
+    "l30DaysUniquePayers": 330,
+    "lastCalledAt": "2026-12-13T03:33:46.941Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/ping",
+   "upd": "2026-12-13T04:27:52.82Z",
+   "q": {
+    "l30DaysTotalCalls": 155311,
+    "l30DaysUniquePayers": 347,
+    "lastCalledAt": "2026-12-13T04:27:52.325Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/payment",
+   "upd": "2026-12-13T03:32:59.098Z",
+   "q": {
+    "l30DaysTotalCalls": 153870,
+    "l30DaysUniquePayers": 338,
+    "lastCalledAt": "2026-12-13T03:33:47.145Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/time",
+   "upd": "2026-12-13T03:33:00.484Z",
+   "q": {
+    "l30DaysTotalCalls": 153612,
+    "l30DaysUniquePayers": 329,
+    "lastCalledAt": "2026-12-13T03:33:47.234Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/uuid",
+   "upd": "2026-12-13T03:32:58.774Z",
+   "q": {
+    "l30DaysTotalCalls": 153555,
+    "l30DaysUniquePayers": 328,
+    "lastCalledAt": "2026-12-13T03:33:47.33Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/network",
+   "upd": "2026-12-13T03:32:59.078Z",
+   "q": {
+    "l30DaysTotalCalls": 153392,
+    "l30DaysUniquePayers": 327,
+    "lastCalledAt": "2026-12-13T03:33:46.479Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/status",
+   "upd": "2026-12-13T03:32:59.408Z",
+   "q": {
+    "l30DaysTotalCalls": 153678,
+    "l30DaysUniquePayers": 324,
+    "lastCalledAt": "2026-12-13T03:33:47.14Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/random",
+   "upd": "2026-12-13T03:32:58.85Z",
+   "q": {
+    "l30DaysTotalCalls": 153479,
+    "l30DaysUniquePayers": 323,
+    "lastCalledAt": "2026-12-13T03:33:47.176Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/ip",
+   "upd": "2026-12-13T03:32:59.612Z",
+   "q": {
+    "l30DaysTotalCalls": 153461,
+    "l30DaysUniquePayers": 323,
+    "lastCalledAt": "2026-12-13T03:33:47.413Z"
+   }
+  },
+  {
+   "url": "https://x402.tbs-digital.com/weather/current",
+   "upd": "2026-12-13T07:30:23.449Z",
+   "q": {
+    "l30DaysTotalCalls": 7468,
+    "l30DaysUniquePayers": 105,
+    "lastCalledAt": "2026-12-13T04:59:50.788Z"
+   }
+  },
+  {
+   "url": "https://api.agents-trust.com/recommend",
+   "upd": "2026-12-13T00:15:18.466Z",
+   "q": {
+    "l30DaysTotalCalls": 23465,
+    "l30DaysUniquePayers": 52,
+    "lastCalledAt": "2026-12-13T00:15:50.404Z"
+   }
+  },
+  {
+   "url": "https://api.exa.ai/search",
+   "upd": "2026-12-13T09:23:03.218Z",
+   "q": {
+    "l30DaysTotalCalls": 22803,
+    "l30DaysUniquePayers": 129,
+    "lastCalledAt": "2026-12-13T05:57:41.21Z"
+   }
+  },
+  {
+   "url": "https://blockrun.ai/api/v1/chat/completions",
+   "upd": "2026-12-13T09:27:04.022Z",
+   "q": {
+    "l30DaysTotalCalls": 60033,
+    "l30DaysUniquePayers": 316,
+    "lastCalledAt": "2026-12-13T06:04:20.337Z"
+   }
+  },
+  {
+   "url": "https://glim.sh/api/v1/twitter/search",
+   "upd": "2026-12-13T05:23:41.18Z",
+   "q": {
+    "l30DaysTotalCalls": 9782,
+    "l30DaysUniquePayers": 39,
+    "lastCalledAt": "2026-12-13T05:23:40.593Z"
+   }
+  },
+  {
+   "url": "https://www.blockchainiq.co/api/x402/v1/brief",
+   "upd": "2026-12-13T05:16:26.947Z",
+   "q": {
+    "l30DaysTotalCalls": 146,
+    "l30DaysUniquePayers": 71,
+    "lastCalledAt": "2026-12-13T05:16:26.777Z"
+   }
+  },
+  {
+   "url": "https://proxy.aproxpay.com/v1/session",
+   "upd": "2026-12-12T01:01:45.788Z",
+   "q": {
+    "l30DaysTotalCalls": 655,
+    "l30DaysUniquePayers": 50,
+    "lastCalledAt": "2026-12-12T01:01:45.373Z"
+   }
+  },
+  {
+   "url": "https://x402.telnyx.com/v1/chat/completions/_t/deepseek-v4.1-flash",
+   "upd": "2026-12-13T09:28:24.808Z",
+   "q": {
+    "l30DaysTotalCalls": 1594,
+    "l30DaysUniquePayers": 39,
+    "lastCalledAt": "2026-12-13T03:29:49.23Z"
+   }
+  },
+  {
+   "url": "https://x402.clashofcoins.com/x402/cheap-health",
+   "upd": "2026-12-13T08:00:12.979Z",
+   "q": {
+    "l30DaysTotalCalls": 9976,
+    "l30DaysUniquePayers": 25,
+    "lastCalledAt": "2026-12-13T04:57:55.044Z"
+   }
+  },
+  {
+   "url": "https://api.kadec0.xyz/v1/token-price",
+   "upd": "2026-12-13T09:26:38.049Z",
+   "q": {
+    "l30DaysTotalCalls": 4472,
+    "l30DaysUniquePayers": 52,
+    "lastCalledAt": "2026-12-13T06:01:06.005Z"
+   }
+  },
+  {
+   "url": "https://stableupload.dev/api/upload",
+   "upd": "2026-12-11T18:29:20.848Z",
+   "q": {
+    "l30DaysTotalCalls": 781,
+    "l30DaysUniquePayers": 32,
+    "lastCalledAt": "2026-12-11T18:29:20.316Z"
+   }
+  },
+  {
+   "url": "https://crypto.apitoll.cloud/v1/crypto/price",
+   "upd": "2026-12-05T02:39:57.268Z",
+   "q": {
+    "l30DaysTotalCalls": 1072,
+    "l30DaysUniquePayers": 30,
+    "lastCalledAt": "2026-12-05T02:39:56.861Z"
+   }
+  },
+  {
+   "url": "https://stableenrich.dev/api/fullenrich/people-search",
+   "upd": "2026-12-13T05:19:36.382Z",
+   "q": {
+    "l30DaysTotalCalls": 580,
+    "l30DaysUniquePayers": 31,
+    "lastCalledAt": "2026-12-13T05:19:36.154Z"
+   }
+  },
+  {
+   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools",
+   "upd": "2026-12-13T06:51:20.814Z",
+   "q": {
+    "l30DaysTotalCalls": 201,
+    "l30DaysUniquePayers": 36,
+    "lastCalledAt": "2026-12-13T01:29:41.657Z"
+   }
+  },
+  {
+   "url": "https://agi.apify.com/protocols/x402/prepaid-tokens",
+   "upd": "2026-12-13T08:05:26.11Z",
+   "q": {
+    "l30DaysTotalCalls": 185,
+    "l30DaysUniquePayers": 36,
+    "lastCalledAt": "2026-12-12T20:05:38.229Z"
+   }
+  },
+  {
+   "url": "https://laso.finance/get-card",
+   "upd": "2026-12-12T17:41:49.304Z",
+   "q": {
+    "l30DaysTotalCalls": 54,
+    "l30DaysUniquePayers": 41,
+    "lastCalledAt": "2026-12-12T17:41:48.972Z"
+   }
+  },
+  {
+   "url": "https://api.flashpoint.ai/mcp",
+   "upd": "2026-12-11T10:44:38.441Z",
+   "q": {
+    "l30DaysTotalCalls": 775,
+    "l30DaysUniquePayers": 26,
+    "lastCalledAt": "2026-12-11T10:44:38.206Z"
+   }
+  },
+  {
+   "url": "https://api.stablecoingateways.com/v1/fx/rates",
+   "upd": "2026-12-13T05:23:03.745Z",
+   "q": {
+    "l30DaysTotalCalls": 568,
+    "l30DaysUniquePayers": 26,
+    "lastCalledAt": "2026-12-13T05:23:03.516Z"
+   }
+  },
+  {
+   "url": "https://api.bitrefill.com/x402/gift-cards/search",
+   "upd": "2026-12-13T07:59:28.492Z",
+   "q": {
+    "l30DaysTotalCalls": 163,
+    "l30DaysUniquePayers": 31,
+    "lastCalledAt": "2026-12-13T04:56:30.308Z"
+   }
+  },
+  {
+   "url": "https://api.402rates.com/v1/ping",
+   "upd": "2026-12-13T06:14:40.536Z",
+   "q": {
+    "l30DaysTotalCalls": 455,
+    "l30DaysUniquePayers": 26,
+    "lastCalledAt": "2026-12-13T04:29:27.356Z"
+   }
+  },
+  {
+   "url": "https://x402.klimalabs.com/api/catalog",
+   "upd": "2026-12-07T16:14:16.263Z",
+   "q": {
+    "l30DaysTotalCalls": 1201,
+    "l30DaysUniquePayers": 22,
+    "lastCalledAt": "2026-12-07T16:14:57.535Z"
+   }
+  },
+  {
+   "url": "https://api.clawfetch.ai/fetch",
+   "upd": "2026-12-11T19:10:16.195Z",
+   "q": {
+    "l30DaysTotalCalls": 482,
+    "l30DaysUniquePayers": 25,
+    "lastCalledAt": "2026-12-11T19:10:15.749Z"
+   }
+  },
+  {
+   "url": "https://wallet-services-poc-clean-mainnet.3hz-services.workers.dev/fx-rate",
+   "upd": "2026-12-09T11:36:48.804Z",
+   "q": {
+    "l30DaysTotalCalls": 1028,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-09T11:37:03.975Z"
+   }
+  },
+  {
+   "url": "https://laso.finance/auth",
+   "upd": "2026-12-13T07:59:44.567Z",
+   "q": {
+    "l30DaysTotalCalls": 242,
+    "l30DaysUniquePayers": 24,
+    "lastCalledAt": "2026-12-13T04:30:44.799Z"
+   }
+  },
+  {
+   "url": "https://api.exa.ai/contents",
+   "upd": "2026-12-13T05:22:12.191Z",
+   "q": {
+    "l30DaysTotalCalls": 2723,
+    "l30DaysUniquePayers": 46,
+    "lastCalledAt": "2026-12-13T05:22:11.995Z"
+   }
+  },
+  {
+   "url": "https://api.zkrobotics.fr/x402/weather/forecast",
+   "upd": "2026-12-08T13:39:02.316Z",
+   "q": {
+    "l30DaysTotalCalls": 1127,
+    "l30DaysUniquePayers": 18,
+    "lastCalledAt": "2026-12-08T13:39:55.26Z"
+   }
+  },
+  {
+   "url": "https://kushbitx.com/api/agentproof-quick-check",
+   "upd": "2026-12-11T17:27:01.542Z",
+   "q": {
+    "l30DaysTotalCalls": 358,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-11T17:27:01.138Z"
+   }
+  },
+  {
+   "url": "https://tariffmonkee.com/paid/ping",
+   "upd": "2026-12-13T03:00:52.64Z",
+   "q": {
+    "l30DaysTotalCalls": 1239,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-13T03:00:52.429Z"
+   }
+  },
+  {
+   "url": "https://x402-seller-pmlm.onrender.com/price",
+   "upd": "2026-12-13T06:53:42.928Z",
+   "q": {
+    "l30DaysTotalCalls": 1191,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-12T18:12:03.548Z"
+   }
+  },
+  {
+   "url": "https://api.anchor-x402.com/v1/price/token",
+   "upd": "2026-12-13T09:00:58.546Z",
+   "q": {
+    "l30DaysTotalCalls": 1433,
+    "l30DaysUniquePayers": 15,
+    "lastCalledAt": "2026-12-13T03:51:56.29Z"
+   }
+  },
+  {
+   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain/simple/networks/:network/token_price/:addresses",
+   "upd": "2026-12-13T05:00:43.859Z",
+   "q": {
+    "l30DaysTotalCalls": 220,
+    "l30DaysUniquePayers": 20,
+    "lastCalledAt": "2026-12-13T05:00:43.7Z"
+   }
+  },
+  {
+   "url": "https://api.opencheap.si/v1/chat/completions",
+   "upd": "2026-12-13T03:20:03.871Z",
+   "q": {
+    "l30DaysTotalCalls": 623,
+    "l30DaysUniquePayers": 15,
+    "lastCalledAt": "2026-12-13T03:20:03.574Z"
+   }
+  },
+  {
+   "url": "https://energy.halowerk.com/demo/paid-sample",
+   "upd": "2026-12-13T00:52:27.705Z",
+   "q": {
+    "l30DaysTotalCalls": 103,
+    "l30DaysUniquePayers": 20,
+    "lastCalledAt": "2026-12-13T00:53:00.588Z"
+   }
+  },
+  {
+   "url": "https://win.oneshotagent.com/v1/tools/search",
+   "upd": "2026-12-13T08:32:28.849Z",
+   "q": {
+    "l30DaysTotalCalls": 2491,
+    "l30DaysUniquePayers": 64,
+    "lastCalledAt": "2026-12-13T05:26:32.368Z"
+   }
+  },
+  {
+   "url": "https://x402tap.com/api/weather",
+   "upd": "2026-12-12T01:11:47.975Z",
+   "q": {
+    "l30DaysTotalCalls": 172,
+    "l30DaysUniquePayers": 18,
+    "lastCalledAt": "2026-12-12T01:12:13.375Z"
+   }
+  },
+  {
+   "url": "https://agent.massive.com/v2/reference/news",
+   "upd": "2026-12-13T05:38:16.235Z",
+   "q": {
+    "l30DaysTotalCalls": 206,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-13T05:38:16.131Z"
+   }
+  },
+  {
+   "url": "https://paid-md.hihat.workers.dev/md",
+   "upd": "2026-12-05T00:01:54.932Z",
+   "q": {
+    "l30DaysTotalCalls": 959,
+    "l30DaysUniquePayers": 13,
+    "lastCalledAt": "2026-12-05T00:01:54.761Z"
+   }
+  },
+  {
+   "url": "https://websearch.use.x402atlas.com/search",
+   "upd": "2026-12-13T05:39:48.28Z",
+   "q": {
+    "l30DaysTotalCalls": 134,
+    "l30DaysUniquePayers": 18,
+    "lastCalledAt": "2026-12-13T05:39:48.149Z"
+   }
+  },
+  {
+   "url": "https://api.arkm.com/x402/intelligence/address",
+   "upd": "2026-12-13T06:16:22.598Z",
+   "q": {
+    "l30DaysTotalCalls": 388,
+    "l30DaysUniquePayers": 15,
+    "lastCalledAt": "2026-12-12T08:11:07.899Z"
+   }
+  },
+  {
+   "url": "https://agent.massive.com/v2/aggs/ticker/:stocksTicker/range/:multiplier/:timespan/:from/:to",
+   "upd": "2026-12-09T22:01:05.649Z",
+   "q": {
+    "l30DaysTotalCalls": 6762,
+    "l30DaysUniquePayers": 9,
+    "lastCalledAt": "2026-12-09T22:01:42.628Z"
+   }
+  },
+  {
+   "url": "https://api-onchain.optimai.network/external/v1/x402/search",
+   "upd": "2026-12-13T04:30:53.215Z",
+   "q": {
+    "l30DaysTotalCalls": 1282,
+    "l30DaysUniquePayers": 12,
+    "lastCalledAt": "2026-12-13T04:30:52.818Z"
+   }
+  },
+  {
+   "url": "https://brasil-dados-api.onrender.com/cambio",
+   "upd": "2026-12-13T06:29:08.947Z",
+   "q": {
+    "l30DaysTotalCalls": 116,
+    "l30DaysUniquePayers": 18,
+    "lastCalledAt": "2026-12-13T01:00:57.002Z"
+   }
+  },
+  {
+   "url": "https://api.agentsearchhq.com/x402/v1/extract",
+   "upd": "2026-12-12T10:39:06.919Z",
+   "q": {
+    "l30DaysTotalCalls": 231,
+    "l30DaysUniquePayers": 16,
+    "lastCalledAt": "2026-12-12T10:39:06.749Z"
+   }
+  },
+  {
+   "url": "https://api.gadgethumans.com/uuid",
+   "upd": "2026-12-13T06:48:18.538Z",
+   "q": {
+    "l30DaysTotalCalls": 318,
+    "l30DaysUniquePayers": 15,
+    "lastCalledAt": "2026-12-13T01:23:56.101Z"
+   }
+  },
+  {
+   "url": "https://x402-data-api.sigrunner.workers.dev/crypto/prices",
+   "upd": "2026-12-11T12:09:13.528Z",
+   "q": {
+    "l30DaysTotalCalls": 1100,
+    "l30DaysUniquePayers": 12,
+    "lastCalledAt": "2026-12-11T12:09:59.763Z"
+   }
+  },
+  {
+   "url": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
+   "upd": "2026-10-28T03:43:28.252Z",
+   "q": {
+    "l30DaysTotalCalls": 52,
+    "l30DaysUniquePayers": 20,
+    "lastCalledAt": "2026-12-11T08:05:58.649Z"
+   }
+  },
+  {
+   "url": "https://mimirapi.com/v1/ping",
+   "upd": "2026-12-13T01:18:32.555Z",
+   "q": {
+    "l30DaysTotalCalls": 634,
+    "l30DaysUniquePayers": 13,
+    "lastCalledAt": "2026-12-13T01:18:54.363Z"
+   }
+  },
+  {
+   "url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
+   "upd": "2026-12-13T09:27:48.924Z",
+   "q": {
+    "l30DaysTotalCalls": 8121,
+    "l30DaysUniquePayers": 42,
+    "lastCalledAt": "2026-12-13T06:04:15.094Z"
+   }
+  },
+  {
+   "url": "https://x402.asterpay.io/v2/x402/agent/trust-score/:address",
+   "upd": "2026-12-12T07:50:41.804Z",
+   "q": {
+    "l30DaysTotalCalls": 31,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-12T07:50:41.444Z"
+   }
+  },
+  {
+   "url": "https://crypto.openverbs.com/v1/price",
+   "upd": "2026-12-13T06:27:54.849Z",
+   "q": {
+    "l30DaysTotalCalls": 1368,
+    "l30DaysUniquePayers": 11,
+    "lastCalledAt": "2026-12-13T02:14:45.129Z"
+   }
+  },
+  {
+   "url": "https://x402.asterpay.io/v1/agent/deep-analysis/:address",
+   "upd": "2026-12-02T03:02:35.593Z",
+   "q": {
+    "l30DaysTotalCalls": 30,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-02T03:02:35.326Z"
+   }
+  },
+  {
+   "url": "https://web.cyberwarex.com/fetch",
+   "upd": "2026-12-13T09:23:03.645Z",
+   "q": {
+    "l30DaysTotalCalls": 334,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-13T05:35:44.232Z"
+   }
+  },
+  {
+   "url": "https://api.agentsearchhq.com/x402/v1/news",
+   "upd": "2026-12-11T17:50:52.521Z",
+   "q": {
+    "l30DaysTotalCalls": 145,
+    "l30DaysUniquePayers": 16,
+    "lastCalledAt": "2026-12-11T17:50:52.379Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/rewrite",
+   "upd": "2026-12-13T02:57:42.356Z",
+   "q": {
+    "l30DaysTotalCalls": 465,
+    "l30DaysUniquePayers": 39,
+    "lastCalledAt": "2026-12-13T02:57:41.948Z"
+   }
+  },
+  {
+   "url": "https://x402.asterpay.io/v1/crypto/wallet-score/:address",
+   "upd": "2026-12-02T03:02:59.15Z",
+   "q": {
+    "l30DaysTotalCalls": 28,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-02T03:02:58.48Z"
+   }
+  },
+  {
+   "url": "https://x402.asterpay.io/v1/crypto/token-analysis/:address",
+   "upd": "2026-12-02T03:02:59.914Z",
+   "q": {
+    "l30DaysTotalCalls": 26,
+    "l30DaysUniquePayers": 21,
+    "lastCalledAt": "2026-12-02T03:02:59.666Z"
+   }
+  },
+  {
+   "url": "https://agent.pocket.network/v1/table-extraction",
+   "upd": "2026-12-13T09:18:25.972Z",
+   "q": {
+    "l30DaysTotalCalls": 2705,
+    "l30DaysUniquePayers": 47,
+    "lastCalledAt": "2026-12-13T06:04:00.25Z"
+   }
+  },
+  {
+   "url": "https://edgar.apitoll.cloud/v1/edgar/filings",
+   "upd": "2026-12-05T01:22:41.52Z",
+   "q": {
+    "l30DaysTotalCalls": 78,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-05T01:22:41.066Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/sentiment",
+   "upd": "2026-12-13T03:30:51.41Z",
+   "q": {
+    "l30DaysTotalCalls": 451,
+    "l30DaysUniquePayers": 37,
+    "lastCalledAt": "2026-12-13T03:30:51.023Z"
+   }
+  },
+  {
+   "url": "https://rubric-protocol.com/v1/x402/hedera-facts/exchange-rate",
+   "upd": "2026-10-28T14:16:05.614Z",
+   "q": {
+    "l30DaysTotalCalls": 50,
+    "l30DaysUniquePayers": 18,
+    "lastCalledAt": "2026-12-12T14:03:00.242Z"
+   }
+  },
+  {
+   "url": "https://synap402.com/api/billing/x402/chat/completions",
+   "upd": "2026-12-03T11:17:22.683Z",
+   "q": {
+    "l30DaysTotalCalls": 175,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-03T11:17:22.074Z"
+   }
+  },
+  {
+   "url": "https://x402.botsmith.dev/x/search",
+   "upd": "2026-12-13T00:49:46.188Z",
+   "q": {
+    "l30DaysTotalCalls": 1193,
+    "l30DaysUniquePayers": 10,
+    "lastCalledAt": "2026-12-13T00:49:54.065Z"
+   }
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/keywords",
+   "upd": "2026-12-13T03:30:51.511Z",
+   "q": {
+    "l30DaysTotalCalls": 403,
+    "l30DaysUniquePayers": 36,
+    "lastCalledAt": "2026-12-13T03:30:51.16Z"
+   }
+  },
+  {
+   "url": "https://vibesprings.net/api/price/btc-usd",
+   "upd": "2026-12-13T05:28:06.648Z",
+   "q": {
+    "l30DaysTotalCalls": 49,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-13T05:28:06.415Z"
+   }
+  },
+  {
+   "url": "https://api.kadec0.xyz/v1/domain-info",
+   "upd": "2026-12-13T06:53:52.293Z",
+   "q": {
+    "l30DaysTotalCalls": 396,
+    "l30DaysUniquePayers": 23,
+    "lastCalledAt": "2026-12-13T01:09:48.502Z"
+   }
+  },
+  {
+   "url": "https://opendata402.com/v1/fx/latest",
+   "upd": "2026-12-08T13:39:03.411Z",
+   "q": {
+    "l30DaysTotalCalls": 968,
+    "l30DaysUniquePayers": 10,
+    "lastCalledAt": "2026-12-08T13:39:56.105Z"
+   }
+  },
+  {
+   "url": "https://theartillerist.com/api/v1/x402-trial",
+   "upd": "2026-12-11T08:06:06.499Z",
+   "q": {
+    "l30DaysTotalCalls": 44,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-11T08:06:06.049Z"
+   }
+  },
+  {
+   "url": "https://x402.telnyx.com/v1/chat/completions/_t/llama-3.3-70b",
+   "upd": "2026-12-13T05:55:09.681Z",
+   "q": {
+    "l30DaysTotalCalls": 315,
+    "l30DaysUniquePayers": 12,
+    "lastCalledAt": "2026-12-13T05:55:09.44Z"
+   }
+  },
+  {
+   "url": "https://certbeforepay.com/v1/feed",
+   "upd": "2026-12-10T13:49:21.607Z",
+   "q": {
+    "l30DaysTotalCalls": 40,
+    "l30DaysUniquePayers": 17,
+    "lastCalledAt": "2026-12-10T13:49:21.378Z"
+   }
+  },
+  {
+   "url": "https://fetch.halowerk.com/extract",
+   "upd": "2026-12-13T09:00:56.76Z",
+   "q": {
+    "l30DaysTotalCalls": 473,
+    "l30DaysUniquePayers": 11,
+    "lastCalledAt": "2026-12-13T01:20:06.407Z"
+   }
+  },
+  {
+   "url": "https://api.gondola-ai.com/v1/chat/completions",
+   "upd": "2026-12-13T07:59:48.695Z",
+   "q": {
+    "l30DaysTotalCalls": 52,
+    "l30DaysUniquePayers": 16,
+    "lastCalledAt": "2026-12-12T18:12:33.06Z"
+   }
+  },
+  {
+   "url": "https://agent-data-tools.revmesh2074.workers.dev/weather/forecast",
+   "upd": "2026-12-13T08:02:15.712Z",
+   "q": {
+    "l30DaysTotalCalls": 706,
+    "l30DaysUniquePayers": 113,
+    "lastCalledAt": "2026-12-13T05:13:00.094Z"
+   }
+  },
+  {
+   "url": "https://blockrun.ai/api/v1/pm/polymarket/markets",
+   "upd": "2026-12-13T00:04:12.363Z",
+   "q": {
+    "l30DaysTotalCalls": 501,
+    "l30DaysUniquePayers": 74,
+    "lastCalledAt": "2026-12-13T00:04:12.174Z"
+   }
+  },
+  {
+   "url": "https://fundamental-scores-x402.onrender.com/v1/sample",
+   "upd": "2026-12-11T16:14:32.851Z",
+   "q": {
+    "l30DaysTotalCalls": 43,
+    "l30DaysUniquePayers": 16,
+    "lastCalledAt": "2026-12-11T16:14:32.713Z"
+   }
+  },
+  {
+   "url": "https://fomo.x4o2.com/v1/leaderboard",
+   "upd": "2026-12-13T06:44:24.902Z",
+   "q": {
+    "l30DaysTotalCalls": 356,
+    "l30DaysUniquePayers": 11,
+    "lastCalledAt": "2026-12-13T02:37:49.958Z"
+   }
+  },
+  {
+   "url": "https://kronossignals.com/api/v1/funding-extremes",
+   "upd": "2026-12-12T12:02:41.82Z",
+   "q": {
+    "l30DaysTotalCalls": 84,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-12T12:02:41.598Z"
+   }
+  },
+  {
+   "url": "https://coingecko.use.x402atlas.com/price",
+   "upd": "2026-12-13T06:06:08.434Z",
+   "q": {
+    "l30DaysTotalCalls": 83,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-13T02:01:35.54Z"
+   }
+  },
+  {
+   "url": "https://api.bitrefill.com/x402/checkout/info",
+   "upd": "2026-12-11T08:04:56.639Z",
+   "q": {
+    "l30DaysTotalCalls": 113,
+    "l30DaysUniquePayers": 13,
+    "lastCalledAt": "2026-12-11T08:04:56.228Z"
+   }
+  },
+  {
+   "url": "https://win.oneshotagent.com/v1/tools/web-read",
+   "upd": "2026-12-13T09:28:18.465Z",
+   "q": {
+    "l30DaysTotalCalls": 45806,
+    "l30DaysUniquePayers": 25,
+    "lastCalledAt": "2026-12-13T05:43:41.117Z"
+   }
+  },
+  {
+   "url": "https://stablestudio.dev/api/upload",
+   "upd": "2026-12-13T05:32:05.77Z",
+   "q": {
+    "l30DaysTotalCalls": 57,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-13T05:32:05.512Z"
+   }
+  },
+  {
+   "url": "https://api.nansen.ai/api/v1/token-screener",
+   "upd": "2026-12-13T09:04:41.897Z",
+   "q": {
+    "l30DaysTotalCalls": 620,
+    "l30DaysUniquePayers": 28,
+    "lastCalledAt": "2026-12-13T05:04:07.029Z"
+   }
+  },
+  {
+   "url": "https://api.agentsearchhq.com/x402/v1/search",
+   "upd": "2026-12-13T09:00:53.837Z",
+   "q": {
+    "l30DaysTotalCalls": 226,
+    "l30DaysUniquePayers": 11,
+    "lastCalledAt": "2026-12-13T04:30:52.969Z"
+   }
+  },
+  {
+   "url": "https://api.kadec0.xyz/v1/weather",
+   "upd": "2026-12-13T09:05:57.433Z",
+   "q": {
+    "l30DaysTotalCalls": 1218,
+    "l30DaysUniquePayers": 16,
+    "lastCalledAt": "2026-12-13T02:10:23.533Z"
+   }
+  },
+  {
+   "url": "https://api.justaname.id/ens/v2/resolve",
+   "upd": "2026-12-13T07:59:43.847Z",
+   "q": {
+    "l30DaysTotalCalls": 52,
+    "l30DaysUniquePayers": 14,
+    "lastCalledAt": "2026-12-11T08:07:45.871Z"
+   }
+  },
+  {
+   "url": "https://agent.pocket.network/v1/meadow",
+   "upd": "2026-12-13T09:26:16.633Z",
+   "q": {
+    "l30DaysTotalCalls": 12574,
+    "l30DaysUniquePayers": 27,
+    "lastCalledAt": "2026-12-13T06:04:48.447Z"
+   }
+  },
+  {
+   "url": "https://x402.ottoai.services/crypto-news",
+   "upd": "2026-12-12T19:08:06.462Z",
+   "q": {
+    "l30DaysTotalCalls": 265,
+    "l30DaysUniquePayers": 33,
+    "lastCalledAt": "2026-12-12T19:08:06.013Z"
+   }
+  },
+  {
+   "url": "https://news.apitoll.cloud/v1/cointelegraph/news",
+   "upd": "2026-12-05T01:26:51.044Z",
+   "q": {
+    "l30DaysTotalCalls": 77,
+    "l30DaysUniquePayers": 13,
+    "lastCalledAt": "2026-12-05T01:26:50.6Z"
+   }
+  }
+ ],
+ "aramalar": {
+  "delivery guaranteed web search": {
+   "sonuc": 1,
+   "bizimSira": null,
+   "bizim": null
+  },
+  "token price USD symbol": {
+   "sonuc": 16,
+   "bizimSira": null,
+   "bizim": null
+  },
+  "web page markdown": {
+   "sonuc": 9,
+   "bizimSira": null,
+   "bizim": null
+  }
+ }
+}
