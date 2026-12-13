@@ -31,7 +31,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.13.2";
+export const SURUM = "1.13.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -299,6 +299,25 @@ export function uygulamaKur(ay) {
       if (!destek || Date.now() - destek.t > 600_000) destek = { t: Date.now(), v: await ay.facilitator.getSupported() };
       return json(c, { facilitator: ay.facilitatorName || null, checkedAt: new Date(destek.t).toISOString(), ...destek.v });
     } catch (e) { return json(c, { error: "facilitator unreachable: " + String(e.message || e).slice(0, 200) }, 503); }
+  });
+  // AGI ile x402 ödeme DENEMESİ (yalnızca doğrulama): 100 AGI, Permit2 ile. Ödeme imzası ödeme aracısına
+  // DOĞRULATILIR ama asla tahsil edilmez (settle çağrılmaz); para hareket etmez. Amaç: ödeme aracısının AGI'yi
+  // kabul edip etmediğini görmek. Sonuç bellekte değil, yanıtta döner.
+  const AGI_TEST = { amount: "100000000000000000000", asset: A.agi, extra: { name: "AGI", version: "1", assetTransferMethod: "permit2" } };
+  const agiTestKaynak = () => ({ url: ay.publicUrl + "/x402/agi-test", description: "TEST ONLY: verifies an AGI payment signature (Permit2) with the facilitator and never settles it. Nothing is charged.", mimeType: "application/json" });
+  app.all("/x402/agi-test", async (c) => {
+    try { await hazirla(); } catch (e) { return json(c, { error: "facilitator unreachable" }, 503); }
+    let sartlar;
+    try { sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: AGI_TEST, network: ay.network, maxTimeoutSeconds: 300 }); }
+    catch (e) { return json(c, { stage: "requirements", error: String(e.message || e).slice(0, 300) }, 500); }
+    const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
+    if (!baslik) { const pr = await sunucu.createPaymentRequiredResponse(sartlar, agiTestKaynak()); return json(c, { ...pr, note: "Test only: the signature is verified, never settled. Nothing is charged." }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); }
+    let yuk; try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch (e) { return json(c, { stage: "decode", error: String(e.message || e).slice(0, 200) }, 400); }
+    try {
+      const d = await sunucu.verifyPayment(yuk, sartlar[0]);
+      console.log("AGI_TEST_VERIFY", JSON.stringify({ isValid: d.isValid, reason: d.invalidReason, payer: d.payer }));
+      return json(c, { stage: "verify", settled: false, isValid: !!d.isValid, invalidReason: d.invalidReason || null, invalidMessage: d.invalidMessage || null, payer: d.payer || null, requirements: sartlar[0] });
+    } catch (e) { return json(c, { stage: "verify", settled: false, isValid: false, error: String(e.message || e).slice(0, 400), requirements: sartlar[0] }); }
   });
   // Dizinler (x402scan vb.) API kökünde /favicon.ico arar: sitedeki AGI simgesine yönlendir.
   app.get("/favicon.ico", (c) => c.redirect("https://www.agichainai.com/assets/agi-token-256.png", 301));
