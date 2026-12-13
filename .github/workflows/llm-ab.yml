@@ -1,0 +1,31 @@
+# Süzgeç answer-quality A/B with real models via GitHub Models (no API key: the job's GITHUB_TOKEN with models: read).
+# Runs on pushes to rd/*-llm-ab branches that touch the A/B files, or by hand. Read-only: results go to the log
+# and to the llm-ab artifact; nothing is committed or deployed.
+name: LLM A/B
+on:
+  push:
+    branches: ["rd/*-llm-ab"]
+    paths: ["suzgec/bench/llm-ab.mjs", "suzgec/bench/llm-pack.json.gz", ".github/workflows/llm-ab.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  models: read
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "lts/*" }
+      - run: npm ci
+        working-directory: suzgec
+      - name: A/B with real models
+        working-directory: suzgec
+        env:
+          LLM_API_KEY: ${{ secrets.GITHUB_TOKEN }}
+          LLM_MODELS: openai/gpt-4.1-mini,openai/gpt-4o-mini
+        run: node bench/llm-ab.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: llm-ab, path: suzgec/bench/results/llm-ab.json, if-no-files-found: ignore }
