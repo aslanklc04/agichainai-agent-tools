@@ -1,5 +1,5 @@
 {
- "at": "2026-12-13T08:38:52.886Z",
+ "at": "2026-12-13T08:43:12.696Z",
  "olcut": "kategori basina en az 3 satici 3/3 gecerli 402 + fiyat ve payTo ilanla ayni",
  "kategoriOzet": {
   "web-search": {
@@ -22,15 +22,63 @@
   {
    "kat": "web-search",
    "url": "https://websearch.use.x402atlas.com/search",
+   "query": {
+    "chunks_per_source": 2,
+    "query": "latest developments in AI agents",
+    "search_depth": "fast"
+   },
+   "body": null,
    "payers": 18,
    "calls": 134,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "query": {
+        "description": "The search query to execute",
+        "maxLength": 1000,
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"queried_at\":\"2026-07-01T12:00:00Z\",\"query\":\"latest developments in AI agents\",\"results\":[{\"content\":\"A short, relevant snippet from the page...\",\"score\":0.87,\"title\":\"AI agents in 2026: what changed\",\"url\":\"https://example.com/ai-agents-2026\"}]}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 189,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 10000,
+    "payTo": "0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9"
+   },
    "ilanFiyat": 10000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 157,
+   "medyanMs": 210,
    "durumlar": "402,402,402",
    "fiyatlar": "10000",
    "desc": "Real-time web search for AI agents — search the web and get ranked SERP-style results as clean JSON: title, URL, snippet"
@@ -38,15 +86,84 @@
   {
    "kat": "web-search",
    "url": "https://api.agentsearchhq.com/x402/v1/extract",
+   "query": null,
+   "body": {
+    "url": "https://example.com"
+   },
    "payers": 16,
    "calls": 231,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "additionalProperties": false,
+      "properties": {
+       "include_links": {
+        "default": true,
+        "description": "Return the page's links. Set false to save tokens.",
+        "type": "boolean"
+       },
+       "max_chars": {
+        "description": "Cut markdown/text to at most this many characters (meta.truncated is set). Default 50000.",
+        "maximum": 50000,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "url": {
+        "description": "Absolute public http(s) URL of the page.",
+        "format": "uri",
+        "maxLength": 2048,
+        "type": "string"
+       }
+      },
+      "required": [
+       "url"
+      ],
+      "type": "object"
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"links\":[{\"href\":\"https://www.iana.org/domains/example\",\"text\":\"More information...\"}],\"markdown\":\"# Example Domain\\n\\nThis domain is for use in illustrative examples ...\",\"meta\":{\"chars\":167,\"content_type\":\"text/html\",\"status_code\":200,\"truncated\":false},\"text\":\"\",\"title\":\"Example Domain\",\"url\":\"https://example.com/\"}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 267,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337"
+   },
    "ilanFiyat": 2000,
    "method": "POST",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 174,
+   "medyanMs": 267,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "URL to markdown: extract a web page to clean, LLM-ready markdown, or scrape any URL. Give a URL (article, docs, product "
@@ -54,15 +171,113 @@
   {
    "kat": "web-search",
    "url": "https://search.cyberwarex.com/search",
+   "query": {
+    "category": "general",
+    "max_results": 5,
+    "q": "base l2 gas fees"
+   },
+   "body": null,
    "payers": 12,
    "calls": 63,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+       "category": {
+        "default": "general",
+        "description": "Which result vertical to search.",
+        "enum": [
+         "general",
+         "news",
+         "images"
+        ],
+        "type": "string"
+       },
+       "exclude_domains": {
+        "description": "Comma list of up to 10 sites to leave out.",
+        "examples": [
+         "pinterest.com,quora.com"
+        ],
+        "type": "string"
+       },
+       "include_domains": {
+        "description": "Comma list of up to 10 sites; only rows from these hosts or their subdomains.",
+        "examples": [
+         "github.com,docs.python.org"
+        ],
+        "type": "string"
+       },
+       "lang": {
+        "default": "en",
+        "description": "Two-letter language code for results, e.g. en, de, fr.",
+        "type": "string"
+       },
+       "max_results": {
+        "default": 10,
+        "description": "Maximum results to return, capped at 20.",
+        "maximum": 20,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "published_within": {
+        "description": "Only pages published in the last N days (1-3650) or day|week|month|year. Rows with an older known date are dropped.",
+        "examples": [
+         "7",
+         "day",
+         "week",
+         "month",
+         "year"
+        ],
+        "type": "string"
+       },
+       "q": {
+        "description": "Search query text. site:a.com OR site:b.com, -site:x.com, after:2026-11-25 and before:2026-12-03 typed here are applied as real domain and date filters.",
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "q"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"count\":2,\"query\":\"base l2 gas fees\",\"results\":[{\"engine\":\"google\",\"snippet\":\"Track current gas prices on Base, an Ethereum L2 built by Coinbase.\",\"title\":\"Base Network Gas Tracker\",\"url\":\"https://basescan.org/gastracker\"},{\"engine\":\"brave\",\"published\":\"2025-11-14T00:00:00\",\"snippet\":\"Base inherits Ethereum security while batching calldata to cut cost.\",\"title\":\"Why are Base fees so low?\",\"url\":\"",
+   "sonYanit": {
+    "status": 402,
+    "ms": 250,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 4350,
+    "payTo": "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2"
+   },
    "ilanFiyat": 4350,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 201,
+   "medyanMs": 250,
    "durumlar": "402,402,402",
    "fiyatlar": "4350",
    "desc": "Search the live web and get up to 20 ranked results as JSON: title, link, snippet, source and date, for web, news or ima"
@@ -70,15 +285,130 @@
   {
    "kat": "web-search",
    "url": "https://api.agentsearchhq.com/x402/v1/search",
+   "query": null,
+   "body": {
+    "max_results": 5,
+    "query": "latest x402 protocol news"
+   },
    "payers": 11,
    "calls": 226,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "additionalProperties": false,
+      "properties": {
+       "country": {
+        "description": "2-letter ISO 3166-1 country code to localise results, e.g. us, gb, de.",
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string"
+       },
+       "date_from": {
+        "description": "Earliest publish date, YYYY-MM-DD.",
+        "format": "date",
+        "type": "string"
+       },
+       "date_to": {
+        "description": "Latest publish date, YYYY-MM-DD.",
+        "format": "date",
+        "type": "string"
+       },
+       "exclude_domains": {
+        "description": "Never return results from these domains, up to 5.",
+        "items": {
+         "maxLength": 253,
+         "type": "string"
+        },
+        "maxItems": 5,
+        "type": "array"
+       },
+       "freshness": {
+        "description": "Only results from the past day, week, month or year. Do not combine with date_from/date_to.",
+        "enum": [
+         "day",
+         "week",
+         "month",
+         "year"
+        ],
+        "type": "string"
+       },
+       "include_domains": {
+        "description": "Only return results from these domains (subdomains included), up to 5.",
+        "items": {
+         "maxLength": 253,
+         "type": "string"
+        },
+        "maxItems": 5,
+        "type": "array"
+       },
+       "language": {
+        "description": "ISO 639-1 interface language, e.g. en, es or pt-BR.",
+        "pattern": "^[A-Za-z]{2}(-[A-Za-z]{2})?$",
+        "type": "string"
+       },
+       "max_results": {
+        "default": 5,
+        "description": "Maximum number of results (1-10).",
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "query": {
+        "description": "Search query in natural language or keywords.",
+        "maxLength": 400,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"query\":\"latest x402 protocol news\",\"result_count\":1,\"results\":[{\"content\":\"x402 is an open payment standard built on HTTP 402 ...\",\"domain\":\"x402.org\",\"published_date\":null,\"score\":0.91,\"title\":\"x402 - payments protocol for the internet\",\"url\":\"https://www.x402.org/\"}],\"retrieved_at\":\"2026-11-09T12:00:00Z\"}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 89,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 3000,
+    "payTo": "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337"
+   },
    "ilanFiyat": 3000,
    "method": "POST",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 36,
+   "medyanMs": 82,
    "durumlar": "402,402,402",
    "fiyatlar": "3000",
    "desc": "Web search: live web search API and SERP API for AI agents. Search the web and get ranked results as clean JSON (title, "
@@ -86,15 +416,125 @@
   {
    "kat": "web-search",
    "url": "https://fetch.halowerk.com/extract",
+   "query": null,
+   "body": {
+    "format": "markdown",
+    "max_chars": 500,
+    "url": "https://www.iana.org/help/example-domains"
+   },
    "payers": 11,
    "calls": 473,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "properties": {
+       "find_phrases": {
+        "description": "Find 1–8 case-insensitive literal phrases. Returns the total and the first 20 non-overlapping matches per phrase.",
+        "items": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+       },
+       "format": {
+        "default": "markdown",
+        "enum": [
+         "markdown",
+         "text",
+         "html"
+        ],
+        "type": "string"
+       },
+       "formats": {
+        "description": "Optional, Firecrawl-compatible: when set, the answer has the Firecrawl scrape shape {success, data: {markdown, metadata}}.",
+        "items": {
+         "enum": [
+          "markdown",
+          "html",
+          "text",
+          "links"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "include_images": {
+        "default": false,
+        "type": "boolean"
+       },
+       "include_links": {
+        "default": false,
+        "description": "Return outbound links found in the document.",
+        "type": "boolean"
+       },
+       "max_chars": {
+        "default": 200000,
+        "maximum": 400000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "url": {
+        "description": "Absolute http or https URL to extract.",
+        "examples": [
+         "https://www.iana.org/help/example-domains"
+        ],
+        "format": "uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "url"
+      ],
+      "type": "object"
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"byline\":null,\"cache\":\"miss\",\"content\":\"## Popular services\\n\\nA few entry points. Each price is the catalog price per call; the live 402 response is authoritative. Each stated price is the total price per call; VAT is included where applicable.\\n\\n-   0.001 USDC\\n\\n    ### [Check an email address](https://halowerk.com/katalog/service/email-7a5cd7561f8f2748/)\\n\\n    Syntax, mail route, MX hosts, ",
+   "sonYanit": {
+    "status": 402,
+    "ms": 512,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E"
+   },
    "ilanFiyat": 1000,
    "method": "POST",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 428,
+   "medyanMs": 546,
    "durumlar": "402,402,402",
    "fiyatlar": "1000",
    "desc": "Scrape a web page to Markdown. Web scraper for one public URL: converts the HTML content to Markdown and returns clean, "
@@ -102,15 +542,67 @@
   {
    "kat": "web-search",
    "url": "https://api.kadec0.xyz/v1/scrape",
+   "query": {
+    "url": "https://example.com"
+   },
+   "body": null,
    "payers": 8,
    "calls": 38,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "maxChars": {
+        "default": "40000",
+        "description": "markdown cap",
+        "type": "string"
+       },
+       "url": {
+        "description": "page URL to scrape",
+        "type": "string"
+       }
+      },
+      "required": [
+       "url"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"count\":1,\"items\":[{\"headings\":[{\"level\":1,\"text\":\"Example\"}],\"markdown\":\"# Example\",\"title\":\"Example\",\"type\":\"scrape\",\"url\":\"https://example.com\",\"wordCount\":42}]}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 121,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 30000,
+    "payTo": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA"
+   },
    "ilanFiyat": 30000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 137,
+   "medyanMs": 121,
    "durumlar": "402,402,402",
    "fiyatlar": "30000",
    "desc": "Scrape any web page to clean markdown. A keyless web scraper that converts a single URL into LLM-ready markdown plus str"
@@ -118,15 +610,89 @@
   {
    "kat": "web-search",
    "url": "https://agentsvc.io/api/v1/proxy/web-scrape",
+   "query": null,
+   "body": {
+    "max_chars": 8000,
+    "url": "https://example.com"
+   },
    "payers": 8,
    "calls": 32,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "properties": {
+       "include_links": {
+        "default": false,
+        "description": "Also return up to 100 absolute links found on the page",
+        "type": "boolean"
+       },
+       "max_chars": {
+        "default": 8000,
+        "description": "Truncate Markdown after this many characters",
+        "maximum": 60000,
+        "type": "integer"
+       },
+       "render": {
+        "default": false,
+        "description": "Render with a headless browser (for JavaScript-heavy pages). Returns plain text instead of Markdown.",
+        "type": "boolean"
+       },
+       "url": {
+        "description": "Public http(s) URL to scrape",
+        "format": "uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "url"
+      ]
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"data\":{\"description\":\"\",\"fetch_ms\":312,\"fetched_at\":\"2026-09-09T12:00:00.000Z\",\"markdown\":\"# Example Domain\\n\\nThis domain is for use in illustrative examples in documents.\\n\\n[More information...](https://www.iana.org/domains/example)\",\"rendered\":false,\"status\":200,\"title\":\"Example Domain\",\"truncated\":false,\"url\":\"https://example.com/\",\"word_count\":21},\"success\":true}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 542,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x622efA6Ceb83a5b6EdBC931332f4db68B7f74F27"
+   },
    "ilanFiyat": 2000,
    "method": "POST",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 450,
+   "medyanMs": 542,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Web page to markdown: read any web page (URL) as clean, LLM-ready Markdown, the web scraper for agents. Default tool for"
@@ -134,15 +700,107 @@
   {
    "kat": "web-search",
    "url": "https://4yearcycle.com/x402/web-search",
+   "query": {
+    "depth": "basic",
+    "max": "5",
+    "q": "who is Leo Messi"
+   },
+   "body": null,
    "payers": 7,
    "calls": 27,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+       "depth": {
+        "default": "basic",
+        "description": "Search depth. \"advanced\" costs Tavily more upstream but is not priced differently to the buyer yet. Default: basic.",
+        "enum": [
+         "basic",
+         "advanced"
+        ],
+        "examples": [
+         "basic",
+         "advanced"
+        ],
+        "type": "string"
+       },
+       "exclude_domains": {
+        "description": "Optional comma-separated domains to exclude from results.",
+        "examples": [
+         "pinterest.com"
+        ],
+        "type": "string"
+       },
+       "include_domains": {
+        "description": "Optional comma-separated domains to restrict results to, e.g. wikipedia.org,bbc.com.",
+        "examples": [
+         "wikipedia.org",
+         "nytimes.com,bbc.com"
+        ],
+        "type": "string"
+       },
+       "max": {
+        "default": "5",
+        "description": "Maximum number of results to return. Integer 1-10. Default: 5.",
+        "examples": [
+         "5",
+         "10"
+        ],
+        "pattern": "^\\d{1,2}$",
+        "type": "string"
+       },
+       "q": {
+        "description": "Search query. Required, 1-400 characters.",
+        "examples": [
+         "who is Leo Messi",
+         "latest news on EU AI Act enforcement"
+        ],
+        "maxLength": 400,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "q"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"answer\":\"Lionel Messi is an Argentine professional footballer widely regarded as one of the greatest players of all time.\",\"count\":1,\"query\":\"who is Leo Messi\",\"responseTimeMs\":1340,\"results\":[{\"score\":0.8135,\"snippet\":\"Lionel Andrés Messi is an Argentine professional footballer who plays as a forward for and captains both Major League Soccer club Inter Miami and the Argentina national team.\",\"t",
+   "sonYanit": {
+    "status": 402,
+    "ms": 549,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 10000,
+    "payTo": "0x9862ca83b72aB95521F457aFf6e6EFb03d8164C3"
+   },
    "ilanFiyat": 10000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 501,
+   "medyanMs": 549,
    "durumlar": "402,402,402",
    "fiyatlar": "10000",
    "desc": "General web search reselling the Tavily Search API: query the live web and get back ranked results (title, URL, snippet,"
@@ -150,15 +808,61 @@
   {
    "kat": "web-search",
    "url": "https://markdown.plainapi.workers.dev/markdown",
+   "query": {
+    "url": "https://example.com/"
+   },
+   "body": null,
    "payers": 5,
    "calls": 9,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "url": {
+        "description": "Public http(s) page URL",
+        "format": "uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "url"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"markdown\":\"This domain is for use in documentation examples without needing permission...\",\"title\":\"Example Domain\",\"tokens\":42,\"url\":\"https://example.com/\",\"via\":\"static\"}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 46,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x5DE750238415A72d060922AaEC48870Bed4Ed389"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 47,
+   "medyanMs": 67,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Fetch a public web page by URL and return its main content as clean Markdown (title, text, links), without menus, ads an"
@@ -166,15 +870,49 @@
   {
    "kat": "web-search",
    "url": "https://api.gadgethumans.com/search",
+   "query": {
+    "q": "gold price today"
+   },
+   "body": null,
    "payers": 4,
    "calls": 5,
+   "inputSchema": {
+    "properties": {
+     "queryParams": {
+      "properties": {
+       "limit": {
+        "description": "Max results (default 5)",
+        "type": "integer"
+       },
+       "q": {
+        "description": "Search query",
+        "type": "string"
+       }
+      },
+      "required": [
+       "q"
+      ],
+      "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "outputExample": "{\"ok\":true}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 58,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 10000,
+    "payTo": "0xe6C34b8E58c8BEA609415f4D0C1Ce01Da48F3A34"
+   },
    "ilanFiyat": 10000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 109,
+   "medyanMs": 58,
    "durumlar": "402,402,402",
    "fiyatlar": "10000",
    "desc": "Search the live web and get ranked results with titles, URLs and snippets. Use to find sources, check a fact or seed a r"
@@ -182,15 +920,61 @@
   {
    "kat": "gas",
    "url": "https://base-gas-x402-production.up.railway.app/gas",
+   "query": {
+    "gasLimit": 21000
+   },
+   "body": null,
    "payers": 21,
    "calls": 176,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "gasLimit": {
+        "default": 21000,
+        "description": "Gas units to price. 21000 ETH transfer (default), 65000 ERC-20, 85000 NFT mint, 180000 swap, 1500000 deploy.",
+        "maximum": 30000000,
+        "minimum": 21000,
+        "type": "integer"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"baseFeePerGas\":\"0.005\",\"estimatedTransferCost\":{\"eth\":\"0.00000012621\",\"gasLimit\":21000,\"usd\":\"0.0003069\"},\"priorityFeePerGas\":{\"high\":\"0.0064\",\"low\":\"0.000486\",\"medium\":\"0.00101\"},\"suggestedFees\":{\"medium\":{\"maxFeePerGas\":\"11010000\",\"maxPriorityFeePerGas\":\"1010000\"},\"unit\":\"wei\"}}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 147,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x0D083590c048A243e24a75E3a7C968145DE25B44"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 204,
+   "medyanMs": 148,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Current gas price on Base and what a transaction costs in USD right now: base fee, priority tiers, ready-to-sign maxFeeP"
@@ -198,15 +982,49 @@
   {
    "kat": "gas",
    "url": "https://ontarioprotocol.com/api/x402/base/gas",
+   "query": {
+    "blocks": 20
+   },
+   "body": null,
    "payers": 11,
    "calls": 41,
+   "inputSchema": {
+    "properties": {
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+       "blocks": {
+        "default": 20,
+        "description": "Optional number of recent blocks the fee percentiles cover, 5 to 50. Default 20.",
+        "maximum": 50,
+        "minimum": 5,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "required": [
+     "queryParams"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"assumptions\":{\"base_fee\":\"base fee of the next block\",\"blocks_sampled\":20,\"erc20_transfer_gas\":65000,\"erc20_transfer_unsigned_tx_bytes\":175,\"estimate_formula\":\"gas * (base_fee + p50 tip) + L1 data-fee upper bound\",\"eth_transfer_gas\":21000,\"eth_transfer_unsigned_tx_bytes\":110,\"max_fee_formula\":\"2 * base_fee + priority_fee\",\"priority_fee_method\":\"median across the sampled blocks of each block's ga",
+   "sonYanit": {
+    "status": 402,
+    "ms": 128,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1500,
+    "payTo": "0xa2d72aBF2C5e939fdDCA4156B74dE482e03CA3ec"
+   },
    "ilanFiyat": 1500,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 258,
+   "medyanMs": 128,
    "durumlar": "402,402,402",
    "fiyatlar": "1500",
    "desc": "Base gas price: base fee, priority fee p25/p50/p90 over the last 20 blocks, ready-to-sign maxFeePerGas and maxPriorityFe"
@@ -214,15 +1032,51 @@
   {
    "kat": "gas",
    "url": "https://horizonpulse.dev/api/gas",
+   "query": {},
+   "body": null,
    "payers": 9,
    "calls": 33,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"asOf\":\"2026-10-01T14:36:44.639Z\",\"ethUsd\":2699.12,\"networks\":[{\"baseFeeGwei\":\"0.005\",\"chainId\":8453,\"network\":\"base\",\"ok\":true,\"priorityFeeGwei\":\"0.001\",\"priorityFeePercentilesGwei\":{\"p10\":\"0.000000079\",\"p50\":\"0.001\",\"p90\":\"0.01\"},\"simpleTransfer\":{\"costEth\":\"0.000000231\",\"costUsd\":0.000623,\"costWei\":\"231000000000\",\"gasLimit\":21000},\"suggestedMaxFeeGwei\":\"0.011\",\"timingHint\":\"normal\"},{\"baseFeeG",
+   "sonYanit": {
+    "status": 402,
+    "ms": 149,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x5b32c973596078a967562ca652761404f19be0e9"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 201,
+   "medyanMs": 149,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Gas price API for Base and Ethereum: base fee, priority fee and a max-fee suggestion in one GET, no parameters. Returns "
@@ -230,15 +1084,46 @@
   {
    "kat": "gas",
    "url": "https://igneos.systems/api/v1/base/gas-priority.php",
+   "query": {},
+   "body": null,
    "payers": 6,
    "calls": 10,
+   "inputSchema": {
+    "properties": {
+     "method": {
+      "const": "GET"
+     },
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+     },
+     "type": {
+      "const": "http"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"assumptions\":[\"next-block estimate at the p50 tip\"],\"baseFeeGwei\":0.005,\"blockHash\":\"0xabababababababababababababababababababababababababababababababab\",\"blockNumber\":23000000,\"chainId\":8453,\"costs\":{\"erc20_transfer\":{},\"swap\":{}},\"ethUsd\":3000,\"gasUsedRatio\":0.31,\"l1\":{\"baseFeeGwei\":4.2,\"baseFeeScalar\":1368,\"blobBaseFeeGwei\":0.001,\"blobBaseFeeScalar\":810949},\"methodVersion\":\"base-gas-priority/1",
+   "sonYanit": {
+    "status": 402,
+    "ms": 206,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x505C88E6Dfa6e54b8851939dBEb5303c2080f816"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 152,
+   "medyanMs": 258,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Base gas price and fee estimate: Returns the next-block base fee, p25, p50 and p90 priority tips, L1 data fee, and the U"
@@ -246,15 +1131,60 @@
   {
    "kat": "gas",
    "url": "https://api.zato.org/api/gas",
+   "query": {
+    "network": "ethereum"
+   },
+   "body": null,
    "payers": 5,
    "calls": 5,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "network": {
+        "description": "\"ethereum\" (default) or \"base\"",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"data\":{\"base_fee_gwei\":\"0.266565264\",\"block\":26571632,\"estimates\":{\"erc20_transfer_65000_gas_eth\":\"0.00002057674216\",\"eth_transfer_21000_gas_eth\":\"0.000006647870544\"},\"gas_price_gwei\":\"0.277643254\",\"network\":\"ethereum\",\"note\":\"Estimates use base fee + median priority fee of the last 10 blocks; L1 data fees on Base are not included.\",\"priority_fee_gwei\":\"0.05\",\"suggested_max_fee_gwei\":\"0.58313052",
+   "sonYanit": {
+    "status": 402,
+    "ms": 244,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0x7BFaBAE4E0103B84298Ecf5ee88141219862d745"
+   },
    "ilanFiyat": 1000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 371,
+   "medyanMs": 563,
    "durumlar": "402,402,402",
    "fiyatlar": "1000",
    "desc": "Use when an agent is about to send a transaction or quote its cost. Trigger: network ethereum (default) or base. Outcome"
@@ -262,15 +1192,56 @@
   {
    "kat": "gas",
    "url": "https://agent-data-tools.revmesh2074.workers.dev/base-gas",
+   "query": {},
+   "body": null,
    "payers": 4,
    "calls": 10,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "only": {
+        "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"baseFeeGwei\":\"0.0052\",\"blockNumber\":37000000,\"blockTime\":\"2026-10-13T09:12:01.000Z\",\"blockUsedPercent\":31.4,\"chain\":\"base\",\"chainId\":8453,\"checkedAt\":\"2026-10-13T09:12:02.000Z\",\"estimatedExecutionFeeEth\":{\"erc20Transfer\":\"0.000000403\",\"ethTransfer\":\"0.0000001302\"},\"gasPriceGwei\":\"0.0062\",\"priorityFeeGwei\":\"0.001\",\"suggested\":{\"maxFeePerGasWei\":\"11400000\",\"maxPriorityFeePerGasWei\":\"1000000\"}}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 35,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x6293ded2684F1A76E26bEcef87c137D691Fbf800"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 59,
+   "medyanMs": 123,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Gas price on Base, live gas fees. Current gas price on Base and what a transaction costs in USD right now: live base fee"
@@ -278,15 +1249,84 @@
   {
    "kat": "gas",
    "url": "https://agentsvc.io/api/v1/proxy/gas-price",
+   "query": null,
+   "body": {
+    "chains": [
+     "base",
+     "ethereum",
+     "arbitrum"
+    ]
+   },
    "payers": 4,
    "calls": 26,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "properties": {
+       "chains": {
+        "items": {
+         "enum": [
+          "ethereum",
+          "base",
+          "arbitrum",
+          "optimism",
+          "polygon",
+          "bsc",
+          "avalanche"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "required": []
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"data\":{\"chains\":[{\"base_fee_gwei\":0.005,\"chain\":\"base\",\"chain_id\":8453,\"est_cost_usd\":{\"erc20_transfer\":0.001057,\"eth_transfer\":0.000342,\"swap\":0.002927},\"gas_price_gwei\":0.006,\"native_token\":\"ETH\",\"native_usd\":2710.355,\"priority_fee_gwei\":{\"high\":0.007469,\"low\":0.00004,\"medium\":0.001059}},{\"base_fee_gwei\":0.854496,\"chain\":\"ethereum\",\"chain_id\":1,\"est_cost_usd\":{\"erc20_transfer\":0.155051,\"eth_tr",
+   "sonYanit": {
+    "status": 402,
+    "ms": 184,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x622efA6Ceb83a5b6EdBC931332f4db68B7f74F27"
+   },
    "ilanFiyat": 2000,
    "method": "POST",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 133,
+   "medyanMs": 184,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Current gas prices on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain and Avalanche: gas price, base fee, low/med"
@@ -294,15 +1334,74 @@
   {
    "kat": "gas",
    "url": "https://api.gentechlabs.net/v1/gas/gas/",
+   "query": null,
+   "body": null,
    "payers": 3,
    "calls": 3,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "type": "object"
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "headers": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE",
+       "POST",
+       "PUT",
+       "PATCH"
+      ],
+      "type": "string"
+     },
+     "pathParams": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "queryParams": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "null",
+   "sonYanit": {
+    "status": 402,
+    "ms": 188,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0x7ebff188f2Eba16518C02864589b1403a5d1296a"
+   },
    "ilanFiyat": 1000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 152,
+   "medyanMs": 188,
    "durumlar": "402,402,402",
    "fiyatlar": "1000",
    "desc": "Current gas price in gwei for Ethereum, Base and Polygon, sourced from live RPC. Call it to estimate transaction cost be"
@@ -310,15 +1409,71 @@
   {
    "kat": "gas",
    "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/gas/price",
+   "query": {
+    "chain": "base"
+   },
+   "body": null,
    "payers": 2,
    "calls": 4,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "chain": {
+        "description": "base (default), optimism, ethereum, arbitrum, polygon, base-sepolia",
+        "type": "string"
+       },
+       "gas_limit": {
+        "description": "optional custom gas limit",
+        "type": "string"
+       },
+       "network": {
+        "description": "alias of chain, e.g. network=base",
+        "type": "string"
+       },
+       "tx_bytes": {
+        "description": "optional tx size for L1 fee",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"as_of\":\"2026-11-27T15:00:00.000Z\",\"chain\":\"base\",\"cost_estimates\":{\"native_transfer\":{\"gas_limit\":21000,\"total_native\":\"0.00000024\",\"total_usd\":0.0004}},\"fast\":{\"maxFeePerGas\":\"3000000\",\"maxPriorityFeePerGas\":\"1500000\"},\"gas_price_gwei\":0.006,\"live\":true,\"native_usd\":3200,\"next_base_fee_gwei\":0.005,\"simple_transfer\":{\"cost_native\":\"0.00000024\",\"cost_usd\":0.0004,\"gas_limit\":21000},\"standard\":{\"ma",
+   "sonYanit": {
+    "status": 402,
+    "ms": 155,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7"
+   },
    "ilanFiyat": 5000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 171,
+   "medyanMs": 66,
    "durumlar": "402,402,402",
    "fiyatlar": "5000",
    "desc": "Gas price API: check the live gas price now on Base, Ethereum, Optimism, Arbitrum or Polygon - current gas price in gwei"
@@ -326,8 +1481,724 @@
   {
    "kat": "gas",
    "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/gas-price",
+   "query": {
+    "chain": "base"
+   },
+   "body": null,
    "payers": 2,
    "calls": 4,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "chain": {
+        "description": "base (default), optimism, ethereum, arbitrum, polygon, base-sepolia",
+        "type": "string"
+       },
+       "gas_limit": {
+        "description": "optional custom gas limit",
+        "type": "string"
+       },
+       "network": {
+        "description": "alias of chain, e.g. network=base",
+        "type": "string"
+       },
+       "tx_bytes": {
+        "description": "optional tx size for L1 fee",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"as_of\":\"2026-11-27T15:00:00.000Z\",\"chain\":\"base\",\"cost_estimates\":{\"native_transfer\":{\"gas_limit\":21000,\"total_native\":\"0.00000024\",\"total_usd\":0.0004}},\"fast\":{\"maxFeePerGas\":\"3000000\",\"maxPriorityFeePerGas\":\"1500000\"},\"gas_price_gwei\":0.006,\"live\":true,\"native_usd\":3200,\"next_base_fee_gwei\":0.005,\"simple_transfer\":{\"cost_native\":\"0.00000024\",\"cost_usd\":0.0004,\"gas_limit\":21000},\"standard\":{\"ma",
+   "sonYanit": {
+    "status": 402,
+    "ms": 23,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7"
+   },
+   "ilanFiyat": 5000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 23,
+   "durumlar": "402,402,402",
+   "fiyatlar": "5000",
+   "desc": "Gas price API: check the live gas price now on Base, Ethereum, Optimism, Arbitrum or Polygon - current gas price in gwei"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://x402-seller-pmlm.onrender.com/price",
+   "query": {
+    "token": "ETH"
+   },
+   "body": null,
+   "payers": 17,
+   "calls": 1191,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "chain": {
+        "description": "Chain for an address (default ethereum); symbols use their deepest chain",
+        "enum": [
+         "ethereum",
+         "base",
+         "arbitrum",
+         "polygon",
+         "solana"
+        ],
+        "type": "string"
+       },
+       "token": {
+        "description": "Symbol (ETH, WETH, BTC, WBTC, CBBTC, USDC, USDT, DAI, LINK, UNI, AAVE, PEPE, ...) or ERC-20 contract address",
+        "maxLength": 42,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "token"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"block\":{\"number\":26131717,\"timestamp\":\"2026-10-06T07:02:47.000Z\"},\"cached\":false,\"change24h\":{\"at\":\"2026-10-05T06:56:35.000Z\",\"method\":\"archive slot0 at block 26124517\",\"pool\":\"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640\"},\"change24hPct\":-0.99,\"confidence\":\"high\",\"fdvUsd\":5709829480,\"generatedAt\":\"2026-10-06T07:02:53.811Z\",\"latencyMs\":950,\"method\":\"Uniswap v3 spot price (slot0) from public RPC; d",
+   "sonYanit": {
+    "status": 402,
+    "ms": 77,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x079471E6F43b6feeF80895E19cBFcBB496904852"
+   },
+   "ilanFiyat": 5000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 80,
+   "durumlar": "402,402,402",
+   "fiyatlar": "5000",
+   "desc": "Crypto token price: live USD price, 24h change, total supply and FDV for any token, read onchain from DEX pools (Uniswap"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://api.anchor-x402.com/v1/price/token",
+   "query": null,
+   "body": {
+    "symbol": "ETH"
+   },
+   "payers": 15,
+   "calls": 1433,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "properties": {
+       "chain": {
+        "description": "Chain slug: base, ethereum, solana, polygon, arbitrum, optimism, bsc, avalanche.",
+        "type": "string"
+       },
+       "contract": {
+        "description": "Token contract address. Required with chain.",
+        "type": "string"
+       },
+       "symbol": {
+        "description": "Token symbol (BTC, ETH, SOL, USDC, …). Mutually exclusive with chain+contract.",
+        "type": "string"
+       }
+      }
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"age_seconds\":0,\"chain\":null,\"contract\":null,\"fetched_at\":1746820000,\"market_cap_usd\":375000000000,\"name\":\"Ethereum\",\"source\":\"coingecko\",\"symbol\":\"ETH\",\"usd\":3120.55,\"usd_24h_change_pct\":1.23}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 364,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0x127462e296fAc1A7F5cF33bA57bB2f0FFf5cD0B6"
+   },
+   "ilanFiyat": 1000,
+   "method": "POST",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 411,
+   "durumlar": "402,402,402",
+   "fiyatlar": "1000",
+   "desc": "USD token price (POST wrapper, body: {symbol} or {chain, contract}) — $0.001 USDC"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://coingecko.use.x402atlas.com/price",
+   "query": {
+    "ids": "bitcoin,ethereum",
+    "vs_currencies": "usd,eur"
+   },
+   "body": null,
+   "payers": 14,
+   "calls": 83,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "ids": {
+        "description": "Comma-separated CoinGecko coin-id slugs, lowercase, up to 50 ids (e.g. bitcoin,ethereum)",
+        "type": "string"
+       },
+       "vs_currencies": {
+        "description": "Comma-separated target currency codes, up to 50, alphanumeric (e.g. usd,eur,btc)",
+        "type": "string"
+       }
+      },
+      "required": [
+       "ids",
+       "vs_currencies"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"queried_at\":\"2026-06-08T12:00:00Z\",\"quotes\":[{\"id\":\"bitcoin\",\"price\":67000,\"vs_currency\":\"usd\"},{\"id\":\"ethereum\",\"price\":3500,\"vs_currency\":\"usd\"}]}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 201,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x32793F68dC2EA26BBC75eB900DA120069e8B6d02"
+   },
+   "ilanFiyat": 5000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 203,
+   "durumlar": "402,402,402",
+   "fiyatlar": "5000",
+   "desc": "Crypto token price in USD, EUR and more — real-time spot prices for one or many coins by CoinGecko id (bitcoin, ethereum"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://agentsvc.io/api/v1/proxy/crypto-prices",
+   "query": null,
+   "body": {
+    "coins": [
+     "bitcoin",
+     "ethereum"
+    ],
+    "currencies": [
+     "usd"
+    ]
+   },
+   "payers": 5,
+   "calls": 5,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "properties": {
+       "at": {
+        "description": "Past ISO date or unix seconds for historical USD prices",
+        "type": "string"
+       },
+       "coins": {
+        "default": [
+         "bitcoin",
+         "ethereum"
+        ],
+        "description": "List of coin IDs or ticker symbols. Accepts CoinGecko IDs (e.g. 'bitcoin', 'ethereum') or common tickers (e.g. 'BTC', 'ETH', 'SOL'). Max 25 coins per call. Default when omitted: ['bitcoin', 'ethereum'].",
+        "examples": [
+         [
+          "bitcoin",
+          "ethereum"
+         ],
+         [
+          "BTC",
+          "ETH",
+          "SOL"
+         ],
+         [
+          "bitcoin",
+          "BNB",
+          "cardano"
+         ]
+        ],
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "currencies": {
+        "default": [
+         "usd"
+        ],
+        "description": "Target currencies. Default: ['usd']. Supported: usd, btc, eth and every ECB currency (eur, gbp, jpy, chf, aud, cad, ...).",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "tokens": {
+        "description": "Tokens as chain:address, e.g. base:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "required": []
+     },
+     "bodyType": {
+      "enum": [
+       "json",
+       "form-data",
+       "text"
+      ],
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method",
+     "bodyType",
+     "body"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"data\":{\"fetched_at\":\"2026-04-10T14:00:00.000Z\",\"not_found\":[],\"prices\":{\"bitcoin\":{\"price_time\":\"2026-04-10T13:59:41.000Z\",\"symbol\":\"BTC\",\"usd\":71923,\"usd_24h_change\":1.42},\"ethereum\":{\"price_time\":\"2026-04-10T13:59:38.000Z\",\"symbol\":\"ETH\",\"usd\":2188,\"usd_24h_change\":0.41}},\"source\":\"DefiLlama coins API\"},\"success\":true}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 183,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x622efA6Ceb83a5b6EdBC931332f4db68B7f74F27"
+   },
+   "ilanFiyat": 2000,
+   "method": "POST",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 183,
+   "durumlar": "402,402,402",
+   "fiyatlar": "2000",
+   "desc": "Crypto price and token price lookup: live spot price and 24h change for BTC, ETH, SOL and other coins by ticker, or for "
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://api.oblique.markets/api/v1/paid/crypto-price",
+   "query": {
+    "symbol": "ETH"
+   },
+   "body": null,
+   "payers": 5,
+   "calls": 24,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "symbol": {
+        "description": "Single token symbol, e.g. ETH, BTC, SOL",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"change_24h_percent\":null,\"fetched_at\":\"2026-09-12T00:09:01.661Z\",\"market_cap_usd\":null,\"message\":\"Crypto price via x402 protocol\",\"name\":\"ethereum\",\"price_usd\":2512.555,\"source\":\"Coinbase\",\"symbol\":\"ETH\",\"volume_24h_usd\":null}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 191,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 4000,
+    "payTo": "0x970007590aCC5C938cd51345B17AF51B1B40D3Ab"
+   },
+   "ilanFiyat": 4000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 94,
+   "durumlar": "402,402,402",
+   "fiyatlar": "4000",
+   "desc": "Use when an agent needs a current USD price for a major token by symbol before quoting, converting or rebalancing. Retur"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/token-price",
+   "query": {
+    "chain": "base",
+    "tokens": "ETH"
+   },
+   "body": null,
+   "payers": 2,
+   "calls": 5,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "chain": {
+        "description": "base (default) or ethereum",
+        "type": "string"
+       },
+       "network": {
+        "description": "alias of chain: base (default) or ethereum",
+        "type": "string"
+       },
+       "tokens": {
+        "description": "≤4 comma-separated token symbols (ETH, BTC, USDC, AERO…) or contract addresses; symbol=ETH also works",
+        "type": "string"
+       }
+      },
+      "required": [
+       "tokens"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"as_of\":\"2026-11-27T15:00:00.000Z\",\"chain\":\"base\",\"count\":1,\"eth_usd\":3200,\"live\":true,\"tokens\":[{\"confidence\":\"high\",\"flags\":[],\"price_usd\":3200,\"source\":\"uniswap_v3\",\"symbol\":\"WETH\",\"token\":\"0x4200000000000000000000000000000000000006\"}]}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 25,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7"
+   },
+   "ilanFiyat": 5000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 25,
+   "durumlar": "402,402,402",
+   "fiyatlar": "5000",
+   "desc": "Token price and crypto price lookup API: live USD token price for ETH, BTC, SOL, USDC, AERO, DEGEN, cbBTC, VIRTUAL, majo"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://chain.cyberwarex.com/price",
+   "query": {
+    "token": "BTC,ETH,SOL"
+   },
+   "body": null,
+   "payers": 2,
+   "calls": 12,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+       "address": {
+        "description": "Alias of token (0x contract).",
+        "type": "string"
+       },
+       "chain": {
+        "description": "Chain for bare 0x addresses; leave out to try Base, then Ethereum.",
+        "enum": [
+         "base",
+         "ethereum"
+        ],
+        "type": "string"
+       },
+       "coins": {
+        "description": "Comma list, up to 25: tickers, ids (bitcoin, coingecko:solana), 0x or chain:0x. Answer has prices[], requested, unresolved.",
+        "type": "string"
+       },
+       "contract": {
+        "description": "Alias of token (0x contract).",
+        "type": "string"
+       },
+       "id": {
+        "description": "Alias of token.",
+        "type": "string"
+       },
+       "ids": {
+        "description": "Alias of coins (coin ids or tickers, e.g. bitcoin,ethereum).",
+        "type": "string"
+       },
+       "query": {
+        "description": "Alias of token.",
+        "type": "string"
+       },
+       "symbol": {
+        "description": "Alias of token.",
+        "type": "string"
+       },
+       "symbols": {
+        "description": "Alias of coins.",
+        "type": "string"
+       },
+       "token": {
+        "description": "One token: ticker (ETH, BTC, USDC), id (bitcoin), 0x address, or chain:0x (base:0x..., ethereum:0x...). A comma list works too.",
+        "examples": [
+         "BTC,ETH,SOL",
+         "ETH",
+         "base:0x4200000000000000000000000000000000000006"
+        ],
+        "type": "string"
+       },
+       "tokens": {
+        "description": "Alias of coins.",
+        "type": "string"
+       },
+       "vs": {
+        "default": "usd",
+        "description": "Quote currency: usd only.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "token"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"asof\":\"2026-12-02T23:40:00Z\",\"count\":2,\"prices\":[{\"asof\":\"2026-11-24T23:50:00Z\",\"block\":53375605,\"cached\":false,\"chain\":\"base\",\"change_1h_pct\":0.4,\"change_24h_pct\":1.93,\"confidence\":\"high\",\"decimals\":8,\"liquidity_usd\":54077695.85,\"low_liquidity\":false,\"name\":\"Coinbase Wrapped BTC\",\"pool\":{\"address\":\"0x21594b992F68495dD28d605834b58889d0a727c7\",\"dex\":\"aerodrome\",\"quote\":\"WETH\"},\"price_usd\":59091.5",
+   "sonYanit": {
+    "status": 402,
+    "ms": 242,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2"
+   },
+   "ilanFiyat": 1000,
+   "method": "GET",
+   "hasOutput": true,
+   "gecerli": "3/3",
+   "fiyatAyni": true,
+   "payToAyni": true,
+   "medyanMs": 614,
+   "durumlar": "402,402,402",
+   "fiyatlar": "1000",
+   "desc": "Live USD price of any token for agents: by ticker (BTC, ETH), id (bitcoin), 0x address or base:0x, one token or up to 25"
+  },
+  {
+   "kat": "crypto-price",
+   "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/price/token",
+   "query": {
+    "chain": "base",
+    "tokens": "ETH"
+   },
+   "body": null,
+   "payers": 2,
+   "calls": 5,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET",
+       "HEAD",
+       "DELETE"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "chain": {
+        "description": "base (default) or ethereum",
+        "type": "string"
+       },
+       "network": {
+        "description": "alias of chain: base (default) or ethereum",
+        "type": "string"
+       },
+       "tokens": {
+        "description": "≤4 comma-separated token symbols (ETH, BTC, USDC, AERO…) or contract addresses; symbol=ETH also works",
+        "type": "string"
+       }
+      },
+      "required": [
+       "tokens"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"as_of\":\"2026-11-27T15:00:00.000Z\",\"chain\":\"base\",\"count\":1,\"eth_usd\":3200,\"live\":true,\"tokens\":[{\"confidence\":\"high\",\"flags\":[],\"price_usd\":3200,\"source\":\"uniswap_v3\",\"symbol\":\"WETH\",\"token\":\"0x4200000000000000000000000000000000000006\"}]}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 14,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 5000,
+    "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7"
+   },
    "ilanFiyat": 5000,
    "method": "GET",
    "hasOutput": true,
@@ -337,148 +2208,67 @@
    "medyanMs": 14,
    "durumlar": "402,402,402",
    "fiyatlar": "5000",
-   "desc": "Gas price API: check the live gas price now on Base, Ethereum, Optimism, Arbitrum or Polygon - current gas price in gwei"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://x402-seller-pmlm.onrender.com/price",
-   "payers": 17,
-   "calls": 1191,
-   "ilanFiyat": 5000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 360,
-   "durumlar": "402,402,402",
-   "fiyatlar": "5000",
-   "desc": "Crypto token price: live USD price, 24h change, total supply and FDV for any token, read onchain from DEX pools (Uniswap"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://api.anchor-x402.com/v1/price/token",
-   "payers": 15,
-   "calls": 1433,
-   "ilanFiyat": 1000,
-   "method": "POST",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 283,
-   "durumlar": "402,402,402",
-   "fiyatlar": "1000",
-   "desc": "USD token price (POST wrapper, body: {symbol} or {chain, contract}) — $0.001 USDC"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://coingecko.use.x402atlas.com/price",
-   "payers": 14,
-   "calls": 83,
-   "ilanFiyat": 5000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 151,
-   "durumlar": "402,402,402",
-   "fiyatlar": "5000",
-   "desc": "Crypto token price in USD, EUR and more — real-time spot prices for one or many coins by CoinGecko id (bitcoin, ethereum"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://agentsvc.io/api/v1/proxy/crypto-prices",
-   "payers": 5,
-   "calls": 5,
-   "ilanFiyat": 2000,
-   "method": "POST",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 129,
-   "durumlar": "402,402,402",
-   "fiyatlar": "2000",
-   "desc": "Crypto price and token price lookup: live spot price and 24h change for BTC, ETH, SOL and other coins by ticker, or for "
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://api.oblique.markets/api/v1/paid/crypto-price",
-   "payers": 5,
-   "calls": 24,
-   "ilanFiyat": 4000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 210,
-   "durumlar": "402,402,402",
-   "fiyatlar": "4000",
-   "desc": "Use when an agent needs a current USD price for a major token by symbol before quoting, converting or rebalancing. Retur"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/token-price",
-   "payers": 2,
-   "calls": 5,
-   "ilanFiyat": 5000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 28,
-   "durumlar": "402,402,402",
-   "fiyatlar": "5000",
-   "desc": "Token price and crypto price lookup API: live USD token price for ETH, BTC, SOL, USDC, AERO, DEGEN, cbBTC, VIRTUAL, majo"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://chain.cyberwarex.com/price",
-   "payers": 2,
-   "calls": 12,
-   "ilanFiyat": 1000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 457,
-   "durumlar": "402,402,402",
-   "fiyatlar": "1000",
-   "desc": "Live USD price of any token for agents: by ticker (BTC, ETH), id (bitcoin), 0x address or base:0x, one token or up to 25"
-  },
-  {
-   "kat": "crypto-price",
-   "url": "https://beggar-bot-demand.beggarbot.workers.dev/v1/price/token",
-   "payers": 2,
-   "calls": 5,
-   "ilanFiyat": 5000,
-   "method": "GET",
-   "hasOutput": true,
-   "gecerli": "3/3",
-   "fiyatAyni": true,
-   "payToAyni": true,
-   "medyanMs": 26,
-   "durumlar": "402,402,402",
-   "fiyatlar": "5000",
    "desc": "Token price and crypto price lookup API: live USD token price for ETH, BTC, SOL, USDC, AERO, DEGEN, cbBTC, VIRTUAL, majo"
   },
   {
    "kat": "crypto-price",
    "url": "https://1gateway.dev/v1/crypto/price",
+   "query": {
+    "symbols": "BTC,ETH"
+   },
+   "body": null,
    "payers": 2,
    "calls": 14,
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+       "symbols": {
+        "description": "1-5 tickers, comma-separated (BTC, ETH, SOL, USDC, AERO, DEGEN, BONK, JUP, CBBTC, WETH; alias symbo…",
+        "pattern": "^[A-Za-z0-9]{1,20}(,[A-Za-z0-9]{1,20}){0,4}$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "symbols"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"asOf\":\"2026-11-08T05:51:15.720Z\",\"blocks\":{\"base\":54633501},\"method\":{\"depthUsd\":\"2 × the pool's quote-side balance (USDC, or WETH…\",\"dexes\":{\"base\":[\"uniswap_v2\"],\"solana\":[\"orca_whirlpool\"]},\"floorUsd\":1000,\"lowConfidenceBelowUsd\":50000},\"notes\":[\"Computed from onchain pool state at the block/sl…\"],\"prices\":[{\"chain\":\"base\",\"confidence\":\"medium\",\"path\":[\"cbBTC\"],\"pool\":{\"address\":\"0x7aea2e8a38",
+   "sonYanit": {
+    "status": 402,
+    "ms": 45,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 2000,
+    "payTo": "0x6246eee0355Dd7A93C888fE59e1151388A0cC5a1"
+   },
    "ilanFiyat": 2000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 61,
+   "medyanMs": 49,
    "durumlar": "402,402,402",
    "fiyatlar": "2000",
    "desc": "Use when an agent needs a major coin's USD price by ticker. Input: symbols, 1-5 of BTC, ETH, SOL, USDC, AERO, DEGEN, BON"
@@ -486,15 +2276,59 @@
   {
    "kat": "crypto-price",
    "url": "https://crypto-spot-prices.mrbnb2005.workers.dev/price",
+   "query": {
+    "symbol": "BTC"
+   },
+   "body": null,
    "payers": 2,
    "calls": 1105,
+   "inputSchema": {
+    "properties": {
+     "method": {
+      "const": "GET",
+      "type": "string"
+     },
+     "queryParams": {
+      "properties": {
+       "symbol": {
+        "description": "Optional symbol; omit for all three",
+        "enum": [
+         "BTC",
+         "ETH",
+         "SOL"
+        ],
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": {
+      "const": "http",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "method"
+    ],
+    "type": "object"
+   },
+   "outputExample": "{\"prices_usd\":{\"BTC\":65000},\"ts\":\"2026-01-01T00:00:00.000Z\"}",
+   "sonYanit": {
+    "status": 402,
+    "ms": 47,
+    "v": 2,
+    "gecerli402": true,
+    "fiyat": 1000,
+    "payTo": "0xED75888f9B9a9e790B8778ad7626b20FBE746127"
+   },
    "ilanFiyat": 1000,
    "method": "GET",
    "hasOutput": true,
    "gecerli": "3/3",
    "fiyatAyni": true,
    "payToAyni": true,
-   "medyanMs": 56,
+   "medyanMs": 48,
    "durumlar": "402,402,402",
    "fiyatlar": "1000",
    "desc": "Crypto spot price in USD (BTC, ETH, SOL)"
