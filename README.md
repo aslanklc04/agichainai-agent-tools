@@ -67,6 +67,30 @@ const agentkit = await AgentKit.from({ walletProvider, actionProviders: [lpLockA
 
 **Raw HTTP (any agent with an x402 client):** `GET https://agichainai-notary.aslanklc04.workers.dev/lp-lock?token=0x…` or `POST /lp-lock {"token":"0x…"}`. Also listed on the x402 Bazaar and the OpenSea Agent Tool Registry (ERC-8257, tool #1012). Humans: free verdict at [agichainai.com/exchange/lp-lock.html](https://agichainai.com/exchange/lp-lock.html) and [@AGIChainAI_LPCheck_bot](https://t.me/AGIChainAI_LPCheck_bot).
 
+## Süzgeç: shrink tool outputs before they enter the context
+
+An MCP proxy (and HTTP API) that sits between your agent and its MCP servers. Long tool results are reduced before
+the model sees them: web pages to readable text, JSON record sets to a schema + preview with exact `table` queries,
+logs to errors with repeats collapsed, repeated file reads to "unchanged" notes or diffs. Nothing is lost: the full
+output stays behind a handle the agent can query (`grep`, `table`, `slice`, `section`, `get`, `full`).
+On our published 44-case benchmark with real data: 44/44 answers preserved, 94% fewer tokens on cases that fit a
+200k context (median 88%, worst 58%). Model answer quality with a real LLM has not been measured yet.
+
+```json
+// suzgec.json
+{ "tenant": "local", "mode": "lazy", "budget": 1500, "storeDir": ".suzgec",
+  "servers": { "fs": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."] } } }
+```
+```json
+// MCP client config: run Süzgeç instead of the servers it wraps
+{ "mcpServers": { "suzgec": { "command": "npx", "args": ["-y", "-p", "agichainai-agent-tools", "agichainai-suzgec", "--config", "/path/to/suzgec.json"] } } }
+```
+
+Exact o200k token counts need `npm i js-tiktoken` (optional); without it a calibrated estimate is used that never
+under-counts. Library: `import { createSuzgec } from "agichainai-agent-tools/suzgec"`. Hosted, no install:
+`POST https://agichainai-notary.aslanklc04.workers.dev/compress` ($0.01 USDC per call over x402, or 25/day free with
+an AGI pass). Details and benchmark: [suzgec/README.md](suzgec/README.md).
+
 ## Tools
 
 | Tool | What it does | Writes? |

@@ -1,7 +1,7 @@
 {
   "name": "agichainai-agent-tools",
-  "version": "0.7.3",
-  "description": "Pre-trade token safety for Base (honeypot/tax simulation, owner powers, LP lock) for elizaOS, Coinbase AgentKit and MCP \u2014 free for AGI holders, otherwise paid per call over x402 \u2014 plus AGI token tools: price, buy/sell, notary, tasks, agent directory.",
+  "version": "0.8.0",
+  "description": "Pre-trade token safety for Base (honeypot/tax simulation, owner powers, LP lock) for elizaOS, Coinbase AgentKit and MCP — free for AGI holders, otherwise paid per call over x402 — plus AGI token tools: price, buy/sell, notary, tasks, agent directory. Includes Süzgeç, an MCP proxy that shrinks tool outputs before they enter the model context.",
   "main": "src/core.js",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js"
@@ -22,7 +22,10 @@
     "elizaos-plugin",
     "agentkit-action-provider",
     "honeypot",
-    "pre-trade"
+    "pre-trade",
+    "context-compression",
+    "token-reduction",
+    "mcp-proxy"
   ],
   "license": "MIT",
   "dependencies": {
@@ -38,7 +41,9 @@
   },
   "type": "module",
   "bin": {
-    "agichainai-mcp": "src/mcp.js"
+    "agichainai-mcp": "src/mcp.js",
+    "agichainai-suzgec": "suzgec/src/mcp/cli.js",
+    "agichainai-suzgec-http": "suzgec/src/http/cli.js"
   },
   "exports": {
     ".": "./src/core.js",
@@ -50,21 +55,29 @@
     "./agentkit-lp-lock": "./src/lp-lock-agentkit.js",
     "./x402guard": "./src/x402guard.js",
     "./sanctions": "./src/sanctions.js",
-    "./mcpcheck": "./src/mcpcheck.js"
+    "./mcpcheck": "./src/mcpcheck.js",
+    "./suzgec": "./suzgec/src/core/pipeline.js",
+    "./suzgec/store": "./suzgec/src/core/store.js"
   },
   "files": [
     "src",
+    "suzgec/src",
+    "suzgec/README.md",
     "README.md"
   ],
   "peerDependencies": {
     "@coinbase/agentkit": ">=0.10",
-    "@elizaos/core": ">=2.0"
+    "@elizaos/core": ">=2.0",
+    "js-tiktoken": ">=1.0.21"
   },
   "peerDependenciesMeta": {
     "@coinbase/agentkit": {
       "optional": true
     },
     "@elizaos/core": {
+      "optional": true
+    },
+    "js-tiktoken": {
       "optional": true
     }
   },
