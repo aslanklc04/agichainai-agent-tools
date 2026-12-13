@@ -58,6 +58,7 @@ export function runQuery(rows, spec = {}) {
   if (spec.groupBy?.length || spec.aggs?.length) {
     const g = new Map();
     for (const x of r) { const k = JSON.stringify((spec.groupBy || []).map((f) => get(x, f))); (g.get(k) || g.set(k, []).get(k)).push(x); }
+    if (!g.size && !(spec.groupBy || []).length) g.set("[]", []); // SQL semantics: an aggregate with no GROUP BY always returns one row
     r = [...g.entries()].map(([k, xs]) => {
       const o = Object.fromEntries((spec.groupBy || []).map((f, i) => [f, JSON.parse(k)[i]]));
       for (const a of spec.aggs?.length ? spec.aggs : [{ fn: "count" }]) {

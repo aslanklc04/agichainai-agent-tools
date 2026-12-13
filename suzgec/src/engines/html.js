@@ -14,6 +14,7 @@ export function looksLikeHtml(s) {
 export function htmlToText(html, { baseUrl } = {}) {
   let s = String(html);
   s = s.replace(/<!--[\s\S]*?-->/g, "");
+  const title = decodeEntities((s.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
   for (const t of DROP) s = s.replace(new RegExp(`<${t}\\b[\\s\\S]*?<\\/${t}>`, "gi"), " ");
   s = s.replace(/<(header)\b[^>]*>[\s\S]*?<\/header>/gi, (m) => (/<h1\b/i.test(m) ? m : " ")); // keep a header only if it holds the page title
   // code blocks first, so their whitespace survives
@@ -39,5 +40,8 @@ export function htmlToText(html, { baseUrl } = {}) {
   const seen = new Map();
   for (const l of s.split("\n")) seen.set(l, (seen.get(l) || 0) + 1);
   s = s.split("\n").filter((l, i, a) => !(seen.get(l) >= 3 && l.length < 120 && a.indexOf(l) !== i)).join("\n");
-  return s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => "```\n" + code[+i].trim() + "\n```").trim();
+  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => "```\n" + code[+i].trim() + "\n```").trim();
+  // keep the page title (often the only top-level heading) unless the first heading already says it
+  if (title && !s.slice(0, 400).toLowerCase().includes(title.toLowerCase())) s = `Title: ${title}\n${s}`;
+  return s;
 }

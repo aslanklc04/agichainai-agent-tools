@@ -9,7 +9,7 @@ import { parseCsv, looksLikeCsv, runQuery, describeRows } from "../engines/table
 import { distillLog, looksLikeLog } from "../engines/log.js";
 import { lineDiff } from "../engines/diff.js";
 
-export const DEFAULTS = { budget: 1500, fileReadBudget: 20000, handleTtlSec: 24 * 3600, readTtlSec: 12 * 3600, minTokensToProcess: 300 };
+export const DEFAULTS = { budget: 1500, fileReadBudget: 50000, handleTtlSec: 24 * 3600, readTtlSec: 12 * 3600, minTokensToProcess: 300 };
 
 // MCP tool results arrive as { content:[{type:'text', text}], structuredContent? }. Flatten to one string.
 export function flatten(output) {
@@ -58,6 +58,18 @@ export function pruneJson(v, { maxString = 300, maxArray = 5, depth = 6 } = {}) 
   return JSON.stringify(walk(v, 0) ?? null);
 }
 
+// Logs and plain text: the end matters (final status, last error), so cut the middle, not the tail.
+function fitBudgetMiddle(text, budget) {
+  if (countTokens(text) <= budget) return { text, cut: false };
+  const headB = Math.floor(budget * 0.35), tailB = budget - headB - 30;
+  const head = fitBudget(text, headB).text;
+  let lo = 0, hi = text.length; // smallest suffix start whose tokens fit tailB
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (countTokens(text.slice(mid)) <= tailB) hi = mid; else lo = mid + 1; }
+  const nl = text.indexOf("\n", lo);
+  const tail = text.slice(nl >= 0 && nl - lo < 400 ? nl + 1 : lo);
+  return { text: `${head}\n[suzgec] … middle cut …\n${tail}`, cut: true };
+}
+
 function fitBudget(text, budget) {
   if (countTokens(text) <= budget) return { text, cut: false };
   // binary search on characters to land just under the budget
@@ -69,7 +81,9 @@ function fitBudget(text, budget) {
 
 // Pick the paragraphs most relevant to a focus query (term overlap, BM25-like weighting), in original order.
 function focusSelect(text, focus, budget) {
-  const terms = [...new Set(String(focus).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [])];
+  const stem = (w) => (w.length > 5 && /(ing|ed)$/.test(w) ? w.replace(/(ing|ed)$/, "") : w.length > 4 && /es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w);
+  const STOP = new Set(["the", "and", "for", "how", "what", "which", "with", "about", "from", "that", "this", "much", "many", "does", "are", "was", "per"]);
+  const terms = [...new Set((String(focus).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter((w) => !STOP.has(w)).map(stem))];
   if (!terms.length) return null;
   // blocks = single lines, with a heading kept together with the line after it
   const blocks = [];
@@ -78,8 +92,9 @@ function focusSelect(text, focus, budget) {
   const scored = blocks.map((b, i) => {
     const l = b.toLowerCase();
     const s = terms.reduce((acc, t) => { const tf = l.split(t).length - 1; return acc + (tf ? (1 + Math.log(tf)) * Math.log(1 + blocks.length / (1 + df.get(t))) : 0); }, 0);
-    return { i, b, s };
-  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cover = terms.filter((t) => l.includes(t)).length;
+    return { i, b, s, cover };
+  }).filter((x) => x.s > 0).sort((a, b) => b.cover - a.cover || b.s - a.s);
   const pick = []; let used = 0;
   for (const x of scored) { const n = countTokens(x.b); if (used + n > budget) continue; pick.push(x); used += n; }
   return pick.length ? pick.sort((a, b) => a.i - b.i).map((x) => x.b).join("\n") : null;
@@ -158,7 +173,7 @@ export function createSuzgec({ store, defaults = {} } = {}) {
           content = [`[suzgec] CSV with ${rows.length} rows kept in handle ${handle}. Query it (op "table") instead of reading it.`, `Fields: ${describeRows(rows).join("; ")}`, `First 3 rows:\n${rows.slice(0, 3).map((r) => JSON.stringify(r)).join("\n")}`].join("\n");
         } else if (looksLikeLog(raw)) {
           engine = "log";
-          const d = distillLog(raw);
+          const d = distillLog(raw, { budgetTokens: B - 60 });
           content = `[suzgec] log: ${d.lines} lines, ${d.uniqueShapes} distinct line shapes, ${d.signalLines} error/warning lines. Repeats collapsed as [×n].\n${d.text}`;
         } else { engine = resourceKey ? "file" : "text"; content = raw; }
 
@@ -168,7 +183,7 @@ export function createSuzgec({ store, defaults = {} } = {}) {
         }
         // A first read of a file is delivered whole (lossless) up to fileReadBudget: coding agents need the exact text,
         // and the saving on files comes from repeated reads (note / diff), not from cutting the first one.
-        const fit = fitBudget(content, engine === "file" ? Math.max(B, cfg.fileReadBudget) : B);
+        const fit = engine === "file" ? fitBudget(content, Math.max(B, cfg.fileReadBudget)) : engine.startsWith("log") || engine.startsWith("text") ? fitBudgetMiddle(content, B) : fitBudget(content, B);
         if (fit.cut || (engine !== "passthrough" && engine !== "file" && !handle)) {
           handle ||= await saveHandle(tenant, { kind: "text", text: engine.startsWith("html") ? content : raw, raw: engine.startsWith("html") ? raw : undefined, source: resourceKey || tool });
         }
