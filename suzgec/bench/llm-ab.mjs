@@ -1,6 +1,6 @@
 // Answer-quality A/B with a REAL model. Any OpenAI-compatible chat endpoint with tool calling:
-//   LLM_BASE_URL (default https://models.github.ai/inference = GitHub Models; in Actions the built-in GITHUB_TOKEN
-//   works with `permissions: models: read`, no API key), LLM_API_KEY, LLM_MODELS (comma list), MAX_IN (input limit).
+//   LLM_BASE_URL (default OpenRouter), LLM_API_KEY (in Actions: the LLM_API_KEY repository secret), LLM_MODELS
+//   (comma list), MAX_IN (input limit). GitHub Models, the free option, was retired on 30 July 2026.
 // Questions and ground truth: bench/llm-pack.json.gz (built by bench/llm-pack.mjs from real data).
 // Arms, same model, same question, same instructions:
 //   A      raw tool output in the prompt (only when it fits the model's input limit)
@@ -16,13 +16,13 @@ import { MemoryStore } from "../src/core/store.js";
 import { o200kCount } from "../src/core/tokens.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const BASE = process.env.LLM_BASE_URL || "https://models.github.ai/inference";
+const BASE = process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1";
 const KEY = process.env.LLM_API_KEY;
 const MODELS = (process.env.LLM_MODELS || "openai/gpt-4.1-mini").split(",").filter(Boolean);
-const MAX_IN = Number(process.env.MAX_IN || 7000); // GitHub Models free tier: 8,000 input tokens per request
+const MAX_IN = Number(process.env.MAX_IN || 100000); // raw outputs above this go to the A-cut arm
 const GAP_MS = Number(process.env.GAP_MS || 4500); // stay under 15 requests/minute
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
-if (!KEY) { console.error("Set LLM_API_KEY (in Actions: the GITHUB_TOKEN). Nothing was run."); process.exit(2); }
+if (!KEY) { console.error("No LLM_API_KEY: add it as a repository secret (Settings → Secrets → Actions). Nothing was run."); process.exit(2); }
 
 const pack = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(DIR, "llm-pack.json.gz"))));
 const items = pack.items.filter((x) => !ONLY || ONLY.includes(x.id));

@@ -1,4 +1,5 @@
-# Süzgeç answer-quality A/B with real models via GitHub Models (no API key: the job's GITHUB_TOKEN with models: read).
+# Süzgeç answer-quality A/B with real models. GitHub Models (the free option) was retired on 30 July 2026, so this
+# needs an OpenAI-compatible key that the owner stores as the repository secret LLM_API_KEY (never in code or chat).
 # Runs on pushes to rd/*-llm-ab branches that touch the A/B files, or by hand. Read-only: results go to the log
 # and to the llm-ab artifact; nothing is committed or deployed.
 name: LLM A/B
@@ -9,7 +10,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  models: read
 jobs:
   ab:
     runs-on: ubuntu-latest
@@ -20,19 +20,14 @@ jobs:
         with: { node-version: "lts/*" }
       - run: npm ci
         working-directory: suzgec
-      - name: Probe endpoints
-        env: { T: "${{ secrets.GITHUB_TOKEN }}" }
-        run: |
-          B='{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Say OK2"}],"max_tokens":5}'
-          for u in https://models.github.ai/inference/chat/completions https://models.github.ai/orgs/aslanklc04/inference/chat/completions; do
-            echo "== $u"; curl -sS -i -X POST "$u" -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" -d "$B" | head -c 700; echo; done
-          echo "== azure"; curl -sS -i -X POST https://models.inference.ai.azure.com/chat/completions -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Say OK2"}],"max_tokens":5}' | head -c 700; echo
       - name: A/B with real models
         working-directory: suzgec
         env:
-          LLM_API_KEY: ${{ secrets.GITHUB_TOKEN }}
-          LLM_MODELS: openai/gpt-4.1-mini
-          ONLY: web-ltv
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://openrouter.ai/api/v1' }}
+          LLM_MODELS: ${{ vars.LLM_MODELS || 'openai/gpt-4.1-mini' }}
+          MAX_IN: "100000"
+          GAP_MS: "500"
         run: node bench/llm-ab.mjs
       - if: always()
         uses: actions/upload-artifact@v4
