@@ -16,7 +16,9 @@ const adaylar = {};
 for (const [kat, sorgular] of Object.entries(KATEGORI)) {
   const gorulen = new Map();
   for (const q of sorgular) {
-    const r = await fetch(`${CDP}/search?query=${encodeURIComponent(q)}&limit=50`, { headers: UA }).then((x) => x.json()).catch(() => null);
+    const yr = await fetch(`${CDP}/search?query=${encodeURIComponent(q)}&limit=20`, { headers: UA }).catch(() => null);
+    const r = yr ? await yr.json().catch(() => null) : null;
+    console.log("search", q, yr?.status, Array.isArray(r?.items) ? r.items.length : JSON.stringify(r).slice(0, 160));
     for (const it of r?.items || r?.resources || []) {
       const url = String(it.resource?.url || it.resource || "");
       if (!url || gorulen.has(url)) continue;
