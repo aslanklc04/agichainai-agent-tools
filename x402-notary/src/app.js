@@ -31,7 +31,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.13.1";
+export const SURUM = "1.13.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -291,6 +291,15 @@ export function uygulamaKur(ay) {
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
   app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
+  // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
+  // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
+  let destek = null;
+  app.get("/x402/supported", async (c) => {
+    try {
+      if (!destek || Date.now() - destek.t > 600_000) destek = { t: Date.now(), v: await ay.facilitator.getSupported() };
+      return json(c, { facilitator: ay.facilitatorName || null, checkedAt: new Date(destek.t).toISOString(), ...destek.v });
+    } catch (e) { return json(c, { error: "facilitator unreachable: " + String(e.message || e).slice(0, 200) }, 503); }
+  });
   // Dizinler (x402scan vb.) API kökünde /favicon.ico arar: sitedeki AGI simgesine yönlendir.
   app.get("/favicon.ico", (c) => c.redirect("https://www.agichainai.com/assets/agi-token-256.png", 301));
   app.get("/llms.txt", (c) => {
