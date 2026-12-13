@@ -28,9 +28,10 @@ export function looksLikeCsv(s) {
 
 const get = (r, f) => { if (r == null) return undefined; if (f in r) return r[f]; return String(f).split(".").reduce((o, k) => (o == null ? undefined : o[k]), r); };
 const cmp = (a, b) => (a === b ? 0 : a == null ? -1 : b == null ? 1 : typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)));
+const OP_ALIAS = { eq: "=", "==": "=", ne: "!=", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 const test = (r, w) => {
   const v = get(r, w.field), x = w.value;
-  switch (w.op || "=") {
+  switch (OP_ALIAS[w.op] || w.op || "=") {
     case "=": return v == x; // loose on purpose: "10" == 10 from CSV
     case "!=": return v != x;
     case ">": return v > x; case ">=": return v >= x; case "<": return v < x; case "<=": return v <= x;
@@ -38,7 +39,7 @@ const test = (r, w) => {
     case "startsWith": return String(v ?? "").toLowerCase().startsWith(String(x).toLowerCase());
     case "in": return Array.isArray(x) && x.some((y) => y == v);
     case "exists": return x === false ? v == null : v != null;
-    default: throw Object.assign(new Error("unknown op " + w.op), { status: 400 });
+    default: throw Object.assign(new Error("unknown op " + w.op + " in where (use = != > >= < <= contains startsWith in exists)"), { status: 400 });
   }
 };
 const AGG = {
@@ -50,8 +51,24 @@ const AGG = {
   countDistinct: (vs) => new Set(vs.map((v) => JSON.stringify(v))).size,
 };
 
+// Accepts friendly shorthands (groupBy "f", where/sort/aggs as one object, select "a,b") and rejects malformed specs
+// with a 400 that shows the expected shape, instead of failing deep inside the query.
+const bad = (m) => Object.assign(new Error(m + ' — expected e.g. {"where":[{"field":"status","op":"eq","value":"open"}],"groupBy":["b"],"aggs":[{"fn":"count"},{"fn":"sum","field":"amount"}],"sort":[{"field":"count","dir":"desc"}],"limit":20}'), { status: 400 });
+function normSpec(spec) {
+  if (spec == null || typeof spec !== "object") throw bad("table query must be an object");
+  const arr = (v, name, isStr) => {
+    if (v == null) return undefined;
+    if (typeof v === "string" && isStr) v = v.split(",").map((x) => x.trim()).filter(Boolean);
+    if (!Array.isArray(v)) v = [v];
+    if (v.some((x) => (isStr ? typeof x !== "string" : !x || typeof x !== "object"))) throw bad(`"${name}" has the wrong shape`);
+    return v;
+  };
+  return { ...spec, where: arr(spec.where, "where"), groupBy: arr(spec.groupBy, "groupBy", true), select: arr(spec.select, "select", true), aggs: arr(spec.aggs, "aggs"), sort: arr(spec.sort, "sort") };
+}
+
 export function runQuery(rows, spec = {}) {
   if (!Array.isArray(rows)) throw Object.assign(new Error("handle does not hold a table"), { status: 400 });
+  spec = normSpec(spec);
   let r = rows;
   for (const w of spec.where || []) r = r.filter((x) => test(x, w));
   const matched = r.length;

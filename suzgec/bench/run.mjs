@@ -11,7 +11,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createSuzgec } from "../src/core/pipeline.js";
 import { MemoryStore } from "../src/core/store.js";
-import { countTokens } from "../src/core/tokens.js";
+import { o200kCount } from "../src/core/tokens.js";
+// Always measure with the exact o200k tokenizer, whatever counter the engine uses for its own budgets.
+const countTokens = (t) => (t == null ? 0 : o200kCount(typeof t === "string" ? t : JSON.stringify(t)));
 import { startProxy } from "../src/mcp/proxy.js";
 import { PassThrough } from "node:stream";
 import { lineReader } from "../src/mcp/jsonrpc.js";

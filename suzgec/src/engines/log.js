@@ -1,4 +1,4 @@
-import { countTokens } from "../core/tokens.js";
+import { countTokens } from "../core/count.js";
 // Log distillation: collapse lines that differ only in numbers, hashes, timestamps or paths into one line with a
 // count; keep every error/warning/failure line (deduplicated) with one line of context; keep the head and the tail.
 const SIGNAL = /\b(error|err!|fail(ed|ure)?|fatal|panic|exception|traceback|warn(ing)?|denied|refused|timeout|cannot|not found|undefined|assert|✘|✗)\b/i;

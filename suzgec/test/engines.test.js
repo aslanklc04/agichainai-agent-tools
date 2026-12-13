@@ -66,3 +66,12 @@ test("diff: number of changed lines matches an independent LCS on random edits",
   }
   assert.equal(lineDiff("a\nb", "a\nb").changes, 0);
 });
+
+test("table: shorthands and aliases; malformed specs are a 400 with the expected shape", () => {
+  const rows = [{ s: "open", n: 1 }, { s: "open", n: 2 }, { s: "closed", n: 5 }];
+  const r = runQuery(rows, { where: { field: "s", op: "eq", value: "open" }, groupBy: "s", aggs: { fn: "sum", field: "n" } });
+  assert.deepEqual(r.rows, [{ s: "open", sum_n: 3 }]);
+  assert.equal(runQuery(rows, { where: [{ field: "n", op: "gte", value: 2 }] }).matched, 2);
+  assert.throws(() => runQuery(rows, { groupBy: 5 }), (e) => e.status === 400 && /wrong shape/.test(e.message));
+  assert.throws(() => runQuery(rows, "x"), (e) => e.status === 400);
+});
