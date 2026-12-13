@@ -1,0 +1,20 @@
+# Smithery: how to start this MCP server (stdio). Read-only unless AGENT_PRIVATE_KEY is set.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      agiRpcUrl:
+        type: string
+        description: Base mainnet RPC URL (default https://mainnet.base.org)
+      agentPrivateKey:
+        type: string
+        description: Key of a dedicated agent hot wallet with small balances. Leave empty for read-only use.
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', '-p', 'agichainai-agent-tools', 'agichainai-mcp'],
+      env: Object.assign({}, config.agiRpcUrl ? { AGI_RPC_URL: config.agiRpcUrl } : {}, config.agentPrivateKey ? { AGENT_PRIVATE_KEY: config.agentPrivateKey } : {})
+    })
+  exampleConfig:
+    agiRpcUrl: https://mainnet.base.org
