@@ -1,0 +1,22 @@
+{
+ "at": "2026-12-13T08:35:28.506Z",
+ "olcut": "kategori basina en az 3 satici 3/3 gecerli 402 + fiyat ve payTo ilanla ayni",
+ "kategoriOzet": {
+  "web-search": {
+   "aday": 0,
+   "ucteUc": 0,
+   "ucteUcVeFiyatAyni": 0
+  },
+  "gas": {
+   "aday": 0,
+   "ucteUc": 0,
+   "ucteUcVeFiyatAyni": 0
+  },
+  "crypto-price": {
+   "aday": 0,
+   "ucteUc": 0,
+   "ucteUcVeFiyatAyni": 0
+  }
+ },
+ "ozet": []
+}

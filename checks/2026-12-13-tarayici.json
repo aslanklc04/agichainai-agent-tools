@@ -1,5 +1,5 @@
 {
- "at": "2026-12-13T08:28:58.950Z",
+ "at": "2026-12-13T08:36:16.887Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
@@ -19,7 +19,7 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 152
+     "enYavasMs": 217
     }
    }
   },
@@ -40,10 +40,10 @@
    "basarisizIstekler": [],
    "rpc": {
     "base-rpc.publicnode.com": {
-     "istek": 54,
-     "tamam": 54,
+     "istek": 53,
+     "tamam": 53,
      "hata": 0,
-     "enYavasMs": 508
+     "enYavasMs": 430
     }
    }
   },
@@ -61,7 +61,7 @@
      "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 41
+     "enYavasMs": 56
     }
    }
   }
