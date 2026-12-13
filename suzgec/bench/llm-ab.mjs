@@ -36,7 +36,13 @@ async function chat(model, messages, tools) {
   for (let attempt = 0; attempt < 6; attempt++) {
     const wait = last + GAP_MS - Date.now(); if (wait > 0) await sleep(wait);
     last = Date.now();
-    const r = await fetch(`${BASE}/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ model, messages, max_tokens: 400, temperature: 0, ...(tools ? { tools } : {}) }) });
+    // GitHub Models redirects; a plain fetch would turn the POST into a GET, so follow redirects by hand.
+    let url = `${BASE}/chat/completions`, r;
+    for (let hop = 0; hop < 4; hop++) {
+      r = await fetch(url, { method: "POST", redirect: "manual", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json", accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" }, body: JSON.stringify({ model, messages, max_tokens: 400, temperature: 0, ...(tools ? { tools } : {}) }) });
+      if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location"), url).href; console.error("redirect →", url); continue; }
+      break;
+    }
     const text = await r.text(); let j; try { j = JSON.parse(text); } catch { j = { raw: text }; }
     if (r.status === 429) { const ra = Number(r.headers.get("retry-after")) || 30; console.error(`429, waiting ${ra}s`); if (ra > 600) throw new Error("daily rate limit: " + text.slice(0, 200)); await sleep(ra * 1000); continue; }
     if (!r.ok) throw new Error(`${r.status} ${text.slice(0, 300)}`);
