@@ -1,72 +1,14 @@
 {
- "at": "2026-12-13T10:03:43.986Z",
- "blok": 69829242,
+ "at": "2026-12-13T12:24:10.286Z",
+ "blok": 69871374,
  "kurucu": {
   "eth": 0.000008375900663458,
   "usdc": 0.002817
  },
  "servisUsdc": 0.086503,
  "kurucuyaGelen": [],
- "kurucudanGiden": [
-  {
-   "tx": "0x9d61fc0e703779e025e3f8dfd94f832ca7dd3d72f733c54bb3bab539693bfc25",
-   "blok": 69824640,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.0023
-  },
-  {
-   "tx": "0xf002a4c38ccb341f1a3384857bac6c25eb790197babb3e9c3054a8782e865ca8",
-   "blok": 69825232,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.0023
-  },
-  {
-   "tx": "0xadde29939fdf10312053ad990abc3dd809cedc77b17c9b1ac2647ba961ef405d",
-   "blok": 69825494,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.005003
-  },
-  {
-   "tx": "0x2f4bf98b3f93f91c14ed46eb07c311b130b70e0fa974f1714d987fc28ca2673c",
-   "blok": 69828942,
-   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
-   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "usdc": 0.0023
-  }
- ],
- "servistenGiden": [
-  {
-   "tx": "0x4beb5201b6cff8e77a590f24818921a07512bd6491a0758cdb4a853d7fba525e",
-   "blok": 69824637,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
-   "usdc": 0.001
-  },
-  {
-   "tx": "0xa7f4ceb171a01175a80ce8ac65a4b444f41fb2a327341b8c15c58906f36b59eb",
-   "blok": 69825228,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0x127462e296fac1a7f5cf33ba57bb2f0fff5cd0b6",
-   "usdc": 0.001
-  },
-  {
-   "tx": "0x2b30ca65ee75d8ddc384d27a3536b566b88ea0f626060a383e7d9fba627ca1dc",
-   "blok": 69825491,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0xc49b157887e51c21cb655f39cf65d6a4c2a4c337",
-   "usdc": 0.003
-  },
-  {
-   "tx": "0xd3b6cfdcfb7c568ec084be6e9de5996b729d5c01ac0ef1667b9c2cf1920ae7ec",
-   "blok": 69828938,
-   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
-   "to": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
-   "usdc": 0.001
-  }
- ],
+ "kurucudanGiden": [],
+ "servistenGiden": [],
  "status": {
   "ok": true,
   "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -113,7 +55,7 @@
  "dizindeBizim": [
   {
    "url": "https://keyring-agent.blockchhub.link/api/send-native",
-   "upd": "2026-12-13T09:02:07Z",
+   "upd": "2026-12-13T12:16:05.143Z",
    "q": {
     "l30DaysTotalCalls": 10464,
     "l30DaysUniquePayers": 10461,
@@ -122,7 +64,7 @@
   },
   {
    "url": "https://ax1-new.vercel.app/api/dashboard/q-verdict/resource",
-   "upd": "2026-12-13T08:56:57.852Z",
+   "upd": "2026-12-13T11:55:55.881Z",
    "q": {
     "l30DaysTotalCalls": 560661,
     "l30DaysUniquePayers": 1836,
@@ -131,7 +73,7 @@
   },
   {
    "url": "https://keyring-agent.blockchhub.link/api/send-token",
-   "upd": "2026-12-13T10:00:01.534Z",
+   "upd": "2026-12-13T12:17:04.775Z",
    "q": {
     "l30DaysTotalCalls": 10655,
     "l30DaysUniquePayers": 10653,
@@ -140,7 +82,7 @@
   },
   {
    "url": "https://x402.clashofcoins.com/shop/x402/buy",
-   "upd": "2026-12-13T09:58:40.68Z",
+   "upd": "2026-12-13T12:22:14.932Z",
    "q": {
     "l30DaysTotalCalls": 208451,
     "l30DaysUniquePayers": 954,
@@ -248,7 +190,7 @@
   },
   {
    "url": "https://api.exa.ai/search",
-   "upd": "2026-12-13T09:23:03.218Z",
+   "upd": "2026-12-13T12:06:07.671Z",
    "q": {
     "l30DaysTotalCalls": 22803,
     "l30DaysUniquePayers": 129,
@@ -257,7 +199,7 @@
   },
   {
    "url": "https://blockrun.ai/api/v1/chat/completions",
-   "upd": "2026-12-13T09:59:04.206Z",
+   "upd": "2026-12-13T12:15:51.013Z",
    "q": {
     "l30DaysTotalCalls": 60033,
     "l30DaysUniquePayers": 316,
@@ -266,7 +208,7 @@
   },
   {
    "url": "https://glim.sh/api/v1/twitter/search",
-   "upd": "2026-12-13T05:23:41.18Z",
+   "upd": "2026-12-13T11:04:28.692Z",
    "q": {
     "l30DaysTotalCalls": 9782,
     "l30DaysUniquePayers": 39,
@@ -311,7 +253,7 @@
   },
   {
    "url": "https://api.kadec0.xyz/v1/token-price",
-   "upd": "2026-12-13T09:55:32.413Z",
+   "upd": "2026-12-13T12:09:53.591Z",
    "q": {
     "l30DaysTotalCalls": 4472,
     "l30DaysUniquePayers": 52,
@@ -383,7 +325,7 @@
   },
   {
    "url": "https://api.stablecoingateways.com/v1/fx/rates",
-   "upd": "2026-12-13T05:23:03.745Z",
+   "upd": "2026-12-13T11:16:07.104Z",
    "q": {
     "l30DaysTotalCalls": 568,
     "l30DaysUniquePayers": 26,
@@ -491,7 +433,7 @@
   },
   {
    "url": "https://api.anchor-x402.com/v1/price/token",
-   "upd": "2026-12-13T09:50:21.522Z",
+   "upd": "2026-12-13T10:51:49.661Z",
    "q": {
     "l30DaysTotalCalls": 1433,
     "l30DaysUniquePayers": 15,
@@ -527,7 +469,7 @@
   },
   {
    "url": "https://win.oneshotagent.com/v1/tools/search",
-   "upd": "2026-12-13T08:32:28.849Z",
+   "upd": "2026-12-13T12:01:39.86Z",
    "q": {
     "l30DaysTotalCalls": 2491,
     "l30DaysUniquePayers": 64,
@@ -644,7 +586,7 @@
   },
   {
    "url": "https://mimirapi.com/v1/ping",
-   "upd": "2026-12-13T01:18:32.555Z",
+   "upd": "2026-12-13T10:02:02.303Z",
    "q": {
     "l30DaysTotalCalls": 634,
     "l30DaysUniquePayers": 13,
@@ -653,7 +595,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
-   "upd": "2026-12-13T09:55:01.055Z",
+   "upd": "2026-12-13T12:17:51.371Z",
    "q": {
     "l30DaysTotalCalls": 8121,
     "l30DaysUniquePayers": 42,
@@ -734,7 +676,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/table-extraction",
-   "upd": "2026-12-13T09:41:46.294Z",
+   "upd": "2026-12-13T12:18:52.182Z",
    "q": {
     "l30DaysTotalCalls": 2705,
     "l30DaysUniquePayers": 47,
@@ -806,7 +748,7 @@
   },
   {
    "url": "https://api.kadec0.xyz/v1/domain-info",
-   "upd": "2026-12-13T06:53:52.293Z",
+   "upd": "2026-12-13T11:30:04.06Z",
    "q": {
     "l30DaysTotalCalls": 396,
     "l30DaysUniquePayers": 23,
@@ -833,7 +775,7 @@
   },
   {
    "url": "https://x402.telnyx.com/v1/chat/completions/_t/llama-3.3-70b",
-   "upd": "2026-12-13T05:55:09.681Z",
+   "upd": "2026-12-13T11:54:52.428Z",
    "q": {
     "l30DaysTotalCalls": 315,
     "l30DaysUniquePayers": 12,
@@ -851,7 +793,7 @@
   },
   {
    "url": "https://fetch.halowerk.com/extract",
-   "upd": "2026-12-13T09:00:56.76Z",
+   "upd": "2026-12-13T10:02:43.691Z",
    "q": {
     "l30DaysTotalCalls": 473,
     "l30DaysUniquePayers": 11,
@@ -878,7 +820,7 @@
   },
   {
    "url": "https://blockrun.ai/api/v1/pm/polymarket/markets",
-   "upd": "2026-12-13T00:04:12.363Z",
+   "upd": "2026-12-13T12:00:08.19Z",
    "q": {
     "l30DaysTotalCalls": 501,
     "l30DaysUniquePayers": 74,
@@ -905,7 +847,7 @@
   },
   {
    "url": "https://kronossignals.com/api/v1/funding-extremes",
-   "upd": "2026-12-12T12:02:41.82Z",
+   "upd": "2026-12-13T12:02:41.466Z",
    "q": {
     "l30DaysTotalCalls": 84,
     "l30DaysUniquePayers": 14,
@@ -932,7 +874,7 @@
   },
   {
    "url": "https://win.oneshotagent.com/v1/tools/web-read",
-   "upd": "2026-12-13T09:37:25.09Z",
+   "upd": "2026-12-13T11:55:34.98Z",
    "q": {
     "l30DaysTotalCalls": 45806,
     "l30DaysUniquePayers": 25,
@@ -950,7 +892,7 @@
   },
   {
    "url": "https://api.nansen.ai/api/v1/token-screener",
-   "upd": "2026-12-13T09:54:38.266Z",
+   "upd": "2026-12-13T12:08:53.042Z",
    "q": {
     "l30DaysTotalCalls": 620,
     "l30DaysUniquePayers": 28,
@@ -986,7 +928,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/meadow",
-   "upd": "2026-12-13T09:58:16.972Z",
+   "upd": "2026-12-13T12:22:17.667Z",
    "q": {
     "l30DaysTotalCalls": 12574,
     "l30DaysUniquePayers": 27,
@@ -995,7 +937,7 @@
   },
   {
    "url": "https://x402.ottoai.services/crypto-news",
-   "upd": "2026-12-12T19:08:06.462Z",
+   "upd": "2026-12-13T10:27:07.357Z",
    "q": {
     "l30DaysTotalCalls": 265,
     "l30DaysUniquePayers": 33,
@@ -1029,17 +971,27 @@
    "bizim": null
   },
   "AGIChainAI Router": {
-   "sonuc": 12,
+   "sonuc": 11,
    "bizimSira": 4,
    "bizim": "https://agichainai-notary.aslanklc04.workers.dev/tx-check"
   },
   "delivery guaranteed token price": {
-   "sonuc": 15,
+   "sonuc": 13,
    "bizimSira": 13,
    "bizim": "https://agichainai-notary.aslanklc04.workers.dev/route/token-price"
   },
   "delivery guaranteed markdown web page": {
    "sonuc": 2,
+   "bizimSira": null,
+   "bizim": null
+  },
+  "AGIChainAI Router web-extract": {
+   "sonuc": 8,
+   "bizimSira": 6,
+   "bizim": "https://agichainai-notary.aslanklc04.workers.dev/route/web-search"
+  },
+  "fetch public web page as clean Markdown guaranteed": {
+   "sonuc": 11,
    "bizimSira": null,
    "bizim": null
   }
