@@ -1,0 +1,10 @@
+{
+  "name": "once",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Once: an exactly-once layer for AI agents' write tools. Keeps retries of the same operation from executing twice.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "test": "node --test test/*.test.js", "sim": "node bench/sim.mjs" },
+  "engines": { "node": ">=20" }
+}

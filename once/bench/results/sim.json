@@ -1,0 +1,120 @@
+{
+ "at": "2026-12-13T17:09:14.308Z",
+ "episodesPerCell": 2000,
+ "agentTimeoutMs": 60,
+ "maxAttempts": 3,
+ "profiles": {
+  "light": {
+   "late": 0.08,
+   "lostAck": 0.05,
+   "errAfter": 0.03
+  },
+  "heavy": {
+   "late": 0.2,
+   "lostAck": 0.12,
+   "errAfter": 0.08
+  }
+ },
+ "cells": {
+  "light/A": {
+   "episodes": 2000,
+   "duplicateEpisodes": 329,
+   "duplicatePct": 16.45,
+   "duplicatesWhereAgentReportedSuccess": 95.7,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 382
+  },
+  "light/B": {
+   "episodes": 2000,
+   "duplicateEpisodes": 55,
+   "duplicatePct": 2.75,
+   "duplicatesWhereAgentReportedSuccess": 92.7,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 57
+  },
+  "light/C": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 4,
+   "missingOnIntendedRepeat": 4,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 0
+  },
+  "light/D": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 20,
+   "missingOnIntendedRepeat": 20,
+   "unknownOutcomeEpisodes": 153,
+   "extraCharges": 0
+  },
+  "light/E": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 0
+  },
+  "heavy/A": {
+   "episodes": 2000,
+   "duplicateEpisodes": 737,
+   "duplicatePct": 36.85,
+   "duplicatesWhereAgentReportedSuccess": 79.4,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 1050
+  },
+  "heavy/B": {
+   "episodes": 2000,
+   "duplicateEpisodes": 117,
+   "duplicatePct": 5.85,
+   "duplicatesWhereAgentReportedSuccess": 72.6,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 120
+  },
+  "heavy/C": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 23,
+   "missingOnIntendedRepeat": 23,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 0
+  },
+  "heavy/D": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 42,
+   "missingOnIntendedRepeat": 42,
+   "unknownOutcomeEpisodes": 392,
+   "extraCharges": 0
+  },
+  "heavy/E": {
+   "episodes": 2000,
+   "duplicateEpisodes": 0,
+   "duplicatePct": 0,
+   "duplicatesWhereAgentReportedSuccess": 0,
+   "missingEpisodes": 0,
+   "missingOnIntendedRepeat": 0,
+   "unknownOutcomeEpisodes": 0,
+   "extraCharges": 0
+  }
+ }
+}
