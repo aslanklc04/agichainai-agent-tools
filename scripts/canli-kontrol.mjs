@@ -80,6 +80,7 @@ const httpChecks = {
   "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
   "worker /route": W + "/route",
   "worker /route/selftest": W + "/route/selftest",
+  "worker POST /compress (402 probe)": [W + "/compress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content: "live check" }) }],
   "worker POST /route/token-price (402 probe)": [W + "/route/token-price", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: { symbol: "ETH" } }) }],
   "site /": SITE + "/",
   "site /borrow/": SITE + "/borrow/",
@@ -96,6 +97,7 @@ for (const [k, u] of Object.entries(httpChecks)) {
   if (k.startsWith("worker /status")) out.http[k].body = r.body;
   if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
   if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
+  if (k.startsWith("worker POST /compress")) { out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 600) : JSON.stringify(r.body).slice(0, 600); out.http[k].amount = r.body?.accepts?.[0]?.amount; out.http[k].freeDaily = r.body?.holderAccess?.dailyLimit; out.http[k].bazaar = !!r.body?.extensions?.bazaar; }
   if (k.startsWith("worker /route")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 1500) : JSON.stringify(r.body).slice(0, 1500);
   if (k.includes("/borrow/alerts") || k.includes("/tx-check")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 300) : JSON.stringify(r.body).slice(0, 300);
   if (k.startsWith("worker /openapi.json") && r.body?.paths) out.http[k].body = { version: r.body.info?.version, paths: Object.keys(r.body.paths).length };

@@ -27,10 +27,11 @@ import { mainnet } from "viem/chains";
 import { yonlendiriciKur, saticiPolitikasi, teklif as rotaTeklifi } from "./yonlendirici.js";
 import { GOREVLER, KATALOG, GIRDI_GECERLI } from "./yonlendirici-katalog.js";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
+import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.12.2";
+export const SURUM = "1.13.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -254,6 +255,7 @@ export function uygulamaKur(ay) {
       "/base/gas": { get: { operationId: "baseGas", summary: "Live Base gas and suggested EIP-1559 fees", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, responses: { "200": { description: "Gas" }, "402": { description: "Payment required" } } } },
       "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest V2-style pool", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
       "/base/balance": { get: { operationId: "baseBalance", summary: "ETH and ERC-20 balances of a Base address", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Balances" }, "402": { description: "Payment required" } } } },
+      "/compress": { post: { operationId: "compress", summary: "Shrink a large tool output (HTML, JSON, CSV, log, text) before it enters the model's context", description: "Stateless: nothing is stored. Readable page text, JSON records as a schema + preview, logs reduced to errors, optional focus; add a query object for exact answers (grep, table, slice, section, get, full). Invalid input returns 400 and is never charged.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: SZ_FIYAT.replace("$", "") } }, parameters: [{ name: "AGI-HOLDER", in: "header", required: false, schema: { type: "string" }, description: "free with an active AGI pass" }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["content"], properties: { content: { type: "string", maxLength: SZ_MAX_KARAKTER }, focus: { type: "string", maxLength: 200 }, budget: { type: "integer", minimum: 200, maximum: 8000 }, query: { type: "object" } } } } } }, responses: { "200": { description: "Compressed content and token counts (estimate)" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid input; nothing charged" } } } },
       ...Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => ["/route/" + k, { post: { operationId: "route_" + k.replace(/-/g, "_"), summary: "Delivery-guaranteed " + k + ": charged only if a seller returns a valid result", description: g.aciklama + " We route to the most reliable x402 seller, validate the answer and return one normalized schema. If no seller delivers, your payment is never settled. Send the same idempotencyKey to retry safely without a second charge.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(6) } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["input"], properties: { input: { type: "object" }, idempotencyKey: { type: "string" } } } } } }, responses: { "200": { description: "Delivered result (normalized + raw) and the seller used" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid input; nothing charged" }, "502": { description: "No seller delivered; your payment was not settled" } } } }])),
       "/tx-check": { post: { operationId: "txCheck", summary: "Pre-sign transaction check: simulate from the signer and return ALLOW / WARN / BLOCK with reasons", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: T_USD } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, data: { type: "string" }, value: { type: "string" }, expect: { type: "object" } } } } } }, responses: { "200": { description: "Verdict" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
       "/tx-check/lite": { post: { operationId: "txCheckLite", summary: "Free pre-sign verdict (codes only)", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"] } } } }, responses: { "200": { description: "Verdict" }, "429": { description: "Daily free limit reached" } } } },
@@ -287,7 +289,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   app.get("/llms.txt", (c) => {
     const d = (x) => "$" + x;
@@ -301,6 +303,9 @@ export function uygulamaKur(ay) {
       "## Delivery-guaranteed router (pay only if you get a result)",
       ...Object.entries(GOREVLER).map(([k, g]) => `- POST ${ay.publicUrl}/route/${k} {"input": …} (${"$" + (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(4)}): ${g.aciklama}`),
       "  Your payment is verified first and settled only after a seller returns a valid result; if none does, you are not charged. Same idempotencyKey = no second charge. List: GET " + ay.publicUrl + "/route",
+      "",
+      "## Context compression (Süzgeç)",
+      `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): Süzgeç shrinks a large tool output (HTML, JSON, CSV, log, text) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
@@ -341,6 +346,7 @@ export function uygulamaKur(ay) {
         "POST /notarize": { price: typeof ay.price === "string" ? ay.price + " USDC" : ay.price, body: { hash: "0x + 64 hex chars (SHA-256 of your data)", label: "optional, up to ~50 characters" }, paid: "x402 (exact, USDC on Base)" },
         "POST /pass/activate": { price: "free", body: { tx: "0x… hash of a transaction that burned at least 1,000,000 AGI (transfer to 0x…dEaD)" }, description: "Activates a 30-day AGI pass for the burning wallet (2x burn = 60 days, up to 12x). With a pass, send the signed AGI-HOLDER header for free paid-endpoint calls within daily limits. Status: GET /pass/{address}" },
         "GET /hold/{address}": { price: "free", description: "AGI holding tier: wallets whose lowest AGI balance over the last 24 hours is at least the threshold get 1/10 of the pass limits free, with the same AGI-HOLDER header. Nothing is burned or locked; no reward or yield." },
+        "POST /compress": { price: SZ_FIYAT + " USDC (free " + SZ_GUN + "/day with an AGI pass)", body: { content: "tool output: HTML, JSON, CSV, log or text (max " + SZ_MAX_KARAKTER + " chars)", focus: "optional", budget: "optional 200-8000 tokens", query: "optional {op: grep|table|slice|section|get|full, …}" }, description: "Süzgeç: shrinks a large tool output before it enters the model's context; nothing is stored" },
         "GET /verdicts/stats": { price: "free", description: "Public log: paid verdicts by service and verdict, receipts per day" },
         "POST /receipt/verify": { price: "free", body: { receipt: "the receipt object from a paid response" }, description: "Checks a verdict receipt: hash intact, signed by the AGIChainAI service wallet, present in the public log" },
         "POST /tx-check": { price: "$0.01 USDC", body: { from: "0x… (signer)", to: "0x…", data: "0x…", value: "wei", expect: { maxSpendEth: "optional", mustReceive: "optional token" } }, description: "Pre-sign check: the transaction is simulated from the signer's own address; ALLOW / WARN / BLOCK with balance changes, approvals and reasons. ALLOW/WARN answers include an Agent Shield approval (EIP-712, valid once, 10 minutes) that ShieldWallet / ShieldGuard contracts require before running the call: https://agichainai.com/exchange/shield.html", paid: "x402 (exact, USDC on Base)" },
@@ -703,6 +709,25 @@ export function uygulamaKur(ay) {
     const a = String(c.req.query("address") || ""), tk = String(c.req.query("tokens") || "").split(",").map((x) => x.trim()).filter(Boolean);
     return odemeli(c, { etiket: "BALANCE", bazaar: bakiyeB, kaynak: veriKaynak("/base/balance", "ETH and ERC-20 balances of any Base address (up to 20 tokens per call), plus whether it is a contract.", ["balance", "wallet"]), uret: () => bakiyeBilgisi(okur, a, tk) });
   });
+
+  // ───────── Süzgeç: büyük araç çıktısını ajanın bağlamına girmeden küçültür ($0.01; AGI geçişiyle günde 25 ücretsiz) ─────────
+  // Durumsuz: içerik yalnızca istek süresince bellekte işlenir, saklanmaz. Ödeme ancak sonuç üretildikten sonra tahsil edilir.
+  const SZ_USD = SZ_FIYAT.replace("$", "");
+  const SZ_ORNEK = { content: "[suzgec] passages most relevant to \"pricing\":\n## Pricing\nPay per call in USDC …", engine: "html+focus", tokens: { raw: 15355, delivered: 252, saved: 15103, savedPct: 98.4, counter: "estimate" } };
+  const SZ_SEMA = { properties: { content: { type: "string", description: `Tool output to shrink: HTML, JSON, CSV, log or text (max ${SZ_MAX_KARAKTER} characters)` }, focus: { type: "string", description: "Optional: what you are looking for; keeps the most relevant passages" }, budget: { type: "integer", description: "Target size in tokens, 200-8000 (default 1500)" }, query: { type: "object", description: 'Optional: get exact data instead of a summary: {"op":"grep","pattern":"…"} | {"op":"table","where":[…],"groupBy":[…],"aggs":[…]} | {"op":"slice","from":1,"to":80} | {"op":"section","heading":"…"} | {"op":"get","path":"a.b"} | {"op":"full"}' } }, required: ["content"] };
+  const szBazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { content: "<html>…</html>", focus: "pricing", budget: 1500 }, inputSchema: SZ_SEMA, output: { example: SZ_ORNEK } });
+  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Süzgeç context compressor for AI agents: send a large tool output (web page HTML, JSON API response, CSV, CI/npm log, text) and get back what the model needs at a fraction of the tokens: readable page text with links, JSON records summarized with a queryable schema, logs reduced to errors with repeats collapsed, optional focus on your question; then exact answers with query ops (grep, table group/sum/count, slice, section, get). Median 88% fewer tokens on our published 44-case benchmark with 44/44 answers preserved. Nothing is stored. $${SZ_USD} USDC per call, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Suzgec", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  app.post("/compress", async (c) => {
+    // Ücretsiz plan CPU sınırı: aşırı büyük gövdeyi JSON olarak ayrıştırmadan reddet (hiç tahsilat yok).
+    const tavan = SZ_MAX_KARAKTER * 4 + 4096;
+    const cokBuyuk = () => json(c, { error: `body too large; "content" is limited to ${SZ_MAX_KARAKTER} characters per call; nothing was charged.` }, 413);
+    if (Number(c.req.header("content-length") || 0) > tavan) return cokBuyuk();
+    let metin = ""; try { metin = await c.req.text(); } catch {}
+    if (metin.length > tavan) return cokBuyuk();
+    let g = null; try { g = JSON.parse(metin); } catch {}
+    return odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: () => suzgecIsle(suzgecGirdi(g)) });
+  });
+  app.get("/compress", (c) => json(c, { error: "POST JSON {\"content\": \"…\", \"focus\": \"optional\", \"budget\": 1500, \"query\": {optional}}", price: `$${SZ_USD} USDC per call (x402), or free ${SZ_GUN}/day with an AGI pass`, docs: ay.publicUrl + "/openapi.json" }, 405, { Allow: "POST" }));
 
   // ───────── AGI geçişi (30 gün; AGI yakılarak alınır) ─────────
   app.post("/pass/activate", async (c) => {
