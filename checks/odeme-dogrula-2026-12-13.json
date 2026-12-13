@@ -1,11 +1,11 @@
 {
- "at": "2026-12-13T09:58:33.280Z",
- "blok": 69827689,
+ "at": "2026-12-13T10:03:43.986Z",
+ "blok": 69829242,
  "kurucu": {
   "eth": 0.000008375900663458,
-  "usdc": 0.005117
+  "usdc": 0.002817
  },
- "servisUsdc": 0.085203,
+ "servisUsdc": 0.086503,
  "kurucuyaGelen": [],
  "kurucudanGiden": [
   {
@@ -28,6 +28,13 @@
    "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
    "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
    "usdc": 0.005003
+  },
+  {
+   "tx": "0x2f4bf98b3f93f91c14ed46eb07c311b130b70e0fa974f1714d987fc28ca2673c",
+   "blok": 69828942,
+   "from": "0x0f3a5d0f1977c2b3863a6903ed18568c55700426",
+   "to": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "usdc": 0.0023
   }
  ],
  "servistenGiden": [
@@ -51,6 +58,13 @@
    "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
    "to": "0xc49b157887e51c21cb655f39cf65d6a4c2a4c337",
    "usdc": 0.003
+  },
+  {
+   "tx": "0xd3b6cfdcfb7c568ec084be6e9de5996b729d5c01ac0ef1667b9c2cf1920ae7ec",
+   "blok": 69828938,
+   "from": "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6",
+   "to": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
+   "usdc": 0.001
   }
  ],
  "status": {
@@ -62,7 +76,7 @@
   "lastSettlement": null,
   "agiBurnedByNotary": "1755.080097204241153284",
   "serviceWalletEth": "0.000141632402610544",
-  "serviceWalletUsdc": "0.085203"
+  "serviceWalletUsdc": "0.086503"
  },
  "funnelBugun": {
   "date": "2026-12-13",
@@ -117,7 +131,7 @@
   },
   {
    "url": "https://keyring-agent.blockchhub.link/api/send-token",
-   "upd": "2026-12-13T09:03:51.291Z",
+   "upd": "2026-12-13T10:00:01.534Z",
    "q": {
     "l30DaysTotalCalls": 10655,
     "l30DaysUniquePayers": 10653,
@@ -126,7 +140,7 @@
   },
   {
    "url": "https://x402.clashofcoins.com/shop/x402/buy",
-   "upd": "2026-12-13T09:48:41.127Z",
+   "upd": "2026-12-13T09:58:40.68Z",
    "q": {
     "l30DaysTotalCalls": 208451,
     "l30DaysUniquePayers": 954,
@@ -243,7 +257,7 @@
   },
   {
    "url": "https://blockrun.ai/api/v1/chat/completions",
-   "upd": "2026-12-13T09:43:57.488Z",
+   "upd": "2026-12-13T09:59:04.206Z",
    "q": {
     "l30DaysTotalCalls": 60033,
     "l30DaysUniquePayers": 316,
@@ -297,7 +311,7 @@
   },
   {
    "url": "https://api.kadec0.xyz/v1/token-price",
-   "upd": "2026-12-13T09:26:38.049Z",
+   "upd": "2026-12-13T09:55:32.413Z",
    "q": {
     "l30DaysTotalCalls": 4472,
     "l30DaysUniquePayers": 52,
@@ -477,7 +491,7 @@
   },
   {
    "url": "https://api.anchor-x402.com/v1/price/token",
-   "upd": "2026-12-13T09:48:23.091Z",
+   "upd": "2026-12-13T09:50:21.522Z",
    "q": {
     "l30DaysTotalCalls": 1433,
     "l30DaysUniquePayers": 15,
@@ -639,7 +653,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
-   "upd": "2026-12-13T09:42:11.357Z",
+   "upd": "2026-12-13T09:55:01.055Z",
    "q": {
     "l30DaysTotalCalls": 8121,
     "l30DaysUniquePayers": 42,
@@ -936,7 +950,7 @@
   },
   {
    "url": "https://api.nansen.ai/api/v1/token-screener",
-   "upd": "2026-12-13T09:44:25.189Z",
+   "upd": "2026-12-13T09:54:38.266Z",
    "q": {
     "l30DaysTotalCalls": 620,
     "l30DaysUniquePayers": 28,
@@ -945,7 +959,7 @@
   },
   {
    "url": "https://api.agentsearchhq.com/x402/v1/search",
-   "upd": "2026-12-13T09:00:53.837Z",
+   "upd": "2026-12-13T09:51:13.967Z",
    "q": {
     "l30DaysTotalCalls": 226,
     "l30DaysUniquePayers": 11,
@@ -972,7 +986,7 @@
   },
   {
    "url": "https://agent.pocket.network/v1/meadow",
-   "upd": "2026-12-13T09:48:50.145Z",
+   "upd": "2026-12-13T09:58:16.972Z",
    "q": {
     "l30DaysTotalCalls": 12574,
     "l30DaysUniquePayers": 27,
