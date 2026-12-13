@@ -48,3 +48,40 @@ const bozuk = { get: async () => { throw new Error("kv down"); }, put: async () 
 assert.equal(await huniSay(bozuk, { path: "/tx-check/lite", status: 200 }, T), true);
 ok("KV okuma hatası fırlatmaz");
 console.log(`huni: ${n}/6`);
+
+// 1.11.1: method/status on error steps, client classes, 405 on GET for POST-only tools
+{
+  const { uaSinifi } = await import("../src/huni.js");
+  assert.equal(uaSinifi(""), "none");
+  assert.equal(uaSinifi("x402-fetch/1.0"), "x402Client");
+  assert.equal(uaSinifi("Mozilla/5.0 (compatible; Googlebot/2.1)"), "crawler");
+  assert.equal(uaSinifi("python-httpx/0.27"), "script");
+  assert.equal(uaSinifi("Mozilla/5.0 (Windows NT 10.0) Chrome/130"), "browser");
+  const m = new Map(); const kv = { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } };
+  const T = Date.parse("2026-12-12T12:00:00Z");
+  await huniSay(kv, { path: "/tx-check", status: 404, method: "GET", ua: "curl/8" }, T);
+  await huniSay(kv, { path: "/tx-check", status: 402, method: "POST", ua: "Mozilla/5.0 bot" }, T);
+  const k = JSON.parse(m.get("f:2026-12-12"));
+  assert.equal(k.paths["/tx-check paidError GET 404"], 1);
+  assert.equal(k.paths["/tx-check paywall402"], 1);
+  assert.equal(k.clients["paidError script"], 1);
+  assert.equal(k.clients["paywall402 crawler"], 1);
+  assert.ok(!JSON.stringify(k).includes("curl"), "UA must not be stored");
+  console.log("  ✔ hata adımlarında yöntem/durum, istemci sınıfları, UA saklanmıyor");
+}
+assert.equal((await import("../src/huni.js")).huniSinifi({ path: "/tx-check", status: 405 }), "wrongMethod"); console.log("  ✔ 405 = wrongMethod");
+
+// 1.11.2: error stage and payment-header flag on error paths (fixed words only)
+{
+  const m = new Map(); const kv = { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } };
+  const T = Date.parse("2026-12-13T12:00:00Z");
+  await huniSay(kv, { path: "/lp-lock", status: 503, method: "GET", odemeli: true, asama: "chain", ua: "x402-fetch/2" }, T);
+  await huniSay(kv, { path: "/base/gas", status: 503, method: "GET", odemeli: false, asama: "facilitator" }, T);
+  await huniSay(kv, { path: "/tx-check", status: 500, method: "POST", odemeli: true, asama: "<script>" }, T);
+  const k = JSON.parse(m.get("f:2026-12-13"));
+  assert.equal(k.paths["/lp-lock paidError GET 503 chain pay"], 1);
+  assert.equal(k.paths["/base/gas paidError GET 503 facilitator"], 1);
+  assert.equal(k.paths["/tx-check paidError POST 500 pay"], 1, "unknown stage words are dropped");
+  assert.equal(k.clients["paidError x402Client"], 1);
+  console.log("  ✔ hata aşaması ve ödeme başlığı işareti (yalnızca sabit kelimeler)");
+}

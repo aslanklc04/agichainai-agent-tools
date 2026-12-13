@@ -26,7 +26,7 @@ import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.11.0";
+export const SURUM = "1.11.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -113,7 +113,7 @@ export function uygulamaKur(ay) {
   sunucu.registerExtension(bazaarResourceServerExtension);
   const fiyatUsd = (Number(ay.fiyatHam) / 1e6).toFixed(2);
   let hazir = null;
-  const hazirla = () => (hazir ??= sunucu.initialize().catch((e) => { hazir = null; throw e; }));
+  const hazirla = () => (hazir ??= sunucu.initialize().catch((e) => { hazir = null; e.asama = "facilitator"; throw e; }));
 
   const kayitBul = async (ozet) => {
     const [u, a] = await Promise.all([
@@ -206,12 +206,12 @@ export function uygulamaKur(ay) {
   app.use("*", async (c, next) => {
     await next();
     try {
-      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent") }).catch(() => {});
+      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage") }).catch(() => {});
       let ctx = null; try { ctx = c.executionCtx; } catch {}
       if (ctx?.waitUntil) ctx.waitUntil(is); else await is;
     } catch {}
   });
-  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
+  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
   const GIRDI_SEMA = {
     type: "object", required: ["hash"], additionalProperties: false,
@@ -406,7 +406,9 @@ export function uygulamaKur(ay) {
       return json(c, { error: !ozetGecerli ? "hash must be 0x followed by 64 hex characters (SHA-256)" : "label: up to 50 plain ASCII characters" }, 400);
     }
 
-    const [onceki, eth] = await Promise.all([kayitBul(ozet), okur.getBalance({ address: hesap.address })]);
+    let onceki, eth;
+    try { [onceki, eth] = await Promise.all([kayitBul(ozet), okur.getBalance({ address: hesap.address })]); }
+    catch (e) { console.error("NOTARIZE_READ_FAILED", String(e.shortMessage || e.message || e)); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
     if (onceki) return json(c, { error: "This hash is already recorded; nothing was charged.", record: onceki }, 409);
 
     if (eth < ASGARI_ETH) return json(c, { error: "Service temporarily unavailable (low gas balance); nothing was charged." }, 503);
@@ -514,7 +516,7 @@ export function uygulamaKur(ay) {
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("LPLOCK_FAILED", String(e.shortMessage || e.message || e));
-      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503);
+      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" });
     }
 
     let yuk;
@@ -584,7 +586,7 @@ export function uygulamaKur(ay) {
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("TOKENCHECK_FAILED", String(e.shortMessage || e.message || e));
-      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503);
+      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" });
     }
     if (holder && !baslik) {
       const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk: H_GUN, baslik: holder, tutma: tutmaAyar(H_GUN) });
@@ -655,7 +657,7 @@ export function uygulamaKur(ay) {
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error(etiket + "_FAILED", String(e.shortMessage || e.message || e));
-      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503);
+      return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" });
     }
     if (holder && !baslik) {
       const h = await holderDogrula({ okur, kv: c.env?.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk, baslik: holder, onek, tutma: tutmaAyar(gunluk) });
@@ -748,7 +750,7 @@ export function uygulamaKur(ay) {
     if (!webhookGecerli(webhook)) return json(c, { error: "webhook must be a public https URL (no IPs, no credentials); nothing was charged." }, 400);
     let ilk;
     try { ilk = await lpKilitAnalizi(okur, ay.lp, token); }
-    catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503); }
+    catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
     let yuk; try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     let dog; try { dog = await sunucu.verifyPayment(yuk, sart, wBazaar); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); }
@@ -924,7 +926,7 @@ export function uygulamaKur(ay) {
     if (!webhookGecerli(webhook)) return json(c, { error: "webhook must be a public https URL (no IPs, no credentials); nothing was charged." }, 400);
     let r;
     try { r = await cuzdanKontrol(cuzdan, g.tokens); }
-    catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503); }
+    catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
     let odeme = null, erisim = "usdc", bitisUst = null, odeyen = null, odemeTx = null;
     if (holder && !baslik) {
       const h = await holderDogrula({ okur, kv: c.env.WATCH_KV, agi: ay.adres.agi, minimum: H_MIN, gunluk: 3, baslik: holder, onek: "gx" });
@@ -1009,8 +1011,24 @@ export function uygulamaKur(ay) {
   const borcTara = async (kv) => { try { return await alarmlariTara(kv, borcOkur, Math.floor(Date.now() / 1000)); } catch (e) { return { error: String(e.message || e).slice(0, 120) }; } };
   const tara = async (kv, { lp = true } = {}) => ({ guard: await bekciTara(kv), lp: lp ? await lpTara(kv) : null, borrow: await borcTara(kv) });
 
+  // Paid tools that only accept POST: a GET/HEAD (crawlers, indexers, curious agents) used to get a bare 404,
+  // which reads as "this resource is broken". Answer 405 with Allow: POST and how to call it instead.
+  const YALNIZ_POST = {
+    "/tx-check": { free: "/tx-check/lite (POST, same body)", example: { from: "0x…", to: "0x…", data: "0x…", value: "0" } },
+    "/notarize": { example: { hash: "0x<64 hex>", label: "optional note" } },
+    "/lp-watch": { example: { token: "0x…", webhook: "https://…" } },
+    "/exit-guard": { free: "/exit-check/lite?wallet=0x… (GET)", example: { wallet: "0x…", webhook: "https://…" } },
+  };
+  for (const [yol, b] of Object.entries(YALNIZ_POST)) {
+    app.on(["GET", "HEAD"], yol, (c) => json(c, { error: `${yol} takes POST with a JSON body (x402: the unpaid POST returns 402 with the price and payment terms).`, method: "POST", example: b.example, ...(b.free ? { freeAlternative: b.free } : {}), docs: ay.publicUrl + "/openapi.json" }, 405, { Allow: "POST, OPTIONS" }));
+  }
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.
-  app.onError((e, c) => { console.error("ERR", e && (e.stack || e.message)); return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500); });
+  app.onError((e, c) => {
+    console.error("ERR", e && (e.stack || e.message));
+    // The payment facilitator could not be reached: say so plainly (nothing was charged) and point to the free lite checks.
+    if (e && e.asama === "facilitator") return json(c, { error: "Payment service temporarily unavailable; nothing was charged. Free lite checks still work: /tx-check/lite, /token-check/lite, /exit-check/lite.", retryAfterSeconds: 60 }, 503, { "X-Error-Stage": "facilitator", "Retry-After": "60" });
+    return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500, { "X-Error-Stage": "internal" });
+  });
   return { app, hesap, tara };
 }
