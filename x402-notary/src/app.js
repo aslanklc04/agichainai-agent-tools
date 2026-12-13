@@ -30,7 +30,7 @@ import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.12.1";
+export const SURUM = "1.12.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1052,15 +1052,23 @@ export function uygulamaKur(ay) {
     catch (e) { return { odendi, hata: String((e && e.message) || e).slice(0, 120) }; }
   };
   const yonUsd = (atomik) => "$" + (Number(atomik) / 1e6).toFixed(6);
+  // Bazaar (Coinbase dizini) bilgisi: dizin bir kaynağı ancak tahsilatla birlikte bu uzantı gelirse ekler.
+  const YON_ORNEK = {
+    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 500 characters)" } }, cikti: { result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "5003" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
+    "web-extract": { girdi: { url: "https://example.com" }, sema: { url: { type: "string", description: "Public http(s) page URL" } }, cikti: { result: { normalized: { markdown: "# Example Domain\n\nThis domain is for use in documentation examples..." } }, seller: "halowerk-extract", charged: "2300" }, etiket: ["scrape", "markdown", "web-extract", "guaranteed-delivery", "router"] },
+    "token-price": { girdi: { symbol: "ETH" }, sema: { symbol: { type: "string", description: "Token symbol, e.g. ETH, BTC, USDC" } }, cikti: { result: { normalized: { symbol: "ETH", usd: 1486.09 } }, seller: "anchor-price", charged: "2300" }, etiket: ["token-price", "crypto-price", "usd", "guaranteed-delivery", "router"] },
+  };
+  const yonBazaar = Object.fromEntries(Object.entries(YON_ORNEK).map(([k, o]) => [k, declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { input: o.girdi }, inputSchema: { properties: { input: { type: "object", properties: o.sema, required: Object.keys(o.sema) }, idempotencyKey: { type: "string", description: "Optional. Same key never charges twice." } }, required: ["input"] }, output: { example: o.cikti } })]));
   const yonIsle = async (c, gorev, govde) => {
     const g = GOREVLER[gorev];
     if (!g) return json(c, { error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     await hazirla();
     const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(gorev).ajanFiyati;
-    const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled.", mimeType: "application/json" };
+    const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled. Same idempotencyKey never charges twice.", mimeType: "application/json", serviceName: "AGIChainAI Router", tags: YON_ORNEK[gorev].etiket, iconUrl: "https://agichainai.com/assets/agi-token-256.png" };
+    const bz = yonBazaar[gorev];
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300 });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bz); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const girdi = govde?.input ?? govde ?? {};
     if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
     let yuk;
@@ -1068,8 +1076,12 @@ export function uygulamaKur(ay) {
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
     const y = yonlendiriciKur({
       katalog: KATALOG, girdiGecerli: GIRDI_GECERLI, depo: yonDepo(c.env?.WATCH_KV), saticiyaOde,
-      ajanDogrula: async () => { try { const d = await sunucu.verifyPayment(yuk, sart); return { gecerli: !!d.isValid, neden: d.invalidReason, odeyen: d.payer }; } catch (e) { return { gecerli: false, neden: String(e.message || e).slice(0, 120) }; } },
-      ajanTahsil: async () => { try { const t = await sunucu.settlePayment(yuk, sart); return { basarili: !!t.success, tx: t.transaction, neden: t.errorReason, ham: t }; } catch (e) { return { basarili: false, neden: String(e.message || e).slice(0, 120) }; } },
+      ajanDogrula: async () => { try { const d = await sunucu.verifyPayment(yuk, sart, bz); return { gecerli: !!d.isValid, neden: d.invalidReason, odeyen: d.payer }; } catch (e) { return { gecerli: false, neden: String(e.message || e).slice(0, 120) }; } },
+      ajanTahsil: async () => {
+        // Bazaar kataloğu tahsilat isteğinde katalog bilgisini ve kaynağı ister; istemci göndermediyse sunucu ekler (imza bu alanları kapsamaz).
+        try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, bz); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch (e) { console.error("ROUTE_BAZAAR_ENRICH_FAILED", String(e.message || e)); }
+        try { const t = await sunucu.settlePayment(yuk, sart, bz); sonTahsil = { zaman: new Date().toISOString(), extensionResponses: t.extensionResponses || t.extensions || null }; if (t.success) await yonDepo(c.env?.WATCH_KV).put("sonBazaar", { task: gorev, ...sonTahsil }).catch(() => {}); return { basarili: !!t.success, tx: t.transaction, neden: t.errorReason, ham: t }; } catch (e) { return { basarili: false, neden: String(e.message || e).slice(0, 120) }; }
+      },
     });
     const anahtar = govde?.idempotencyKey ? String(govde.idempotencyKey).slice(0, 80) : undefined;
     const t = await y.isle({ kategori: gorev, girdi, odeme: yuk, idempotencyKey: anahtar });
@@ -1077,7 +1089,8 @@ export function uygulamaKur(ay) {
     console.log("ROUTE", JSON.stringify({ task: gorev, status: t.durum, seller: t.govde.seller, attempts: (t.govde.attempts || []).length, replay: !!t.tekrar }));
     return json(c, { ...t.govde, ...(t.tekrar ? { replay: true } : {}) }, t.durum);
   };
-  app.get("/route", (c) => json(c, {
+  app.get("/route", async (c) => json(c, {
+    lastSettlementCatalogResponse: await yonDepo(c.env?.WATCH_KV).get("sonBazaar").catch(() => null),
     name: "AGIChainAI delivery-guaranteed router",
     how: "POST /route/{task} with {\"input\": …, \"idempotencyKey\": \"optional\"}. The unpaid call returns 402 with the price. Pay with any x402 v2 client. You are charged only if a seller returns a valid result; if none does, your payment is never settled. The same idempotencyKey never charges twice.",
     tasks: Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, { description: g.aciklama, price: yonUsd(yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(k).ajanFiyati), sellers: g.saticilar.length }])),
