@@ -1,0 +1,16 @@
+{
+  "name": "suzgec",
+  "version": "0.1.0",
+  "description": "Süzgeç: a provider-neutral observation gateway for AI agents. Shrinks tool outputs before they enter the model's context, turns repeated reads into short 'unchanged' notes or diffs, keeps large data behind queryable handles, and measures every token it saves.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "suzgec-mcp": "src/mcp/cli.js", "suzgec-http": "src/http/cli.js" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bench": "node bench/run.mjs",
+    "start:http": "node src/http/cli.js",
+    "start:mcp": "node src/mcp/cli.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "js-tiktoken": "^1.0.21" }
+}
