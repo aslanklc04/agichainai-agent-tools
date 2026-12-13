@@ -24,13 +24,13 @@ import { kalkanOnayi } from "./shield.js";
 import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, alarmYuzde, ALARM_GUN } from "./borcalarm.js";
 import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
-import { yonlendiriciKur, saticiPolitikasi } from "./yonlendirici.js";
+import { yonlendiriciKur, saticiPolitikasi, teklif as rotaTeklifi } from "./yonlendirici.js";
 import { GOREVLER, KATALOG, GIRDI_GECERLI } from "./yonlendirici-katalog.js";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.11.2";
+export const SURUM = "1.12.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -254,6 +254,7 @@ export function uygulamaKur(ay) {
       "/base/gas": { get: { operationId: "baseGas", summary: "Live Base gas and suggested EIP-1559 fees", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, responses: { "200": { description: "Gas" }, "402": { description: "Payment required" } } } },
       "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest V2-style pool", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
       "/base/balance": { get: { operationId: "baseBalance", summary: "ETH and ERC-20 balances of a Base address", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Balances" }, "402": { description: "Payment required" } } } },
+      ...Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => ["/route/" + k, { post: { operationId: "route_" + k.replace(/-/g, "_"), summary: "Delivery-guaranteed " + k + ": charged only if a seller returns a valid result", description: g.aciklama + " We route to the most reliable x402 seller, validate the answer and return one normalized schema. If no seller delivers, your payment is never settled. Send the same idempotencyKey to retry safely without a second charge.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(6) } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["input"], properties: { input: { type: "object" }, idempotencyKey: { type: "string" } } } } } }, responses: { "200": { description: "Delivered result (normalized + raw) and the seller used" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid input; nothing charged" }, "502": { description: "No seller delivered; your payment was not settled" } } } }])),
       "/tx-check": { post: { operationId: "txCheck", summary: "Pre-sign transaction check: simulate from the signer and return ALLOW / WARN / BLOCK with reasons", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: T_USD } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, data: { type: "string" }, value: { type: "string" }, expect: { type: "object" } } } } } }, responses: { "200": { description: "Verdict" }, "402": { description: "Payment required" }, "400": { description: "Invalid input; nothing charged" } } } },
       "/tx-check/lite": { post: { operationId: "txCheckLite", summary: "Free pre-sign verdict (codes only)", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"] } } } }, responses: { "200": { description: "Verdict" }, "429": { description: "Daily free limit reached" } } } },
       "/exit-check": { get: { operationId: "exitCheck", summary: "Can this wallet still sell each of its positions? (full-balance sell simulated from the wallet)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: X_USD } }, parameters: [{ name: "wallet", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Exit report" }, "402": { description: "Payment required" } } } },
@@ -286,7 +287,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   app.get("/llms.txt", (c) => {
     const d = (x) => "$" + x;
@@ -296,6 +297,10 @@ export function uygulamaKur(ay) {
       "Pay per call in USDC on Base with any x402 v2 client (scheme exact). No account, no API key.",
       "Call once without payment to read the 402 terms (PAYMENT-REQUIRED header, base64). Invalid input returns 400 and is never charged.",
       "Machine-readable list with prices and schemas: " + ay.publicUrl + "/openapi.json",
+      "",
+      "## Delivery-guaranteed router (pay only if you get a result)",
+      ...Object.entries(GOREVLER).map(([k, g]) => `- POST ${ay.publicUrl}/route/${k} {"input": …} (${"$" + (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(4)}): ${g.aciklama}`),
+      "  Your payment is verified first and settled only after a seller returns a valid result; if none does, you are not charged. Same idempotencyKey = no second charge. List: GET " + ay.publicUrl + "/route",
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
