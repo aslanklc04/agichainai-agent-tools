@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-13T09:21:00.750Z",
+  "at": "2026-12-13T09:29:06.069Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 394,
+      "ms": 456,
       "len": 276,
       "body": {
         "ok": true,
@@ -19,7 +19,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 377,
+      "ms": 453,
       "len": 1002,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -56,7 +56,7 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 27,
+      "ms": 37,
       "len": 12723,
       "body": {
         "version": "1.12.1",
@@ -65,36 +65,36 @@
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 43,
+      "ms": 40,
       "len": 3298,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 33,
+      "ms": 31,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 208,
+      "ms": 313,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 7260,
+      "ms": 4030,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:21:09.077Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:29:11.415Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 110,
+      "ms": 98,
       "len": 3064,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1245,
+      "ms": 1184,
       "len": 501,
       "body": {
         "token": {
@@ -118,12 +118,12 @@
     },
     "site /": {
       "status": 200,
-      "ms": 172,
+      "ms": 160,
       "len": 28193
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 77,
+      "ms": 65,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -133,39 +133,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 72,
+      "ms": 76,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 161,
+      "ms": 62,
       "len": 17301,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 251,
+      "ms": 64,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 59,
+      "ms": 63,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
       "ms": 81,
-      "len": 3018,
-      "urls": 18
+      "len": 3085,
+      "urls": 19
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 71,
+      "ms": 46,
       "len": 2398
     }
   },
   "chain": {
-    "block": 69816480,
+    "block": 69818889,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -276,14 +276,14 @@
             "lastUpdated": "2026-12-07T16:41:10.519Z"
           },
           {
-            "url": "https://agentforge-taupe.vercel.app/v1/tx-simulate",
-            "priceUsd": 0.005,
-            "lastUpdated": "2026-12-02T14:28:13.712Z"
-          },
-          {
             "url": "https://verifylite.hydratinghealingtouch.workers.dev/chain/preflight",
             "priceUsd": 0.0095,
             "lastUpdated": "2026-12-03T20:04:34.885Z"
+          },
+          {
+            "url": "https://agentforge-taupe.vercel.app/v1/tx-simulate",
+            "priceUsd": 0.005,
+            "lastUpdated": "2026-12-02T14:28:13.712Z"
           },
           {
             "url": "https://presign-guard.fizzl.eu/v1/check/explain",
@@ -291,9 +291,9 @@
             "lastUpdated": "2026-12-12T14:43:36.847Z"
           },
           {
-            "url": "https://ontarioprotocol.com/api/x402/base/tx-check",
-            "priceUsd": 0.002,
-            "lastUpdated": "2026-12-11T17:54:13.036Z"
+            "url": "https://igneos.systems/api/v1/base/pre-trade-bundle.php",
+            "priceUsd": 0.08,
+            "lastUpdated": "2026-12-05T06:40:16.125Z"
           }
         ]
       },
@@ -424,14 +424,14 @@
             "lastUpdated": "2026-11-27T07:43:20.316Z"
           },
           {
-            "url": "https://grid402.online/api/v1/notarize",
-            "priceUsd": 0.005,
-            "lastUpdated": "2026-12-11T04:00:39.659Z"
+            "url": "https://agentsvc.io/api/v1/proxy/iota-notarize",
+            "priceUsd": 0.01,
+            "lastUpdated": "2026-12-09T06:01:45.711Z"
           }
         ]
       },
       "Base gas price": {
-        "results": 10,
+        "results": 11,
         "ourRank": null,
         "ours": null,
         "top": [
