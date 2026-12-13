@@ -1,25 +1,25 @@
 {
-  "at": "2026-12-13T09:34:10.169Z",
+  "at": "2026-12-13T09:44:25.930Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 369,
+      "ms": 557,
       "len": 277,
       "body": {
         "ok": true,
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
-        "version": "1.12.1",
+        "version": "1.12.2",
         "facilitator": "coinbase-cdp",
         "notaryRecords": 3,
         "lastSettlement": null,
         "agiBurnedByNotary": "1755.080097204241153284",
         "serviceWalletEth": "0.000141632402610544",
-        "serviceWalletUsdc": "0.0793"
+        "serviceWalletUsdc": "0.0806"
       }
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 665,
+      "ms": 434,
       "len": 1002,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -56,45 +56,45 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 22,
+      "ms": 20,
       "len": 12723,
       "body": {
-        "version": "1.12.1",
+        "version": "1.12.2",
         "paths": 16
       }
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 33,
+      "ms": 18,
       "len": 3298,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 33,
+      "ms": 28,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 321,
+      "ms": 302,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 839,
+      "ms": 699,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:34:12.430Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-13T09:44:27.961Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 122,
+      "ms": 94,
       "len": 3064,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1555,
+      "ms": 1196,
       "len": 501,
       "body": {
         "token": {
@@ -118,12 +118,12 @@
     },
     "site /": {
       "status": 200,
-      "ms": 180,
+      "ms": 141,
       "len": 28193
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 105,
+      "ms": 100,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -133,39 +133,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 110,
+      "ms": 83,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 102,
+      "ms": 89,
       "len": 17301,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 90,
+      "ms": 79,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 202,
+      "ms": 79,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 96,
+      "ms": 76,
       "len": 3085,
       "urls": 19
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 90,
+      "ms": 82,
       "len": 2398
     }
   },
   "chain": {
-    "block": 69820398,
+    "block": 69823473,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -178,7 +178,7 @@
     },
     "founder": {
       "eth": "0.000008",
-      "usdc": "0.02",
+      "usdc": "0.01",
       "agi": "383,012,900",
       "usdcIn48h": [
         {
@@ -430,14 +430,14 @@
             "lastUpdated": "2026-11-27T07:43:20.316Z"
           },
           {
-            "url": "https://agentsvc.io/api/v1/proxy/iota-notarize",
-            "priceUsd": 0.01,
-            "lastUpdated": "2026-12-09T06:01:45.711Z"
+            "url": "https://grid402.online/api/v1/notarize",
+            "priceUsd": 0.005,
+            "lastUpdated": "2026-12-11T04:00:39.659Z"
           }
         ]
       },
       "Base gas price": {
-        "results": 11,
+        "results": 10,
         "ourRank": null,
         "ours": null,
         "top": [
