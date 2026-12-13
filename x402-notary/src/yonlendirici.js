@@ -10,7 +10,8 @@
 //   5) Aynı idempotencyKey ile gelen tekrar, yeni bir tahsilat ya da yeni bir satıcı ödemesi yapmaz.
 // Kullanıcı fonu emanet alınmaz: ajan yalnızca teslim edilen sonuç için öder; yönlendirici satıcıya kendi parasıyla öder.
 
-export const VARSAYILAN = { payBps: 1500, denemeSiniri: 3, onsel: { basari: 3, deneme: 4 } };
+export const VARSAYILAN = { payBps: 1500, denemeSiniri: 3, onsel: { basari: 3, deneme: 4 }, gunlukKayipTavani: 200000n };
+const gunAnahtari = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 
 // Güvenilirlik: (başarı + a) / (deneme + b). Yeni satıcı nötr başlar; ölçüldükçe ayrışır.
 export function guvenilirlik(ist, onsel = VARSAYILAN.onsel) {
@@ -44,6 +45,7 @@ export function yonlendiriciKur(o) {
   const ay = { ...VARSAYILAN, ...o };
   const istatistik = async (id) => (await ay.depo.get("ist:" + id)) || { basari: 0, deneme: 0, kayipAtomik: "0" };
   const kaydet = async (id, ok, kayip) => {
+    if (kayip) { const k = "kayip:" + gunAnahtari(); await ay.depo.put(k, String(BigInt((await ay.depo.get(k)) || "0") + kayip)); }
     const s = await istatistik(id);
     s.deneme++; if (ok) s.basari++;
     s.kayipAtomik = String(BigInt(s.kayipAtomik) + (kayip || 0n));
@@ -58,6 +60,7 @@ export function yonlendiriciKur(o) {
   async function isle({ kategori, girdi, odeme, idempotencyKey }) {
     const l = ay.katalog[kategori];
     if (!l || !l.length) return { durum: 400, govde: { error: "unknown task", tasks: Object.keys(ay.katalog) } };
+    if (ay.girdiGecerli?.[kategori] && !ay.girdiGecerli[kategori](girdi)) return { durum: 400, govde: { error: "invalid input for " + kategori + "; nothing was charged" } };
     const { ajanFiyati } = teklif(l, ay.payBps);
     if (!odeme) return { durum: 402, govde: { price: String(ajanFiyati), note: "Charged only if a result is delivered. If no seller delivers, your payment is never settled." } };
 
@@ -65,6 +68,8 @@ export function yonlendiriciKur(o) {
       const once = await ay.depo.get("idem:" + idempotencyKey);
       if (once) return { ...once, tekrar: true };
     }
+    // Günlük kayıp tavanı: satıcılar çok başarısız olursa yönlendirici kendini durdurur (ajan tahsil edilmeden).
+    if (BigInt((await ay.depo.get("kayip:" + gunAnahtari())) || "0") >= BigInt(ay.gunlukKayipTavani)) return { durum: 503, govde: { error: "Router paused for today (seller failure budget used). Nothing was charged." } };
     const dog = await ay.ajanDogrula(odeme, ajanFiyati);
     if (!dog.gecerli) return { durum: 402, govde: { error: "payment invalid: " + (dog.neden || "") } };
 
@@ -72,7 +77,7 @@ export function yonlendiriciKur(o) {
     for (const s of (await sirala(kategori)).slice(0, ay.denemeSiniri)) {
       const [url, init] = s.istek ? s.istek(girdi) : [s.url, { method: s.method || "GET" }];
       const r = await ay.saticiyaOde(s, url, init).catch((e) => ({ odendi: false, hata: String(e.message || e) }));
-      const d = r.yanit ? await (s.dogrula || varsayilanDogrula)(r.yanit) : { ok: false, neden: r.hata || "yanıt yok" };
+      const d = r.yanit ? await (s.dogrula ? s.dogrula(r.yanit, girdi) : varsayilanDogrula(r.yanit)).catch((e) => ({ ok: false, neden: String(e.message || e).slice(0, 80) })) : { ok: false, neden: r.hata || "yanıt yok" };
       const kayip = r.odendi && !d.ok ? BigInt(s.fiyat) : 0n;
       await kaydet(s.id, d.ok, kayip);
       denemeler.push({ satici: s.id, odendi: r.odendi, teslim: d.ok, neden: d.ok ? undefined : d.neden });
@@ -90,4 +95,11 @@ export function yonlendiriciKur(o) {
   }
 
   return { isle, sirala, istatistik, teklif: (k) => teklif(ay.katalog[k] || [], ay.payBps) };
+}
+
+// Satıcıya ödemede fiyat/alıcı/varlık sabitleme (src/x402guard.js pinnedPaymentPolicy'nin Worker içi eşi):
+// satıcının 402'si ilandan fazlasını, başka bir alıcıyı ya da başka bir varlığı isterse hiçbir seçenek kalmaz ve imza atılmaz.
+export function saticiPolitikasi(s, { network = "eip155:8453", asset = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" } = {}) {
+  const lc = (x) => String(x || "").toLowerCase();
+  return (_v, reqs) => reqs.filter((r) => r.scheme === "exact" && r.network === network && lc(r.asset) === lc(asset) && lc(r.payTo) === lc(s.payTo) && /^\d+$/.test(String(r.amount ?? r.maxAmountRequired ?? "")) && BigInt(r.amount ?? r.maxAmountRequired) <= BigInt(s.fiyat));
 }

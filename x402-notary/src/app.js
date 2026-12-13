@@ -24,6 +24,10 @@ import { kalkanOnayi } from "./shield.js";
 import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, alarmYuzde, ALARM_GUN } from "./borcalarm.js";
 import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
+import { yonlendiriciKur, saticiPolitikasi } from "./yonlendirici.js";
+import { GOREVLER, KATALOG, GIRDI_GECERLI } from "./yonlendirici-katalog.js";
+import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
+import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 export const SURUM = "1.11.2";
@@ -1022,6 +1026,59 @@ export function uygulamaKur(ay) {
   for (const [yol, b] of Object.entries(YALNIZ_POST)) {
     app.on(["GET", "HEAD"], yol, (c) => json(c, { error: `${yol} takes POST with a JSON body (x402: the unpaid POST returns 402 with the price and payment terms).`, method: "POST", example: b.example, ...(b.free ? { freeAlternative: b.free } : {}), docs: ay.publicUrl + "/openapi.json" }, 405, { Allow: "POST, OPTIONS" }));
   }
+
+  // ───────── Teslim garantili yönlendirici (/route): ajan yalnızca teslim edilen sonuç için öder ─────────
+  // Ajanın x402 imzası önce yalnızca doğrulanır; satıcılar ölçülmüş güvenilirlik sırasıyla, fiyat ve alıcı ilanla
+  // sabitlenerek servis cüzdanından ödenir; geçerli bir sonuç gelirse ajan ŞİMDİ tahsil edilir, gelmezse hiç edilmez.
+  const yonBellek = new Map();
+  const yonDepo = (kv) => kv
+    ? { get: async (k) => { const v = await kv.get("yon:" + k); return v ? JSON.parse(v) : null; }, put: async (k, v) => kv.put("yon:" + k, JSON.stringify(v), { expirationTtl: 30 * 86400 }) }
+    : { get: async (k) => yonBellek.get(k) ?? null, put: async (k, v) => { yonBellek.set(k, JSON.parse(JSON.stringify(v))); } };
+  const saticiFetch = ay.saticiFetch || ((r) => fetch(r));
+  const saticiyaOde = async (s, url, init) => {
+    let odendi = false;
+    const temel = async (girdi, i) => {
+      const istek = girdi instanceof Request ? girdi : new Request(girdi, i);
+      if (istek.headers.get("PAYMENT-SIGNATURE") || istek.headers.get("X-PAYMENT")) odendi = true;
+      return saticiFetch(istek);
+    };
+    const f = wrapFetchWithPaymentFromConfig(temel, { schemes: [{ network: ay.network, client: new IstemciSemasi(hesap) }], policies: [saticiPolitikasi(s, { network: ay.network, asset: A.usdc })] });
+    try { return { yanit: await f(url, { ...init, signal: AbortSignal.timeout(20_000) }), odendi }; }
+    catch (e) { return { odendi, hata: String((e && e.message) || e).slice(0, 120) }; }
+  };
+  const yonUsd = (atomik) => "$" + (Number(atomik) / 1e6).toFixed(6);
+  const yonIsle = async (c, gorev, govde) => {
+    const g = GOREVLER[gorev];
+    if (!g) return json(c, { error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
+    const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
+    await hazirla();
+    const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(gorev).ajanFiyati;
+    const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled.", mimeType: "application/json" };
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300 });
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const girdi = govde?.input ?? govde ?? {};
+    if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
+    let yuk;
+    try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
+    const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
+    const y = yonlendiriciKur({
+      katalog: KATALOG, girdiGecerli: GIRDI_GECERLI, depo: yonDepo(c.env?.WATCH_KV), saticiyaOde,
+      ajanDogrula: async () => { try { const d = await sunucu.verifyPayment(yuk, sart); return { gecerli: !!d.isValid, neden: d.invalidReason, odeyen: d.payer }; } catch (e) { return { gecerli: false, neden: String(e.message || e).slice(0, 120) }; } },
+      ajanTahsil: async () => { try { const t = await sunucu.settlePayment(yuk, sart); return { basarili: !!t.success, tx: t.transaction, neden: t.errorReason, ham: t }; } catch (e) { return { basarili: false, neden: String(e.message || e).slice(0, 120) }; } },
+    });
+    const anahtar = govde?.idempotencyKey ? String(govde.idempotencyKey).slice(0, 80) : undefined;
+    const t = await y.isle({ kategori: gorev, girdi, odeme: yuk, idempotencyKey: anahtar });
+    if (t.durum === 402) return odemeIste(t.govde.error);
+    console.log("ROUTE", JSON.stringify({ task: gorev, status: t.durum, seller: t.govde.seller, attempts: (t.govde.attempts || []).length, replay: !!t.tekrar }));
+    return json(c, { ...t.govde, ...(t.tekrar ? { replay: true } : {}) }, t.durum);
+  };
+  app.get("/route", (c) => json(c, {
+    name: "AGIChainAI delivery-guaranteed router",
+    how: "POST /route/{task} with {\"input\": …, \"idempotencyKey\": \"optional\"}. The unpaid call returns 402 with the price. Pay with any x402 v2 client. You are charged only if a seller returns a valid result; if none does, your payment is never settled. The same idempotencyKey never charges twice.",
+    tasks: Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, { description: g.aciklama, price: yonUsd(yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(k).ajanFiyati), sellers: g.saticilar.length }])),
+    note: "We pay the sellers from our own wallet and resell the validated result. We never hold your funds.",
+  }));
+  app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.
   app.onError((e, c) => {

@@ -1,0 +1,65 @@
+// Teslim garantili yönlendirici kataloğu. Satıcılar Coinbase Bazaar'dan, 13 Aralık 2026 ödemesiz yoklamasında
+// 3/3 geçerli 402, ilanla aynı fiyat ve alıcı veren, en çok tekil ödeyicisi olanlar arasından seçildi
+// (checks/yonlendirici-2026-12-13.json, rd/2026-12-13-pazar). Fiyat atomik USDC (6 ondalık); payTo satıcının
+// herkese açık ödeme adresi (müşteri adresi değil). Her görev tek bir girdi biçimi alır ve tek bir "normalized"
+// çıktı biçimi döndürür: ajan satıcıya göre kod yazmaz.
+
+const sayi = (v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v);
+const pozitif = (v) => typeof sayi(v) === "number" && Number.isFinite(sayi(v)) && sayi(v) > 0;
+const jsonAl = async (r) => { if (!r || r.status < 200 || r.status >= 300) return [null, "http " + (r ? r.status : "yok")]; try { return [await r.json(), null]; } catch { return [null, "json değil"]; } };
+
+const GET = (url, q) => { const u = new URL(url); for (const [k, v] of Object.entries(q)) if (v !== undefined) u.searchParams.set(k, String(v)); return [u.toString(), { method: "GET", headers: { accept: "application/json" } }]; };
+const POST = (url, b) => [url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(b) }];
+
+// web-search: girdi {query}; çıktı { results: [{title, url, snippet}] } en az 1 sonuç.
+const aramaSonuclari = (j) => (Array.isArray(j?.results) ? j.results : Array.isArray(j?.data?.results) ? j.data.results : [])
+  .map((x) => ({ title: String(x.title || ""), url: String(x.url || x.link || ""), snippet: String(x.snippet || x.content || x.description || "").slice(0, 500) }))
+  .filter((x) => /^https?:\/\//.test(x.url));
+const aramaDogrula = async (r) => { const [j, e] = await jsonAl(r); if (e) return { ok: false, neden: e }; const s = aramaSonuclari(j); return s.length ? { ok: true, veri: { normalized: { results: s }, raw: j } } : { ok: false, neden: "sonuç yok" }; };
+
+// web-extract: girdi {url}; çıktı { markdown } en az 20 karakter.
+const metin = (j) => [j?.markdown, j?.content, j?.data?.markdown, j?.data?.content, j?.text, j?.items?.[0]?.markdown].find((x) => typeof x === "string" && x.trim().length >= 20);
+const cikarDogrula = async (r) => { const [j, e] = await jsonAl(r); if (e) return { ok: false, neden: e }; const m = metin(j); return m ? { ok: true, veri: { normalized: { markdown: m }, raw: j } } : { ok: false, neden: "metin yok" }; };
+
+// token-price: girdi {symbol}; çıktı { symbol, usd } pozitif.
+const fiyatBul = (j, sym) => {
+  const s = String(sym || "").toUpperCase();
+  for (const v of [j?.usd, j?.price_usd, j?.priceUsd, j?.price]) if (pozitif(v)) return sayi(v);
+  const p = j?.data?.prices;
+  if (p && typeof p === "object") for (const [k, v] of Object.entries(p)) if ((k.toUpperCase() === s || String(v?.symbol || "").toUpperCase() === s) && pozitif(v?.usd)) return sayi(v.usd);
+  return null;
+};
+const fiyatDogrula = (girdi) => async (r) => { const [j, e] = await jsonAl(r); if (e) return { ok: false, neden: e }; const usd = fiyatBul(j, girdi.symbol); return usd ? { ok: true, veri: { normalized: { symbol: String(girdi.symbol).toUpperCase(), usd }, raw: j } } : { ok: false, neden: "fiyat yok" }; };
+
+export const GOREVLER = {
+  "web-search": {
+    aciklama: "Search the live web. Input {\"query\": \"...\"}. Output normalized.results[{title,url,snippet}].",
+    girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 500,
+    saticilar: [
+      { id: "agentsearchhq-search", fiyat: 3000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/search", { query: g.query, max_results: 5 }), dogrula: (r) => aramaDogrula(r) },
+      { id: "cyberwarex-search", fiyat: 4350n, payTo: "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2", istek: (g) => GET("https://search.cyberwarex.com/search", { q: g.query, max_results: 5, category: "general" }), dogrula: (r) => aramaDogrula(r) },
+    ],
+  },
+  "web-extract": {
+    aciklama: "Fetch a public web page as clean Markdown. Input {\"url\": \"https://...\"}. Output normalized.markdown.",
+    girdiGecerli: (g) => { try { const u = new URL(g?.url); return /^https?:$/.test(u.protocol); } catch { return false; } },
+    saticilar: [
+      { id: "halowerk-extract", fiyat: 1000n, payTo: "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E", istek: (g) => POST("https://fetch.halowerk.com/extract", { url: g.url, format: "markdown", max_chars: 20000 }), dogrula: (r) => cikarDogrula(r) },
+      { id: "agentsvc-scrape", fiyat: 2000n, payTo: "0x622efA6Ceb83a5b6EdBC931332f4db68B7f74F27", istek: (g) => POST("https://agentsvc.io/api/v1/proxy/web-scrape", { url: g.url, max_chars: 20000 }), dogrula: (r) => cikarDogrula(r) },
+      { id: "plainapi-markdown", fiyat: 2000n, payTo: "0x5DE750238415A72d060922AaEC48870Bed4Ed389", istek: (g) => GET("https://markdown.plainapi.workers.dev/markdown", { url: g.url }), dogrula: (r) => cikarDogrula(r) },
+      { id: "agentsearchhq-extract", fiyat: 2000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/extract", { url: g.url, include_links: false, max_chars: 20000 }), dogrula: (r) => cikarDogrula(r) },
+    ],
+  },
+  "token-price": {
+    aciklama: "USD price of a crypto token by symbol. Input {\"symbol\": \"ETH\"}. Output normalized {symbol, usd}.",
+    girdiGecerli: (g) => typeof g?.symbol === "string" && /^[A-Za-z0-9]{1,15}$/.test(g.symbol),
+    saticilar: [
+      { id: "anchor-price", fiyat: 1000n, payTo: "0x127462e296fAc1A7F5cF33bA57bB2f0FFf5cD0B6", istek: (g) => POST("https://api.anchor-x402.com/v1/price/token", { symbol: g.symbol.toUpperCase() }), dogrula: (r, g) => fiyatDogrula(g)(r) },
+      { id: "agentsvc-prices", fiyat: 2000n, payTo: "0x622efA6Ceb83a5b6EdBC931332f4db68B7f74F27", istek: (g) => POST("https://agentsvc.io/api/v1/proxy/crypto-prices", { coins: [g.symbol.toUpperCase()], currencies: ["usd"] }), dogrula: (r, g) => fiyatDogrula(g)(r) },
+    ],
+  },
+};
+
+// Yönlendirici çekirdeğinin beklediği biçim: { görev: [satıcılar] } ve görev başına girdi doğrulayıcısı.
+export const KATALOG = Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, g.saticilar]));
+export const GIRDI_GECERLI = Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, g.girdiGecerli]));

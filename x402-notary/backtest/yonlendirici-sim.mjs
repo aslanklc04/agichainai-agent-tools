@@ -28,7 +28,7 @@ async function senaryo(ad, carpan, tohum, N = 10000) {
   const katalog = { search: SATICILAR.map((s) => ({ ...s, url: `https://${s.id}.test` })) };
   let saticiyaOdenen = 0n, kayip = 0n, tahsil = 0n, teslim = 0, tahsilSayisi = 0;
   const y = yonlendiriciKur({
-    katalog, depo: depo(), payBps: 1500, denemeSiniri: 3,
+    katalog, depo: depo(), payBps: 1500, denemeSiniri: 3, gunlukKayipTavani: 10n ** 15n, // tavan aşağıda ayrıca hesaplanır
     saticiyaOde: async (s) => {
       if (r() < FAZLA_FIYAT) return { odendi: false, hata: "price above listing; not signed" };
       saticiyaOdenen += s.fiyat;
@@ -58,6 +58,7 @@ async function senaryo(ad, carpan, tohum, N = 10000) {
     yonlendirici: { teslimOrani: +(teslim / N * 100).toFixed(2), ajanBosaOdedi: 0, ajanOdedi: usd(tahsil), saticiyaOdenen: usd(saticiyaOdenen), kayip: usd(kayip), kayipOrani: +(Number(kayip) / Number(saticiyaOdenen) * 100).toFixed(2), net: usd(tahsil - saticiyaOdenen), payGeliri: usd(payGeliri), kayipPayaOrani: +(Number(kayip) / Number(payGeliri) * 100).toFixed(1), siralama: (await y.sirala("search")).map((s) => s.id).join(">") },
     dogrudanAjan: { teslimOrani: +(dogrudanTeslim / N * 100).toFixed(2), odedi: usd(dogrudanOdenen), bosaOdedi: usd(dogrudanBosa), bosaOrani: +(Number(dogrudanBosa) / Number(dogrudanOdenen) * 100).toFixed(2), teslimBasinaUsd: +(usd(dogrudanOdenen) / dogrudanTeslim).toFixed(6) },
     yonlendiriciTeslimBasinaUsd: +(usd(tahsil) / teslim).toFixed(6),
+    gunlukTavanla: { tavanUsd: 0.2, gunlukGorevSiniri: Math.floor(0.2 / (usd(kayip) / N)), gunlukNetKarUsd: +((usd(tahsil - saticiyaOdenen) / N) * Math.floor(0.2 / (usd(kayip) / N))).toFixed(2) },
   };
 }
 
