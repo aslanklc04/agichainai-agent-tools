@@ -27,7 +27,7 @@ for (const [kat, sorgular] of Object.entries(KATEGORI)) {
       const info = it.extensions?.bazaar?.info || {};
       gorulen.set(url, { url, payers: it.quality?.l30DaysUniquePayers ?? 0, calls: it.quality?.l30DaysTotalCalls ?? 0, price: tl(a), payTo: a.payTo, asset: a.asset, network: a.network,
         method: (info.input?.method || "GET").toUpperCase(), query: info.input?.queryParams || null, body: info.input?.body ?? info.input?.bodyFields ?? null,
-        hasOutput: !!(info.output?.example || it.extensions?.bazaar?.schema?.properties?.output), desc: String(it.description || it.resource?.description || a.description || "").slice(0, 120) });
+        hasOutput: !!(info.output?.example || it.extensions?.bazaar?.schema?.properties?.output), inputSchema: it.extensions?.bazaar?.schema?.properties?.input || null, outputExample: info.output?.example ?? null, desc: String(it.description || it.resource?.description || a.description || "").slice(0, 120) });
     }
   }
   // en çok ödeyicisi olan 10, aynı alan adından en çok 2
@@ -69,7 +69,7 @@ for (let tur = 0; tur < 3; tur++) {
 }
 const ozet = Object.values(sonuc).map((s) => {
   const g = s.turlar.filter((t) => t.gecerli402);
-  return { kat: s.kat, url: s.url, payers: s.payers, calls: s.calls, ilanFiyat: s.price, method: s.method, hasOutput: s.hasOutput,
+  return { kat: s.kat, url: s.url, query: s.query, body: s.body, payers: s.payers, calls: s.calls, inputSchema: s.inputSchema, outputExample: JSON.stringify(s.outputExample ?? null).slice(0, 400), sonYanit: s.turlar.at(-1), ilanFiyat: s.price, method: s.method, hasOutput: s.hasOutput,
     gecerli: `${g.length}/3`, fiyatAyni: g.length ? g.every((t) => t.fiyat === s.price) : null, payToAyni: g.length ? g.every((t) => String(t.payTo).toLowerCase() === String(s.payTo).toLowerCase()) : null,
     medyanMs: s.turlar.map((t) => t.ms).sort((a, b) => a - b)[1], durumlar: s.turlar.map((t) => t.status).join(","), fiyatlar: [...new Set(g.map((t) => t.fiyat))].join(","), desc: s.desc };
 });
