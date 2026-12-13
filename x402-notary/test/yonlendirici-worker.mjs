@@ -17,7 +17,7 @@ const kur = (davranis) => {
   const fac = {
     getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: {} }),
     verify: async () => { sayac.verify++; return { isValid: true, payer: "0x0000000000000000000000000000000000000abc" }; },
-    settle: async () => { sayac.settle++; return { success: true, transaction: "0x" + "cd".repeat(32), network: "eip155:8453", payer: "0x0000000000000000000000000000000000000abc" }; },
+    settle: async (p) => { sayac.settle++; sayac.sonSettleExt = p?.extensions; return { success: true, transaction: "0x" + "cd".repeat(32), network: "eip155:8453", payer: "0x0000000000000000000000000000000000000abc" }; },
   };
   const saticilar = Object.values(GOREVLER).flatMap((g) => g.saticilar);
   const saticiFetch = async (istek) => {
@@ -58,6 +58,7 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
   assert.equal(r.status, 402);
   const pr = JSON.parse(Buffer.from(r.headers.get("PAYMENT-REQUIRED"), "base64").toString());
   assert.equal(pr.accepts[0].amount, "2300"); assert.equal(pr.accepts[0].maxTimeoutSeconds, 300);
+  assert.ok(pr.extensions?.bazaar?.info?.input, "402 Bazaar bilgisi taşımalı"); assert.equal(pr.resource.serviceName ?? "AGIChainAI Router", "AGIChainAI Router");
   ok("GET /route görevleri ve fiyatları listeler; ödemesiz POST 402 (token-price 2300 = 0,0023 $, 300 sn)");
 }
 {
@@ -67,6 +68,7 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
   assert.equal(r.status, 200, JSON.stringify(g)); assert.equal(g.result.normalized.usd, 3120.5); assert.equal(g.seller, "agentsvc-prices");
   assert.equal(sayac.verify, 1); assert.equal(sayac.settle, 1);
   assert.equal(sayac.saticiImza["anchor-price"], 1); assert.equal(sayac.saticiImza["agentsvc-prices"], 1);
+  assert.ok(sayac.sonSettleExt?.bazaar, "tahsilat isteği Bazaar uzantısını taşımalı");
   ok("ilk satıcı ödemeden sonra 500 verdi → ikinciye geçti; gerçek x402 istemcisi iki satıcıya da imzalı ödedi; ajan 1 kez tahsil edildi");
 }
 {
