@@ -1,0 +1,58 @@
+{
+ "at": "2026-12-13T17:50:37.491Z",
+ "pozisyonlar": [
+  {
+   "npm": "Uniswap V3",
+   "cuzdan": "Founder",
+   "tokenId": "6670654",
+   "token0": "0x4200000000000000000000000000000000000006",
+   "token1": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+   "likidite": "0"
+  },
+  {
+   "npm": "Uniswap V3",
+   "cuzdan": "Founder",
+   "tokenId": "6675586",
+   "token0": "0x4200000000000000000000000000000000000006",
+   "token1": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+   "likidite": "1033282606899443922512"
+  },
+  {
+   "npm": "Uniswap V3",
+   "cuzdan": "Founder",
+   "tokenId": "6675611",
+   "token0": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+   "token1": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+   "likidite": "42468229526125507"
+  },
+  {
+   "npm": "Aerodrome Slipstream",
+   "cuzdan": "Founder",
+   "tokenId": "8923866",
+   "token0": "0x4200000000000000000000000000000000000006",
+   "token1": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+   "likidite": "1151958465210925333383"
+  },
+  {
+   "npm": "Aerodrome Slipstream",
+   "cuzdan": "Founder",
+   "tokenId": "8923868",
+   "token0": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+   "token1": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+   "likidite": "42840504894076982"
+  }
+ ],
+ "v2": {
+  "cift": "0x8c9d076b9c682b98de8a46ba8fcdaffd91615ca1",
+  "lpToplam": "10000000000000001000",
+  "kilitSozlesmesindeki": "10000000000000000000",
+  "kilitliYuzde": 99.99,
+  "cuzdanlarda": {
+   "Founder": "0",
+   "Treasury": "0",
+   "Rewards": "0",
+   "Liquidity reserve": "0",
+   "Service": "0"
+  }
+ }
+}
