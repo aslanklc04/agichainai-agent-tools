@@ -1,12 +1,42 @@
 {
- "at": "2026-12-13T16:02:13.884Z",
- "bloklar": [
-  68856791,
-  69936791
- ],
- "cuzdanlar": {
-  "Founder": []
- },
- "hatalar": 1080,
- "ilkHata": "\"SyntaxError: Unexpected token '<', \\\"<!DOCTYPE \\\"... is not valid JSON\""
+ "at": "2026-12-13T16:11:14.528Z",
+ "adres": "0x0F3A5d0f1977c2b3863a6903eD18568C55700426",
+ "nft": {
+  "Uniswap V3 Positions": {
+   "adet": 3,
+   "pozisyonlar": [
+    {
+     "tokenId": "6670654",
+     "token0": "0x4200000000000000000000000000000000000006",
+     "sembol0": "WETH",
+     "token1": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+     "sembol1": "AGI",
+     "ucret": 10000,
+     "likidite": "0"
+    },
+    {
+     "tokenId": "6675586",
+     "token0": "0x4200000000000000000000000000000000000006",
+     "sembol0": "WETH",
+     "token1": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+     "sembol1": "AGI",
+     "ucret": 10000,
+     "likidite": "1033282606899443922512"
+    },
+    {
+     "tokenId": "6675611",
+     "token0": "0x77c444d787400be0dce69626ef1234ce7e0cee80",
+     "sembol0": "AGI",
+     "token1": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+     "sembol1": "USDC",
+     "ucret": 10000,
+     "likidite": "42468229526125507"
+    }
+   ]
+  },
+  "Aerodrome Slipstream Positions": {
+   "adet": 0,
+   "pozisyonlar": []
+  }
+ }
 }
