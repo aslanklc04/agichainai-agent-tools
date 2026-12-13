@@ -104,6 +104,7 @@ const SATIRLAR = Array.from({ length: 400 }, (_, i) => ({ id: i, status: i % 4 =
   const oa = await (await al("/openapi.json")).json(); assert.ok(oa.paths["/compress"]?.post, "openapi /compress");
   const llms = await (await al("/llms.txt")).text(); assert.match(llms, /\/compress/);
   const wk = await (await al("/.well-known/x402")).json(); assert.ok(wk.resources.some((u) => u.endsWith("/compress")));
+  const sup = await (await al("/x402/supported")).json(); assert.equal(sup.kinds[0].scheme, "exact");
   const fav = await al("/favicon.ico"); assert.equal(fav.status, 301); assert.match(fav.headers.get("location"), /agi-token-256\.png$/);
   ok("GET /compress → 405; openapi, llms.txt ve .well-known/x402 /compress'i listeler; /favicon.ico simgeye yönlendirir");
 }
