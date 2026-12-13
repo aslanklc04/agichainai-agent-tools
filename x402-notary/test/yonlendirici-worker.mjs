@@ -100,3 +100,27 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
   ok("geçersiz girdi 400 (doğrulama/tahsilat yok); bilinmeyen görev 404");
 }
 console.log(`yönlendirici worker: ${n}/6`);
+
+// 1.12.1: one-time operator self-test pays sellers, never settles an agent payment, runs once.
+{
+  const { uygulamaKur: kur2 } = await import("../src/app.js");
+  let settle = 0, imza = 0;
+  const fac = { getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: {} }), verify: async () => ({ isValid: true }), settle: async () => { settle++; return { success: true }; } };
+  const saticiFetch = async (istek) => {
+    const s = Object.values(GOREVLER).flatMap((g) => g.saticilar).find((x) => { const [u] = x.istek({ query: "q", url: "https://example.com", symbol: "ETH" }); return new URL(u).origin + new URL(u).pathname === new URL(istek.url).origin + new URL(istek.url).pathname; });
+    if (istek.headers.get("PAYMENT-SIGNATURE")) { imza++; return json({ usd: 1, results: [{ title: "t", url: "https://x.org" }], markdown: "# Example Domain\n\nlong enough text here." }); }
+    const pr = { x402Version: 2, resource: { url: istek.url }, accepts: [{ scheme: "exact", network: "eip155:8453", amount: String(s.fiyat), asset: USDC, payTo: s.payTo, maxTimeoutSeconds: 60, extra: { name: "USD Coin", version: "2" } }] };
+    return new Response("{}", { status: 402, headers: { "PAYMENT-REQUIRED": Buffer.from(JSON.stringify(pr)).toString("base64") } });
+  };
+  const k = kur2({ chain: base, network: "eip155:8453", rpcUrl: ["http://127.0.0.1:1"], privateKey: "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d", facilitator: fac, facilitatorName: "t", price: "$0.02",
+    adres: { noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc", noterAgi: "0x246a17b76e5F3cdF960683f70D1169677488f514", usdc: USDC, agi: "0x77c444d787400be0DCE69626ef1234ce7E0CEE80", quoter: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a", router02: "0x2626664c2603336E57B271c5C0b26F421741e481" },
+    lp: BASE_LP, lpPrice: "$0.01", watchPrice: "$0.05", tokenCheckPrice: "$0.01", dataPrice: "$0.001", txCheckPrice: "$0.01", exitCheckPrice: "$0.02", exitGuardPrice: "$3", toolManifests: TOOL_MANIFESTS, publicUrl: KOK, saticiFetch });
+  const m = new Map(); const kv = { get: async (x) => m.get(x) ?? null, put: async (x, v) => { m.set(x, v); } };
+  const r1 = await k.rotaOzTest(kv); const r2 = await k.rotaOzTest(kv);
+  assert.equal(r1.durum, "done"); assert.equal(r2.skipped, "done");
+  assert.deepEqual(Object.values(r1.sonuc).map((x) => x.status), [200, 200, 200]);
+  assert.equal(imza, 3); assert.equal(settle, 0);
+  const g = await (await k.app.fetch(new Request(KOK + "/route/selftest"), { WATCH_KV: kv })).json();
+  assert.equal(g.durum, "done");
+  console.log("  ✔ öz-test: 3 görev, 3 satıcı ödemesi, 0 ajan tahsilatı, yalnız bir kez çalışır; GET /route/selftest sonucu verir");
+}
