@@ -26,7 +26,7 @@ out.funnelBugun = (await j(W + "/funnel")).days?.[0];
 const CDP = "https://api.cdp.coinbase.com/platform/v2/x402/discovery";
 const ara = await j(`${CDP}/resources?type=http&payTo=${SERVIS}&limit=100`);
 out.dizindeBizim = (ara.items || ara.resources || []).map((x) => ({ url: x.resource?.url || x.resource, upd: x.lastUpdated, q: x.quality }));
-for (const q of ["delivery guaranteed web search", "token price USD symbol", "web page markdown"]) {
+for (const q of ["delivery guaranteed web search", "token price USD symbol", "web page markdown", "AGIChainAI Router", "delivery guaranteed token price", "delivery guaranteed markdown web page"]) {
   const s = await j(`${CDP}/search?query=${encodeURIComponent(q)}&limit=20`);
   const l = s.items || s.resources || [];
   const i = l.findIndex((x) => JSON.stringify(x).includes("agichainai"));
