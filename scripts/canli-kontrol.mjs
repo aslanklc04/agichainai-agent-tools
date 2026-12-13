@@ -188,6 +188,6 @@ writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
 
 // Research branch only: full Bazaar catalog dump (read-only).
-try { await import("./odeme-dogrula.mjs"); } catch (e) { console.log("odeme-dogrula failed", e.message); }
+try { await import("./nft-dokum.mjs"); } catch (e) { console.log("nft-dokum failed", e.message); }
 
 
