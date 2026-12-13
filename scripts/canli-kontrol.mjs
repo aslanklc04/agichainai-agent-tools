@@ -78,6 +78,9 @@ const httpChecks = {
   "worker POST /tx-check/lite": [W + "/tx-check/lite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: FOUNDER, to: AGI }) }],
   "worker POST /tx-check (402 probe)": [W + "/tx-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: FOUNDER, to: AGI }) }],
   "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
+  "worker /route": W + "/route",
+  "worker /route/selftest": W + "/route/selftest",
+  "worker POST /route/token-price (402 probe)": [W + "/route/token-price", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: { symbol: "ETH" } }) }],
   "site /": SITE + "/",
   "site /borrow/": SITE + "/borrow/",
   "site /exchange/": SITE + "/exchange/",
@@ -93,6 +96,7 @@ for (const [k, u] of Object.entries(httpChecks)) {
   if (k.startsWith("worker /status")) out.http[k].body = r.body;
   if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
   if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
+  if (k.startsWith("worker /route")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 1500) : JSON.stringify(r.body).slice(0, 1500);
   if (k.includes("/borrow/alerts") || k.includes("/tx-check")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 300) : JSON.stringify(r.body).slice(0, 300);
   if (k.startsWith("worker /openapi.json") && r.body?.paths) out.http[k].body = { version: r.body.info?.version, paths: Object.keys(r.body.paths).length };
   if (k.startsWith("worker /llms.txt") && typeof r.body === "string") out.http[k].mentionsBond = /VerdictBond|guarantee/i.test(r.body);
