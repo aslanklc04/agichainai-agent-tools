@@ -120,6 +120,11 @@ for (const [k, u] of Object.entries(httpChecks)) {
 // 2) Chain
 try {
   const head = Number(await rpc("eth_blockNumber", []));
+  // Base block time is measured, not assumed (it was ~2 s; windows below are in real hours).
+  const zamanDamgasi = async (b) => Number((await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).timestamp);
+  const blokSn = (await zamanDamgasi(head) - await zamanDamgasi(head - 100000)) / 100000;
+  const GUN = Math.round(86400 / blokSn);
+  out.chain.blockTimeSec = Number(blokSn.toFixed(3)); out.chain.blocksPerDay = GUN;
   out.chain.block = head;
   const bondAgi = await bal(AGI, BOND);
   out.chain.bond = { agi: fmt(bondAgi, 18, 0) };
@@ -142,14 +147,14 @@ try {
   const eth = BigInt(await rpc("eth_getBalance", [FOUNDER, "latest"]));
   out.chain.founder = { eth: fmt(eth, 18, 6), usdc: fmt(await bal(USDC, FOUNDER), 6, 2), agi: fmt(await bal(AGI, FOUNDER), 18, 0) };
   // incoming USDC to founder in the last ~2 days (borrow fees, any revenue)
-  const gun2 = 2 * 43200;
+  const gun2 = 2 * GUN;
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
   // founder = the founder wallet; founderFunded = a wallet that got USDC from the founder in the last ~7 days (operator test);
   // external = everything else (candidate revenue; still check it by hand before calling it a customer).
   const sGelen = await logs(USDC, [T.Transfer, null, "0x" + pad(SERVICE)], head - gun2, head);
-  const fonlanan = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 7 * 43200, head)).map((l) => "0x" + l.topics[2].slice(26)));
+  const fonlanan = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 7 * GUN, head)).map((l) => "0x" + l.topics[2].slice(26)));
   const sinif = {};
   for (const l of sGelen) {
     const from = "0x" + l.topics[1].slice(26);
@@ -169,7 +174,7 @@ try {
   out.chain.pools = {};
   for (const [n, p] of Object.entries(POOLS)) {
     const agi = await bal(AGI, p.a), q = await bal(p.q, p.a);
-    const sw = await logs(p.a, [p.v === 2 ? T.SwapV2 : T.SwapV3], head - 43200, head);
+    const sw = await logs(p.a, [p.v === 2 ? T.SwapV2 : T.SwapV3], head - GUN, head);
     out.chain.pools[n] = { agi: fmt(agi, 18, 0), quote: `${fmt(q, p.qd, 6)} ${p.qs}`, swaps24h: sw.length };
   }
 } catch (e) { sorun("chain: " + e.message); out.chain.error = String(e.message); }
