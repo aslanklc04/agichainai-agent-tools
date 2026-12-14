@@ -61,31 +61,50 @@ export function holderBaslikCoz(deger) {
 
 // ───── AGI tutma kademesi (yakım yok) ─────
 // Geçiş, AGI'yi harcatıyor (yakım). Tutma kademesi ise AGI'yi elde tutana küçük bir günlük ücretsiz kota verir.
-// Ölçü, cüzdanın son ~24 saatteki EN DÜŞÜK bakiyesidir (şimdiki bakiye + o penceredeki Transfer kayıtları geriye
+// Ölçü, cüzdanın son 24 saatteki (blok süresinden ölçülen) EN DÜŞÜK bakiyesidir (şimdiki bakiye + o penceredeki Transfer kayıtları geriye
 // doğru oynatılarak bulunur; arşiv düğümü gerekmez). Böylece aynı tokenlar cüzdandan cüzdana gezdirilerek
 // çoğaltılamaz: her token birimi aynı anda en fazla bir cüzdana kota açar ve yeni cüzdan 24 saat bekler.
 // Getiri, faiz ya da ödül yok: yalnızca hizmete erişim (ücretsiz kontrol hakkı).
 const TRANSFER_OLAY = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 const ERC20_BAKIYE = parseAbi(["function balanceOf(address) view returns (uint256)"]);
-export const TUTMA_PENCERE_BLOK = 43200n; // Base ~2 sn/blok → ~24 saat
+export const TUTMA_PENCERE_SN = 86400; // pencere gerçek zamanla: 24 saat
+export const TUTMA_PENCERE_BLOK = 43200n; // eski sabit (2 sn/blok varsayımı); yalnız ölçüm yapılamazsa alt sınır olarak kullanılmaz
+// Base blok süresi 2 sn'den 0,2 sn'ye indi (14 Aralık 2026'da ölçüldü): 43.200 blok artık ~2,4 saat.
+// Pencere blok sayısı, son 100.000 bloğun zaman damgalarından ölçülür ve 1 saat önbellekte tutulur.
+let blokOnbellek = null;
+export async function pencereBlokHesapla(okur, son, simdiMs = Date.now()) {
+  if (blokOnbellek && simdiMs - blokOnbellek.t < 3600_000) return blokOnbellek.v;
+  const ornek = son > 100000n ? 100000n : son;
+  const [a, b] = await Promise.all([okur.getBlock({ blockNumber: son }), okur.getBlock({ blockNumber: son - ornek })]);
+  const sn = Number(a.timestamp - b.timestamp) / Number(ornek);
+  if (!(sn > 0)) throw new Error("block time unavailable");
+  const v = BigInt(Math.ceil(TUTMA_PENCERE_SN / sn));
+  blokOnbellek = { t: simdiMs, v };
+  return v;
+}
+export const _pencereSifirla = () => { blokOnbellek = null; };
+// Workers ücretsiz planı istek başına 50 alt istek tanır: getLogs parça sayısı bununla sınırlı.
+const AZAMI_PARCA = 20;
 
-export async function enDusukBakiye({ okur, agi, adres, pencereBlok = TUTMA_PENCERE_BLOK, parca = 10000n }) {
+export async function enDusukBakiye({ okur, agi, adres, pencereBlok, parca = 50000n }) {
   const a = getAddress(adres);
   const son = await okur.getBlockNumber({ cacheTime: 0 });
+  if (pencereBlok == null) pencereBlok = await pencereBlokHesapla(okur, son);
   const bakiye = await okur.readContract({ address: agi, abi: ERC20_BAKIYE, functionName: "balanceOf", args: [a], blockNumber: son });
   const bas = son > pencereBlok ? son - pencereBlok : 0n;
   const kayitlar = new Map();
   // Some RPCs cap eth_getLogs block ranges; on a range error the chunk is halved (down to 500 blocks) and retried.
   const aralikHatasi = (e) => /range|block range|too many|limit|exceed|10000|query returned more than/i.test(String(e?.details || e?.shortMessage || e?.message || ""));
-  let ust = son;
+  let ust = son, sayac = 0;
   while (ust >= bas) {
+    if (++sayac > AZAMI_PARCA) throw new Error("balance history needs too many log queries right now");
     const alt = ust - parca + 1n > bas ? ust - parca + 1n : bas;
     try {
       for (const args of [{ from: a }, { to: a }]) {
         for (const l of await okur.getLogs({ address: agi, event: TRANSFER_OLAY, args, fromBlock: alt, toBlock: ust })) kayitlar.set(l.transactionHash + ":" + l.logIndex, l);
       }
     } catch (e) {
-      if (parca > 500n && aralikHatasi(e)) { parca = parca / 2n; continue; }
+      if (parca > 500n && aralikHatasi(e)) { parca = parca / 2n; sayac--; continue; }
       throw e;
     }
     if (alt === bas) break;

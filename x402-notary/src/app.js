@@ -153,6 +153,18 @@ export function uygulamaKur(ay) {
 
   let sabitler = null;
   let sonTahsil = null; // tanı için: son tahsilatta Coinbase'in katalog (bazaar) yanıtı
+  // Coinbase dizini (Bazaar) bir yolu ancak tahsilatla gelen katalog uzantısını kabul ederse listeler. Her ücretli yolun
+  // son tahsilatındaki katalog yanıtı KV'de saklanır (yol başına tek anahtar, yalnız ücretli çağrıda yazılır; ödeyen adres yok)
+  // ve GET /x402/catalog ile okunur: "ödedik ama dizinde yokuz" sorusunun cevabı buradadır.
+  const katalogKaydet = (c, tahsil) => {
+    try {
+      const kv = c.env?.WATCH_KV; if (!kv) return;
+      const yol = new URL(c.req.url).pathname;
+      const kayit = { path: yol, at: new Date().toISOString(), success: !!tahsil?.success, network: tahsil?.network || null, extensionResponses: tahsil?.extensionResponses || tahsil?.extensions || null };
+      const is = kv.put("bz:" + yol, JSON.stringify(kayit).slice(0, 4000), { expirationTtl: 90 * 86400 }).catch(() => {});
+      try { c.executionCtx.waitUntil(is); } catch {}
+    } catch {}
+  };
   // İzin yoksa verir, fiyat teklifi alır ve kaydı simüle eder; kayma payı %5.
   const zincirHazirla = async (ozet, etiketHam) => {
     // UCRET ve HAVUZ_UCRETI değişmez (immutable): bir kez okunur.
@@ -211,6 +223,11 @@ export function uygulamaKur(ay) {
   // AGI tanıtım hediyesi (isteğe bağlı): yalnızca HEDIYE_ADDRESS ayarlıyken ve kontenjan sürerken etkin.
   const hediye = ay.hediye ? hediyeKur({ okur, yazar, adres: ay.hediye, haric: [hesap.address, ...(ay.projeCuzdanlari || [])], publicUrl: ay.publicUrl }) : null;
   if (hediye) app.use("*", hediye);
+  app.get("/x402/catalog", async (c) => {
+    const kv = c.env?.WATCH_KV; const yollar = {};
+    if (kv) { try { const l = await kv.list({ prefix: "bz:" }); for (const k of l.keys) { try { yollar[k.name.slice(3)] = JSON.parse(await kv.get(k.name)); } catch {} } } catch {} }
+    return json(c, { note: "Coinbase Bazaar catalog response from the last settled payment on each paid path (since 1.13.6). A path is indexed only when the facilitator accepts the catalog extension; a rejection reason shows here. No payer data.", paths: yollar });
+  });
   app.get("/gift", (c) => json(c, { contract: ay.hediye || null, active: !!ay.hediye, optional: true, how: "Optional: add the header AGI-GIFT: accept to a paid (x402) AGIChainAI call. While the quota lasts, the first paying wallets receive a fixed AGI amount once, from the public contract; it goes to the wallet that paid. Free lite calls do not earn the gift. Without the header everything works the same. Project wallets are excluded.", note: "AGI has very thin liquidity; the gift has no guaranteed dollar value. Not financial advice." }));
   // Huni sayacı (salt okuma, toplu, kişisel veri yok): yanıt döndükten sonra günlük sayaç artırılır; hata isteği etkilemez.
   app.use("*", async (c, next) => {
@@ -490,6 +507,7 @@ export function uygulamaKur(ay) {
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, bazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+    katalogKaydet(c, tahsil);
     const odemeBasligi = { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) };
     sonTahsil = { zaman: new Date().toISOString(), extensionResponses: tahsil.extensionResponses || tahsil.extensions || null };
     console.log("SETTLED", JSON.stringify({ tx: tahsil.transaction, ext: sonTahsil.extensionResponses }));
@@ -585,6 +603,7 @@ export function uygulamaKur(ay) {
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, lpBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+    katalogKaydet(c, tahsil);
     console.log("SETTLED_LP", JSON.stringify({ tx: tahsil.transaction, token }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
@@ -616,10 +635,10 @@ export function uygulamaKur(ay) {
   const tutmaAyar = (gunluk) => ({ minimum: HOLD_MIN, gunluk: Math.max(1, Math.floor(gunluk / HOLD_PAY)) });
   const tutmaBilgi = (gunluk) => ({ hold: `or, without burning: hold at least ${HOLD_MIN / 10n ** 18n} AGI for 24 hours and send the same AGI-HOLDER header`, holdDailyLimit: tutmaAyar(gunluk).gunluk, holdStatus: ay.publicUrl + "/hold/<your address>" });
   const TC_ORNEK = { verdict: "CAUTION", score: 76, summary: "SELL_TAX_HIGH, OWNER_CAN_CHANGE_FEES", risks: [{ level: "caution", code: "SELL_TAX_HIGH", detail: "Sell tax 12%." }], simulation: { simulated: true, buyOk: true, sellOk: true, buyTaxPct: 0, sellTaxPct: 12, transferTaxPct: 0, roundTripLossPct: 13.1 }, owner: { renounced: false, powers: { feeChange: ["setSellFee(uint256)"] }, proxyImplementation: null }, liquidity: { verdict: "LOCKED_OR_BURNED", rugRisk: "LOW" } };
-  const tcBazaar = declareDiscoveryExtension({ input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: { properties: { token: { type: "string", description: "ERC-20 token address on Base" } }, required: ["token"] }, output: { example: TC_ORNEK } });
+  const tcBazaar = declareDiscoveryExtension({ method: "GET", input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: { properties: { token: { type: "string", description: "ERC-20 token address on Base" } }, required: ["token"] }, output: { example: TC_ORNEK } });
   const tcKaynak = () => ({
     url: ay.publicUrl + "/token-check",
-    description: `Pre-trade safety check for any Base ERC-20 before your agent buys: simulates buy → wallet transfer → sell against the real pool (honeypot, buy/sell/transfer tax), detects owner powers (mint, blacklist, pause, fee change, trading switch), upgradeable proxies, and whether LP is burned, locked (UNCX/Team Finance, with unlock dates) or removable. Verdict SAFE / CAUTION / DANGER / UNVERIFIED with a 0-100 score. $${TC_USD} USDC, or free (${H_GUN}/day) with a 30-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI, then send the AGI-HOLDER header); free lite verdict at /token-check/lite. Nothing is charged for an invalid token.`,
+    description: `Pre-trade safety check for a Base ERC-20 before your agent buys: simulates buy → transfer → sell on the real pool (honeypot, taxes), owner powers (mint, blacklist, pause, fee change), upgradeable proxy, and whether LP is burned, locked (with unlock dates) or removable. SAFE / CAUTION / DANGER / UNVERIFIED with a 0-100 score. $${TC_USD} USDC, or free (${H_GUN}/day) with a 30-day AGI pass; free lite verdict at /token-check/lite. Invalid tokens are not charged.`,
     mimeType: "application/json", serviceName: "AGIChainAI Token Check",
     tags: ["token-safety", "honeypot", "rug-pull", "pre-trade", "sell-simulation"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
@@ -657,6 +676,7 @@ export function uygulamaKur(ay) {
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, tcBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+    katalogKaydet(c, tahsil);
     console.log("SETTLED_TC", JSON.stringify({ tx: tahsil.transaction, token, payer: tahsil.payer || dog.payer }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
@@ -728,15 +748,16 @@ export function uygulamaKur(ay) {
     let tahsil;
     try { tahsil = await sunucu.settlePayment(yuk, sart, bazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+    katalogKaydet(c, tahsil);
     console.log("SETTLED_" + etiket, JSON.stringify({ tx: tahsil.transaction, payer: tahsil.payer || dog.payer }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     makbuzKaydet(c, sonuc, tahsil.payer || dog.payer);
     return json(c, { ...sonuc, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   const veriKaynak = (yol, aciklama, etiketler) => ({ url: ay.publicUrl + yol, description: aciklama + ` $${D_USD} USDC per call, or free (${D_GUN}/day) with a ${GECIS_GUN}-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI).`, mimeType: "application/json", serviceName: "AGIChainAI Base Data", tags: ["base", "data", ...etiketler].slice(0, 5), iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
-  const gasB = declareDiscoveryExtension({ input: {}, output: { example: { block: 38500000, baseFeeGwei: "0.006", priorityFeeGwei: "0.001", suggested: { standard: { maxFeePerGasGwei: "0.01", maxPriorityFeePerGasGwei: "0.001" } } } } });
-  const fiyatB = declareDiscoveryExtension({ input: { token: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { token: { type: "string" } }, required: ["token"] }, output: { example: { priceUsd: 0.0123, source: { dex: "uniswap-v2", quote: "WETH", liquidityUsd: 152000 } } } });
-  const bakiyeB = declareDiscoveryExtension({ input: { address: "0x4200000000000000000000000000000000000006", tokens: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }, inputSchema: { properties: { address: { type: "string" }, tokens: { type: "string", description: "comma-separated ERC-20 addresses (max 20)" } }, required: ["address"] }, output: { example: { eth: "0.42", tokens: [{ symbol: "USDC", balance: "12.5" }] } } });
+  const gasB = declareDiscoveryExtension({ method: "GET", input: {}, output: { example: { block: 38500000, baseFeeGwei: "0.006", priorityFeeGwei: "0.001", suggested: { standard: { maxFeePerGasGwei: "0.01", maxPriorityFeePerGasGwei: "0.001" } } } } });
+  const fiyatB = declareDiscoveryExtension({ method: "GET", input: { token: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { token: { type: "string" } }, required: ["token"] }, output: { example: { priceUsd: 0.0123, source: { dex: "uniswap-v2", quote: "WETH", liquidityUsd: 152000 } } } });
+  const bakiyeB = declareDiscoveryExtension({ method: "GET", input: { address: "0x4200000000000000000000000000000000000006", tokens: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }, inputSchema: { properties: { address: { type: "string" }, tokens: { type: "string", description: "comma-separated ERC-20 addresses (max 20)" } }, required: ["address"] }, output: { example: { eth: "0.42", tokens: [{ symbol: "USDC", balance: "12.5" }] } } });
   app.get("/base/gas", (c) => odemeli(c, { etiket: "GAS", bazaar: gasB, kaynak: veriKaynak("/base/gas", "Live Base gas: base fee, priority fee and suggested slow/standard/fast EIP-1559 fees from the latest block.", ["gas", "fees"]), uret: () => gasBilgisi(okur) }));
   app.get("/base/price", (c) => {
     const t = String(c.req.query("token") || "");
@@ -753,7 +774,7 @@ export function uygulamaKur(ay) {
   const SZ_ORNEK = { content: "[suzgec] passages most relevant to \"pricing\":\n## Pricing\nPay per call in USDC …", engine: "html+focus", tokens: { raw: 15355, delivered: 252, saved: 15103, savedPct: 98.4, counter: "estimate" } };
   const SZ_SEMA = { properties: { content: { type: "string", description: `Tool output to shrink: HTML, JSON, CSV, log or text (max ${SZ_MAX_KARAKTER} characters)` }, focus: { type: "string", description: "Optional: what you are looking for; keeps the most relevant passages" }, budget: { type: "integer", description: "Target size in tokens, 200-8000 (default 1500)" }, query: { type: "object", description: 'Optional: get exact data instead of a summary: {"op":"grep","pattern":"…"} | {"op":"table","where":[…],"groupBy":[…],"aggs":[…]} | {"op":"slice","from":1,"to":80} | {"op":"section","heading":"…"} | {"op":"get","path":"a.b"} | {"op":"full"}' } }, required: ["content"] };
   const szBazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { content: "<html>…</html>", focus: "pricing", budget: 1500 }, inputSchema: SZ_SEMA, output: { example: SZ_ORNEK } });
-  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Süzgeç context compressor for AI agents: send a large tool output (web page HTML, JSON API response, CSV, CI/npm log, text) and get back what the model needs at a fraction of the tokens: readable page text with links, JSON records summarized with a queryable schema, logs reduced to errors with repeats collapsed, optional focus on your question; then exact answers with query ops (grep, table group/sum/count, slice, section, get). Median 88% fewer tokens on our published 44-case benchmark with 44/44 answers preserved. Nothing is stored. $${SZ_USD} USDC per call, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Suzgec", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Süzgeç context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $${SZ_USD} USDC per call, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Suzgec", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/compress", async (c) => {
     // Ücretsiz plan CPU sınırı: aşırı büyük gövdeyi JSON olarak ayrıştırmadan reddet (hiç tahsilat yok).
     const tavan = SZ_MAX_KARAKTER * 4 + 4096;
@@ -829,6 +850,7 @@ export function uygulamaKur(ay) {
     try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, wKaynak(), undefined, wBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
     let tahsil; try { tahsil = await sunucu.settlePayment(yuk, sart, wBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+    katalogKaydet(c, tahsil);
     const simdi = Math.floor(Date.now() / 1000);
     const { izleme, ilkOlaylar } = await izlemeEkle(c.env.WATCH_KV, { token, hedef: { webhook }, odeyen: tahsil.payer || dog.payer, odemeTx: tahsil.transaction }, ilk, simdi);
     console.log("SETTLED_WATCH", JSON.stringify({ tx: tahsil.transaction, token, id: izleme.id }));
@@ -879,7 +901,7 @@ export function uygulamaKur(ay) {
   const T_SEMA = { type: "object", required: ["from", "to"], properties: { from: { type: "string", description: "address that will sign" }, to: { type: "string" }, data: { type: "string", description: "0x calldata" }, value: { type: "string", description: "wei" }, expect: { type: "object", properties: { maxSpendEth: { type: "number" }, mustReceive: { type: "string", description: "token you expect to receive" } } } } };
   const T_ORNEK = { verdict: "BLOCK", call: "approve", simulated: true, balanceChanges: [], findings: [{ level: "BLOCK", code: "APPROVE_TO_NON_CONTRACT", detail: "Approves UNLIMITED USDC to 0x…, an address with no code (a wallet, not a protocol): it could take the tokens at any time." }] };
   const tBazaar = declareDiscoveryExtension({ method: "POST", input: { from: "0x0000000000000000000000000000000000000001", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x095ea7b3" }, inputSchema: T_SEMA, bodyType: "json", output: { example: T_ORNEK } });
-  const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given and why: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to the token contract or a never-used address, calls that pay and receive nothing, reverts, and your own limits (maxSpendEth, mustReceive). $${T_USD} USDC per check, no API key; nothing is charged for invalid input or if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "tx-simulation", "wallet-security", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: simulated from your own wallet, returns ALLOW / WARN / BLOCK with balance changes, approvals given and why: approvals or NFT rights to a plain wallet, unlimited approvals to unknown contracts, sends to a token contract or never-used address, paying and receiving nothing, reverts, and your limits (maxSpendEth, mustReceive). $${T_USD} USDC, no API key; invalid input or an unreadable chain is not charged.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "tx-simulation", "wallet-security", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/tx-check", async (c) => {
     let govde = {}; try { govde = await c.req.json(); } catch {}
     return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
@@ -961,7 +983,7 @@ export function uygulamaKur(ay) {
     };
   };
   const X_ORNEK = { wallet: "0x…", summary: { positions: 3, sellable: 2, blocked: 1, tokenRisk: 1, lowExitLiquidity: 0, exitValueEth: 0.41, exitValueUsd: 1230.5 }, positions: [{ token: "0x…", symbol: "MEME", balance: "1250000", sellable: true, sellTaxPct: 0, priceImpactPct: 2.1, exitLossPct: 2.4, exitValueEth: 0.4, exitValueUsd: 1200, rugRisk: "LOW" }, { token: "0x…", symbol: "TRAP", sellable: false, error: "transfer: BLOCKED", rugRisk: "HIGH" }] };
-  const xBazaar = declareDiscoveryExtension({ input: { wallet: "0x0000000000000000000000000000000000000001", tokens: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { wallet: { type: "string", description: "Base wallet that holds the tokens" }, tokens: { type: "string", description: "optional comma-separated token addresses (max 20); recent incoming tokens are found automatically" } }, required: ["wallet"] }, output: { example: X_ORNEK } });
+  const xBazaar = declareDiscoveryExtension({ method: "GET", input: { wallet: "0x0000000000000000000000000000000000000001", tokens: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { wallet: { type: "string", description: "Base wallet that holds the tokens" }, tokens: { type: "string", description: "optional comma-separated token addresses (max 20); recent incoming tokens are found automatically" } }, required: ["wallet"] }, output: { example: X_ORNEK } });
   const xKaynak = () => ({ url: ay.publicUrl + "/exit-check", description: `Can your agent still get out? For every token a Base wallet holds, simulates selling the FULL balance from that wallet (catches blacklists, wallet-specific taxes and taxes raised after you bought) and returns sellable / sell tax / price impact / what you would receive, plus LP rug risk. $${X_USD} USDC per wallet check, no API key. Nothing is charged if the chain cannot be read.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "honeypot", "rug-pull", "trading-bot", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.get("/exit-check", (c) => odemeli(c, { etiket: "EXIT_CHECK", fiyat: X_FIYAT, gunluk: 100, onek: "x", makbuz: { servis: "exit-check", istek: () => ({ wallet: String(c.req.query("wallet") || ""), tokens: String(c.req.query("tokens") || "") }) }, bazaar: xBazaar, kaynak: xKaynak(), uret: async () => { const cz = String(c.req.query("wallet") || ""); return xRapor(cz, await cuzdanKontrol(cz, c.req.query("tokens"))); } }));
 
@@ -983,7 +1005,7 @@ export function uygulamaKur(ay) {
   const G_SEMA = { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" }, webhook: { type: "string", description: "https URL that receives a JSON POST for each event" }, tokens: { type: "array", items: { type: "string" }, description: "optional; tokens received later are added automatically (max 20)" } } };
   const G_ORNEK = { guardId: "3f2a…", wallet: "0x…", expiresAt: "2026-12-27T00:00:00.000Z", watching: 4, events: OLAY_TURLERI, baseline: X_ORNEK.summary };
   const gBazaar = declareDiscoveryExtension({ method: "POST", input: { wallet: "0x0000000000000000000000000000000000000001", webhook: "https://example.com/hooks/exit" }, inputSchema: G_SEMA, bodyType: "json", output: { example: G_ORNEK } });
-  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook gets an event when a sell starts failing (blacklist/honeypot switch), the sell tax for your wallet rises, what you would receive drops 30%+, the LP lock protection falls, or an LP lock is about to unlock. Changes are confirmed by a second independent read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "rug-pull", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook fires when a sell starts failing, your sell tax rises, proceeds drop 30%+, LP lock protection falls or an LP lock nears unlock. Changes are confirmed by a second read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "rug-pull", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/exit-guard", async (c) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = c.req.header("AGI-HOLDER");
@@ -1011,6 +1033,7 @@ export function uygulamaKur(ay) {
       try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, gKaynak(), undefined, gBazaar); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch {}
       let tahsil; try { tahsil = await sunucu.settlePayment(yuk, sart, gBazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
       if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
+      katalogKaydet(c, tahsil);
       odeyen = tahsil.payer || dog.payer; odemeTx = tahsil.transaction; odeme = tahsil;
       try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     }
@@ -1142,7 +1165,7 @@ export function uygulamaKur(ay) {
       ajanTahsil: async () => {
         // Bazaar kataloğu tahsilat isteğinde katalog bilgisini ve kaynağı ister; istemci göndermediyse sunucu ekler (imza bu alanları kapsamaz).
         try { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, undefined, bz); yuk.extensions = { ...(pr.extensions || {}), ...(yuk.extensions || {}) }; if (!yuk.resource) yuk.resource = paketTemizle({ resource: pr.resource }).resource; } catch (e) { console.error("ROUTE_BAZAAR_ENRICH_FAILED", String(e.message || e)); }
-        try { const t = await sunucu.settlePayment(yuk, sart, bz); sonTahsil = { zaman: new Date().toISOString(), extensionResponses: t.extensionResponses || t.extensions || null }; if (t.success) await yonDepo(c.env?.WATCH_KV).put("sonBazaar", { task: gorev, ...sonTahsil }).catch(() => {}); return { basarili: !!t.success, tx: t.transaction, neden: t.errorReason, ham: t }; } catch (e) { return { basarili: false, neden: String(e.message || e).slice(0, 120) }; }
+        try { const t = await sunucu.settlePayment(yuk, sart, bz); katalogKaydet(c, t); sonTahsil = { zaman: new Date().toISOString(), extensionResponses: t.extensionResponses || t.extensions || null }; if (t.success) await yonDepo(c.env?.WATCH_KV).put("sonBazaar", { task: gorev, ...sonTahsil }).catch(() => {}); return { basarili: !!t.success, tx: t.transaction, neden: t.errorReason, ham: t }; } catch (e) { return { basarili: false, neden: String(e.message || e).slice(0, 120) }; }
       },
     });
     const anahtar = govde?.idempotencyKey ? String(govde.idempotencyKey).slice(0, 80) : undefined;
