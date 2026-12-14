@@ -1,12 +1,12 @@
 {
- "at": "2026-12-14T11:15:02.183Z",
+ "at": "2026-12-14T12:26:17.707Z",
  "site": "http://localhost:8765",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
     "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
-    "fiyat": "$46,828",
+    "fiyat": "$46,776",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
     "uyari": "",
@@ -19,16 +19,16 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 365
+     "enYavasMs": 332
     }
    }
   },
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "1,000,000 AGI (≈ $14.92)",
+    "havuz": "1,000,000 AGI (≈ $14.9)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
-    "tavan": "50,000 AGI (≈ $0.75)",
+    "tavan": "50,000 AGI (≈ $0.74)",
     "sure": "7 days",
     "bekleme": "14 days",
     "cekme": "none",
@@ -43,7 +43,7 @@
      "istek": 64,
      "tamam": 64,
      "hata": 0,
-     "enYavasMs": 471
+     "enYavasMs": 1240
     }
    }
   },
@@ -58,10 +58,10 @@
    "basarisizIstekler": [],
    "rpc": {
     "mainnet.base.org": {
-     "istek": 3,
+     "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 158
+     "enYavasMs": 163
     }
    }
   }
