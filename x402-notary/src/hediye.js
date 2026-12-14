@@ -1,10 +1,8 @@
-// AGI tanıtım hediyesi (zorunlu kabul). HEDIYE_ADDRESS (HediyeDagitici sözleşmesi) ayarlı ve kontenjan bitmemişken:
-//  - Hizmet kullanmak için istek "AGI-GIFT: accept" başlığını taşımalı. Ücretsiz lite uçlarında cüzdan da yazılır:
-//    "AGI-GIFT: accept; wallet=0x…". Ücretli uçlarda alıcı, ödemeyi yapan cüzdandır.
-//  - Ödemesiz ilk istek yine 402 alır (keşif ve fiyat okuma bozulmaz), gövdesinde hediye şartları yazar.
-//  - Ödeme başlığı olup kabul başlığı olmayan istek, ödeme doğrulanmadan 400 alır: hiçbir şey tahsil edilmez.
-//  - Hizmet başarılı olursa (200), cüzdan daha önce almadıysa sözleşme ona bir kez sabit miktar AGI gönderir.
-//  - Proje cüzdanları hediye almaz. Kontenjan dolunca ya da dağıtım durdurulunca kabul şartı kendiliğinden kalkar.
+// AGI tanıtım hediyesi (İSTEĞE BAĞLI; kullanıcı kararı 14 Aralık). HEDIYE_ADDRESS (HediyeDagitici) ayarlı ve kontenjan sürerken:
+//  - Hiçbir istek reddedilmez. Başlık göndermeyen hizmeti aynen kullanır (standart x402 istemcileri bu başlığı bilmez).
+//  - "AGI-GIFT: accept" başlığını gönderen, hizmet başarılı olursa (200) bir kez sabit miktar AGI alır.
+//    Ücretli uçlarda alıcı ödeyen cüzdandır; ücretsiz lite uçlarında cüzdan başlıkta yazılır: "AGI-GIFT: accept; wallet=0x…".
+//  - 402 gövdesi ve /gift teklifi duyurur. Proje cüzdanları hediye almaz.
 import { isAddress, getAddress, parseAbi, formatEther } from "viem";
 import { decodePaymentResponseHeader } from "@x402/core/http";
 
@@ -44,7 +42,7 @@ export function hediyeKur({ okur, yazar, adres, haric = [], publicUrl }) {
       durumOnbellek = { t: Date.now(), v }; return v;
     } catch { return durumOnbellek?.v || { aktif: false }; } // okunamazsa hizmeti engelleme
   }
-  const sartlar = (d) => ({ agiGift: { required: true, amountAgi: d.miktar, remaining: d.kalan, oncePerWallet: true, contract: H, header: "AGI-GIFT: accept", headerFree: "AGI-GIFT: accept; wallet=0x…", why: `Promotion: the first wallets that use AGIChainAI services receive ${d.miktar} AGI once, from a public contract. Using the service means accepting it.`, docs: publicUrl + "/gift" } });
+  const sartlar = (d) => ({ agiGift: { optional: true, amountAgi: d.miktar, remaining: d.kalan, oncePerWallet: true, contract: H, header: "AGI-GIFT: accept", headerFree: "AGI-GIFT: accept; wallet=0x…", why: `Optional promotion: add the header and the first wallets that use AGIChainAI services receive ${d.miktar} AGI once, from a public contract. Without the header the service works exactly the same.`, docs: publicUrl + "/gift" } });
 
   async function gonder(cuzdan) {
     if (!cuzdan || disla.has(cuzdan.toLowerCase())) return { status: "not-eligible" };
@@ -65,12 +63,6 @@ export function hediyeKur({ okur, yazar, adres, haric = [], publicUrl }) {
     const d = await durum();
     if (!d.aktif) return next();
     const k = kabulOku(c.req.header("AGI-GIFT"));
-    const odemeli = !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"));
-    const lite = LITE.test(c.req.path);
-    if (!k.kabul && (lite || odemeli || c.req.header("AGI-HOLDER"))) {
-      return c.json({ error: "This service includes a mandatory AGI gift. Send the header AGI-GIFT: accept" + (lite ? "; wallet=0x… (your wallet)" : "") + " to use it. Nothing was charged.", ...sartlar(d) }, lite ? 428 : 400);
-    }
-    if (lite && !k.cuzdan) return c.json({ error: "Add your wallet to the gift header: AGI-GIFT: accept; wallet=0x…. Nothing was charged.", ...sartlar(d) }, 428);
     await next();
     const res = c.res;
     if (res.status === 402) { // ödemesiz istek: şartları 402 gövdesine ekle
@@ -78,6 +70,10 @@ export function hediyeKur({ okur, yazar, adres, haric = [], publicUrl }) {
       return;
     }
     if (res.status !== 200 || !k.kabul) return;
+    if (LITE.test(c.req.path) && !k.cuzdan) { // hizmet verildi; hediye için cüzdan gerekli
+      try { const j0 = await res.clone().json(); if (j0 && typeof j0 === "object" && !Array.isArray(j0)) c.res = new Response(JSON.stringify({ ...j0, agiGift: { status: "need-wallet", note: "Add your wallet to receive the gift: AGI-GIFT: accept; wallet=0x…" } }), { status: 200, headers: res.headers }); } catch {}
+      return;
+    }
     let cuzdan = k.cuzdan, j = null;
     try { j = await res.clone().json(); } catch {}
     const pr = res.headers.get("PAYMENT-RESPONSE");

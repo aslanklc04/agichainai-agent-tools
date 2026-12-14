@@ -31,21 +31,22 @@ assert.equal(kabulOku("no").kabul, false); assert.equal(kabulOku(undefined).kabu
 ok("başlık ayrıştırma");
 {
   const t = kur();
-  let r = await t.al("/token-check/lite"); assert.equal(r.status, 428); assert.equal((await r.json()).agiGift.required, true);
-  r = await t.al("/token-check/lite", { "AGI-GIFT": "accept" }); assert.equal(r.status, 428);
-  assert.equal(t.cagri(), 0);
+  let r = await t.al("/token-check/lite"); assert.equal(r.status, 200); assert.equal((await r.json()).agiGift, undefined);
+  r = await t.al("/token-check/lite", { "AGI-GIFT": "accept" }); const n0 = await r.json();
+  assert.equal(r.status, 200); assert.equal(n0.agiGift.status, "need-wallet"); assert.deepEqual(t.gonderilen, []);
   r = await t.al("/token-check/lite", { "AGI-GIFT": "accept; wallet=" + A }); const j = await r.json();
   assert.equal(r.status, 200); assert.equal(j.verdict, "SAFE"); assert.equal(j.agiGift.status, "sent"); assert.deepEqual(t.gonderilen, [A]);
-  ok("lite: kabul/cüzdan yoksa 428 ve hizmet çalışmaz; varsa hizmet + hediye gönderilir");
+  assert.equal(t.cagri(), 3);
+  ok("lite: başlıksız da hizmet verilir (hediye yok); cüzdansız kabulde hizmet + 'need-wallet'; cüzdanlı kabulde hediye");
 }
 {
   const t = kur();
-  let r = await t.al("/token-check"); assert.equal(r.status, 402); const j = await r.json(); assert.ok(j.agiGift && j.x402Version === 2);
-  r = await t.al("/token-check", { "PAYMENT-SIGNATURE": "x" }); assert.equal(r.status, 400); assert.match((await r.json()).error, /Nothing was charged/);
-  assert.equal(t.cagri(), 1); // yalnızca ödemesiz 402 isteği işleyiciye ulaştı
+  let r = await t.al("/token-check"); assert.equal(r.status, 402); const j = await r.json(); assert.ok(j.agiGift && j.agiGift.optional === true && j.x402Version === 2);
+  r = await t.al("/token-check", { "PAYMENT-SIGNATURE": "x" }); assert.equal(r.status, 200); assert.equal((await r.json()).agiGift, undefined);
+  assert.deepEqual(t.gonderilen, []);
   r = await t.al("/token-check", { "PAYMENT-SIGNATURE": "x", "AGI-GIFT": "accept" }); const k = await r.json();
   assert.equal(r.status, 200); assert.equal(k.agiGift.wallet, P); assert.deepEqual(t.gonderilen, [P]); assert.ok(r.headers.get("PAYMENT-RESPONSE"));
-  ok("ücretli: ödemesiz istek 402 + şartlar; kabulsüz ödeme 400 (tahsilat yok); kabullü ödeme → ödeyen cüzdana hediye");
+  ok("ücretli: 402 isteğe bağlı teklifi duyurur; başlıksız ödeme normal çalışır (hediye yok); başlıklı ödeme → ödeyene hediye");
 }
 {
   const t = kur({ aldi: [A] });
