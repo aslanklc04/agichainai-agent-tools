@@ -7,7 +7,7 @@ import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, G
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { huniSay, huniOku } from "./huni.js";
+import { huniSay, huniTopla, huniOku } from "./huni.js";
 import { hediyeKur } from "./hediye.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
@@ -32,7 +32,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.13.5";
+export const SURUM = "1.13.6";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -216,12 +216,14 @@ export function uygulamaKur(ay) {
   app.use("*", async (c, next) => {
     await next();
     try {
-      const is = huniSay(c.env?.WATCH_KV, { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage") }).catch(() => {});
+      const olay = { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage") };
       let ctx = null; try { ctx = c.executionCtx; } catch {}
-      if (ctx?.waitUntil) ctx.waitUntil(is); else await is;
+      // On Workers: batched + sampled (huniTopla, flushed via waitUntil). Without an execution context (local tests): one write per event.
+      if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
+      else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
     } catch {}
   });
-  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Counts are a lower bound and stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
+  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Since 1.13.6 events are batched per worker instance (~20 s) and, once the day passes 60 KV writes, high-volume steps (paywall402, discovery, wrongMethod) are sampled and re-weighted (sampled: true = those counts are estimates); lite, paid, paymentRejected, invalidInput and error steps are always counted exactly. Counts stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
   const GIRDI_SEMA = {
     type: "object", required: ["hash"], additionalProperties: false,
