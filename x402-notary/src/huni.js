@@ -37,35 +37,107 @@ export function uaSinifi(ua) {
   return "other";
 }
 
-export async function huniSay(kv, { path, status, odemeli, ua, method, asama }, simdiMs = Date.now()) {
-  if (!kv) return false;
+// Tek bir olayı bellekteki günlük özete ekler (KV'ye dokunmaz). Saklanan yalnız sabit kelimeler ve sayılardır.
+function olayEkle(k, { path, status, odemeli, ua, method, asama }, w = 1) {
   const sinif = huniSinifi({ path, status, odemeli });
   if (!sinif) return false;
-  const anahtar = "f:" + gun(simdiMs);
-  let k;
-  try { k = JSON.parse((await kv.get(anahtar)) || "null"); } catch { k = null; }
-  if (!k || typeof k !== "object") k = { writes: 0, steps: {}, paths: {}, self: {} };
-  if (k.writes >= YAZMA_TAVANI) { if (k.capped) return false; k.capped = true; }
   const kendi = /agichainai-live-check/i.test(ua || "");
-  if (kendi) k.self[sinif] = (k.self[sinif] || 0) + 1;
-  else {
-    k.steps[sinif] = (k.steps[sinif] || 0) + 1;
-    // Non-success steps keep method and status, so a 404 from a GET on a POST-only tool is not mistaken for a failed payment.
-    // Error stage (chain / facilitator / internal, from our own X-Error-Stage header) and whether a payment header was sent
-    // ("pay"): tells a real payment attempt apart from a probe. Only fixed words are stored, never header contents.
-    const hata = sinif === "paidError" || sinif === "liteError" || sinif === "invalidInput";
-    const asamaTemiz = /^(chain|facilitator|internal)$/.test(String(asama || "")) ? " " + asama : "";
-    const ayrinti = hata ? ` ${method || "?"} ${status}${asamaTemiz}${odemeli ? " pay" : ""}` : "";
-    const p = path + " " + sinif + ayrinti;
-    k.paths[p] = (k.paths[p] || 0) + 1;
-    const us = sinif + " " + uaSinifi(ua);
-    k.clients = k.clients || {};
-    k.clients[us] = (k.clients[us] || 0) + 1;
-  }
-  k.writes++;
-  await kv.put(anahtar, JSON.stringify(k), { expirationTtl: 120 * 86400 });
+  if (kendi) { k.self[sinif] = (k.self[sinif] || 0) + w; return true; }
+  k.steps[sinif] = (k.steps[sinif] || 0) + w;
+  // Non-success steps keep method and status, so a 404 from a GET on a POST-only tool is not mistaken for a failed payment.
+  // Error stage (chain / facilitator / internal, from our own X-Error-Stage header) and whether a payment header was sent
+  // ("pay"): tells a real payment attempt apart from a probe. Only fixed words are stored, never header contents.
+  const hata = sinif === "paidError" || sinif === "liteError" || sinif === "invalidInput";
+  const asamaTemiz = /^(chain|facilitator|internal)$/.test(String(asama || "")) ? " " + asama : "";
+  const ayrinti = hata ? ` ${method || "?"} ${status}${asamaTemiz}${odemeli ? " pay" : ""}` : "";
+  const p = path + " " + sinif + ayrinti;
+  k.paths[p] = (k.paths[p] || 0) + w;
+  const us = sinif + " " + uaSinifi(ua);
+  k.clients = k.clients || {};
+  k.clients[us] = (k.clients[us] || 0) + w;
   return true;
 }
+
+const tampon = { gunler: new Map(), soz: null, adet: 0, bilinenYazma: new Map() };
+const bosOzet = () => ({ writes: 0, events: 0, steps: {}, paths: {}, self: {}, clients: {} });
+function topla(hedef, kaynak) {
+  if (kaynak.sampled) hedef.sampled = true;
+  for (const alan of ["steps", "paths", "self", "clients"]) {
+    hedef[alan] = hedef[alan] || {};
+    for (const [a, v] of Object.entries(kaynak[alan] || {})) hedef[alan][a] = (hedef[alan][a] || 0) + v;
+  }
+}
+
+// Bir özeti (bir ya da çok olay) KV'deki günlük kayda tek okuma + tek yazmayla ekler. Tavan dolunca bir kez "capped" yazar.
+async function ozetYaz(kv, gunAnahtar, ozet, olaySayisi) {
+  let k;
+  try { k = JSON.parse((await kv.get(gunAnahtar)) || "null"); } catch { k = null; }
+  if (!k || typeof k !== "object") k = bosOzet();
+  if (k.writes >= YAZMA_TAVANI) {
+    if (k.capped) return false;
+    k.capped = true;
+  } else topla(k, ozet);
+  k.writes = (k.writes || 0) + 1;
+  k.events = (k.events || 0) + olaySayisi;
+  await kv.put(gunAnahtar, JSON.stringify(k), { expirationTtl: 120 * 86400 });
+  tampon.bilinenYazma.set(gunAnahtar, k.writes);
+  return true;
+}
+
+// Eski yol: her olay için bir okuma + bir yazma (testler ve geri dönüş için duruyor).
+export async function huniSay(kv, olay, simdiMs = Date.now()) {
+  if (!kv) return false;
+  const ozet = bosOzet();
+  if (!olayEkle(ozet, olay)) return false;
+  return ozetYaz(kv, "f:" + gun(simdiMs), ozet, 1);
+}
+
+// 1.13.6: KV yazmasını azaltan toplu sayaç. Aynı isolate'teki olaylar bellekte toplanır ve TOPLU_BEKLE_MS
+// sonra (ya da TOPLU_ESIK olaya ulaşınca hemen) tek okuma + tek yazmayla KV'ye eklenir. Dönen söz, yanıt
+// gittikten sonra ctx.waitUntil ile beklenir (Workers waitUntil ~30 sn tanır). Isolate bu süre dolmadan
+// kapanırsa bekleyen birkaç olay kaybolabilir: sayılar yine alt sınırdır.
+export const TOPLU_BEKLE_MS = 20_000;
+export const TOPLU_ESIK = 50;
+const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function huniBosalt(kv) {
+  const gunler = tampon.gunler;
+  tampon.gunler = new Map(); tampon.soz = null; tampon.adet = 0;
+  let yazilan = 0;
+  for (const [g, { ozet, n }] of gunler) { try { if (await ozetYaz(kv, "f:" + g, ozet, n)) yazilan++; } catch {} }
+  return yazilan;
+}
+
+// Yoğun ve sıradan basamaklar (402 duvarı, keşif, yanlış yöntem) günün yazma sayısı arttıkça örneklenir:
+// olasılık 1/R ile alınır ve R ağırlığıyla sayılır (beklenen değer doğru kalır; sayılar "≈" olur ve sampled: true işaretlenir).
+// Nadir ve önemli basamaklar (lite, ücretli, reddedilen ödeme, ödeme başlıklı hatalar, geçersiz girdi) HER ZAMAN tam sayılır;
+// ödeme başlığı olmayan paidError (GET ile yoklayan botlar) yoğun basamak gibi örneklenir.
+export const ORNEKLENEN = new Set(["paywall402", "discovery", "wrongMethod"]);
+export function ornekOrani(yazma) { return yazma < 60 ? 1 : yazma < 150 ? 4 : yazma < 240 ? 16 : 64; }
+
+export function huniTopla(kv, olay, simdiMs = Date.now(), { bekleMs = TOPLU_BEKLE_MS, esik = TOPLU_ESIK, bekle = uyu, rastgele = Math.random } = {}) {
+  if (!kv) return Promise.resolve(false);
+  const sinif = huniSinifi(olay);
+  if (!sinif) return Promise.resolve(false);
+  const g = gun(simdiMs);
+  let w = 1;
+  const yoklama = sinif === "paidError" && !olay.odemeli; // error on a paid tool with no payment header = a probe, not a failed payment
+  if ((ORNEKLENEN.has(sinif) || yoklama) && !/agichainai-live-check/i.test(olay.ua || "")) {
+    const R = ornekOrani(tampon.bilinenYazma.get("f:" + g) || 0);
+    if (R > 1) { if (rastgele() >= 1 / R) return Promise.resolve(false); w = R; }
+  }
+  let kayit = tampon.gunler.get(g);
+  if (!kayit) { kayit = { ozet: bosOzet(), n: 0 }; tampon.gunler.set(g, kayit); }
+  olayEkle(kayit.ozet, olay, w);
+  if (w > 1) kayit.ozet.sampled = true;
+  kayit.n++; tampon.adet++;
+  if (tampon.adet >= esik) return huniBosalt(kv);
+  if (!tampon.soz) tampon.soz = bekle(bekleMs).then(() => (tampon.soz ? huniBosalt(kv) : 0));
+  return tampon.soz;
+}
+
+// Testler için: bellekteki tamponu ve öğrenilen yazma sayılarını sıfırlar.
+export function huniSifirla() { tampon.gunler = new Map(); tampon.soz = null; tampon.adet = 0; tampon.bilinenYazma = new Map(); }
 
 export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
   const gunler = [];
@@ -73,7 +145,7 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
     const g = gun(simdiMs - i * 86400000);
     let k = null;
     if (kv) { try { k = JSON.parse((await kv.get("f:" + g)) || "null"); } catch { k = null; } }
-    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, ownLiveCheck: k.self, capped: !!k.capped } : { steps: {} }) });
+    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null } : { steps: {} }) });
   }
   return gunler;
 }
