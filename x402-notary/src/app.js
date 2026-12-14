@@ -14,6 +14,7 @@ import {
   decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader,
 } from "@x402/core/http";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { ExactSvmScheme } from "@x402/svm/exact/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -32,7 +33,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.13.6";
+export const SURUM = "1.14.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -116,6 +117,23 @@ export function uygulamaKur(ay) {
   const yazar = createWalletClient({ account: hesap, chain: ay.chain, transport: tasima });
   const A = Object.fromEntries(Object.entries(ay.adres).map(([k, v]) => [k, getAddress(v)]));
   const sunucu = new x402ResourceServer(ay.facilitator).register(ay.network, new ExactEvmScheme());
+  // Solana USDC as a second way to pay (most x402 volume is on Solana). Off until SOLANA_PAY_TO is set. Each paid
+  // route then offers Base and Solana; the agent pays on whichever chain it holds USDC. If the facilitator does not
+  // support Solana for us, the Solana option is simply left out and Base works as before.
+  // Not offered on /notarize (the on-chain label holds an EVM payer) or /route (sellers are paid from Base USDC).
+  const SOLANA = "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp";
+  const solanaAlici = ay.solanaPayTo && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ay.solanaPayTo) ? ay.solanaPayTo : null;
+  if (solanaAlici) sunucu.register(SOLANA, new ExactSvmScheme());
+  const evmSartlari = sunucu.buildPaymentRequirements.bind(sunucu);
+  sunucu.buildPaymentRequirements = async (o, ...rest) => {
+    const a = await evmSartlari(o, ...rest);
+    if (!solanaAlici || o.solana === false || typeof o.price !== "string" || o.network !== ay.network) return a;
+    try {
+      const { solana, ...temel } = o;
+      const b = await evmSartlari({ ...temel, network: SOLANA, payTo: solanaAlici }, ...rest);
+      return [...a, ...b.filter((x) => x.extra?.feePayer)];
+    } catch (e) { console.error("SOLANA_REQ_SKIPPED", String(e.message || e).slice(0, 160)); return a; }
+  };
   sunucu.registerExtension(bazaarResourceServerExtension);
   const fiyatUsd = (Number(ay.fiyatHam) / 1e6).toFixed(2);
   let hazir = null;
@@ -456,7 +474,7 @@ export function uygulamaKur(ay) {
       tags: ["notary", "notarize", "timestamp", "proof-of-existence", "sha256"],
       iconUrl: "https://agichainai.com/assets/agi-token-256.png",
     };
-    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: ay.price, network: ay.network, maxTimeoutSeconds: 120 });
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: ay.price, network: ay.network, maxTimeoutSeconds: 120, solana: false });
     const odemeIste = async (hata) => {
       const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar);
       return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) });
@@ -1152,7 +1170,7 @@ export function uygulamaKur(ay) {
     const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(gorev).ajanFiyati;
     const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled. Same idempotencyKey never charges twice.", mimeType: "application/json", serviceName: "AGIChainAI Router", tags: YON_ORNEK[gorev].etiket, iconUrl: "https://agichainai.com/assets/agi-token-256.png" };
     const bz = yonBazaar[gorev];
-    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300 });
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300, solana: false });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bz); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const girdi = govde?.input ?? govde ?? {};
     if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
