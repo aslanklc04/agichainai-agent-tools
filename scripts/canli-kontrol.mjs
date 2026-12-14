@@ -82,6 +82,7 @@ const httpChecks = {
   "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
   "worker /route": W + "/route",
   "worker /gift": W + "/gift",
+  "worker /x402/catalog": W + "/x402/catalog",
   "worker /route/selftest": W + "/route/selftest",
   "worker /x402/supported": W + "/x402/supported",
   "worker /x402/agi-test (402 probe)": W + "/x402/agi-test",
@@ -101,6 +102,7 @@ for (const [k, u] of Object.entries(httpChecks)) {
   out.http[k] = { status: r.status, ms: r.ms, len: r.len, error: r.error };
   if (k.startsWith("worker /status")) out.http[k].body = r.body;
   if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
+  if (k === "worker /x402/catalog") out.http[k].body = r.body;
   if (k === "worker /gift") { out.http[k].body = r.body; if (r.status === 200 && r.body?.optional !== true) sorun("/gift: the gift must stay optional (optional !== true)"); }
   if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
   if (k.startsWith("worker /x402/supported")) out.http[k].body = r.body;
