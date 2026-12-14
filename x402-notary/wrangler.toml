@@ -11,7 +11,7 @@ FACILITATOR_URL = "https://facilitator.payai.network"
 PRICE = "$0.02"
 # VerdictBond on Base (deployed 2026-12-07, block 67327941): paid verdicts point to the claim page.
 BOND_ADDRESS = "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37"
-HEDIYE_ADDRESS = "0x463c9b987cd6709a8e5c21cf3f652d7bcfad55d0"
+HEDIYE_ADDRESS = "0x755b6954d846bd5fa89648bbfbea7864a024824a"
 
 # Same KV namespace the dashboard binds (lp-watch-x402): watches, receipts, Exit Guard, borrow alerts.
 [[kv_namespaces]]
