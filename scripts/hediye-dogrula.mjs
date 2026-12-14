@@ -4,9 +4,8 @@ const H = "0x463c9b987cd6709a8e5c21cf3f652d7bcfad55d0", AGI = "0x77c444d787400be
 const cagir = async (m, p) => { for (const u of RPC) { try { const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) }).then((x) => x.json()); if (r.result !== undefined) return r.result; } catch {} } return null; };
 const oku = (sel) => cagir("eth_call", [{ to: H, data: sel }, "latest"]);
 const adr = (v) => v && "0x" + v.slice(-40);
-const sel = { agi: "0x6de3b44a", miktar: "0x", kontenjan: "0x", sahip: "0x", dagitici: "0x", durduruldu: "0x", verilen: "0x", kalan: "0x" };
-import { keccak256, toBytes } from "viem";
-const s = (f) => keccak256(toBytes(f)).slice(0, 10);
+const SEL = {"agi": "0x83b98105", "miktar": "0x923aa50a", "kontenjan": "0x9a92593e", "sahip": "0x8574cd14", "dagitici": "0x09117777", "durduruldu": "0x389af6da", "verilen": "0x8d134c90", "kalan": "0x373bf6ba"};
+const s = (f) => SEL[f.replace("()", "")];
 const code = await cagir("eth_getCode", [H, "latest"]);
 const out = { codeBytes: code ? (code.length - 2) / 2 : null };
 for (const f of ["agi", "miktar", "kontenjan", "sahip", "dagitici", "durduruldu", "verilen", "kalan"]) out[f] = await oku(s(f + "()"));
