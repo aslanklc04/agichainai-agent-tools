@@ -198,8 +198,8 @@ writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
 
 // Research branch only: wallet balances (read-only).
-try { await import("./cuzdan-bakiye.mjs"); } catch (e) { console.log("cuzdan-bakiye failed", e.message); }
-
-try { await import("./hediye-dogrula.mjs"); } catch (e) { console.log("hediye-dogrula failed", e.message); }
 
 
+
+
+try { await import("./midnight-oku.mjs"); } catch (e) { console.log("midnight-oku failed", e.message); }
