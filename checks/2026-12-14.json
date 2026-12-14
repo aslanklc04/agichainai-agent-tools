@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-14T07:26:35.545Z",
+  "at": "2026-12-14T08:11:37.671Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 534,
+      "ms": 487,
       "len": 279,
       "body": {
         "ok": true,
@@ -19,7 +19,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 809,
+      "ms": 824,
       "len": 1061,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -63,7 +63,7 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 35,
+      "ms": 29,
       "len": 13916,
       "body": {
         "version": "1.13.5",
@@ -72,36 +72,36 @@
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 35,
+      "ms": 31,
       "len": 3669,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 35,
+      "ms": 12,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 334,
+      "ms": 374,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 4336,
+      "ms": 4553,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-14T07:26:41.657Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-14T08:11:43.978Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 304,
+      "ms": 281,
       "len": 3486,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: it is run from your own wallet address in simulation and returns ALLOW / WARN / BLOCK with balance changes (ETH, tokens), approvals given"
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1968,
+      "ms": 1817,
       "len": 501,
       "body": {
         "token": {
@@ -125,13 +125,13 @@
     },
     "worker /route": {
       "status": 200,
-      "ms": 167,
+      "ms": 146,
       "len": 1107,
       "body": "{\"lastSettlementCatalogResponse\":{\"task\":\"web-extract\",\"zaman\":\"2026-12-14T02:03:12.959Z\",\"extensionResponses\":{\"bazaar\":{\"status\":\"processing\"}}},\"name\":\"AGIChainAI delivery-guaranteed router\",\"how\":\"POST /route/{task} with {\\\"input\\\": …, \\\"idempotencyKey\\\": \\\"optional\\\"}. The unpaid call returns 402 with the price. Pay with any x402 v2 client. You are charged only if a seller returns a valid result; if none does, your payment is never settled. The same idempotencyKey never charges twice.\",\"tasks\":{\"web-search\":{\"description\":\"Search the live web. Input {\\\"query\\\": \\\"...\\\"}. Output normalized.results[{title,url,snippet}].\",\"price\":\"$0.005003\",\"sellers\":2},\"web-extract\":{\"description\":\"Fetch a public web page as clean Markdown. Input {\\\"url\\\": \\\"https://...\\\"}. Output normalized.markdown.\",\"price\":\"$0.002300\",\"sellers\":4},\"token-price\":{\"description\":\"USD price of a crypto token by symbol. Input {\\\"symbol\\\": \\\"ETH\\\"}. Output normalized {symbol, usd}.\",\"price\":\"$0.002300\",\"sellers\":2}},\"note\":\"We pay the sellers from our own wallet and resell the validated result. We never hold your funds.\"}"
     },
     "worker /gift": {
       "status": 200,
-      "ms": 36,
+      "ms": 31,
       "len": 526,
       "body": {
         "contract": "0x755b6954d846bd5fa89648bbfbea7864a024824a",
@@ -143,17 +143,17 @@
     },
     "worker /route/selftest": {
       "status": 200,
-      "ms": 276,
+      "ms": 121,
       "len": 1117,
       "body": "{\"durum\":\"done\",\"at\":\"2026-12-13T09:00:58.486Z\",\"note\":\"One-time operator self-test: sellers were paid from the service wallet; no agent was charged; not revenue.\",\"sonuc\":{\"web-search\":{\"status\":200,\"seller\":\"agentsearchhq-search\",\"attempts\":[{\"satici\":\"agentsearchhq-search\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Network Fees - Base Documentation\\\",\\\"url\\\":\\\"https://docs.base.org/specifications/transactions/network-fees\\\",\\\"snippet\\\":\\\"The minimum base fee for Base Mainnet is 5,000,000 wei (0.005 gwei). L2 execution fee of approximately $0.002 for a 200,000 gas transaction at an ETH price of ..\"},\"web-extract\":{\"status\":200,\"seller\":\"halowerk-extract\",\"attempts\":[{\"satici\":\"halowerk-extract\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"markdown\\\":\\\"This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\\\"}\"},\"token-price\":{\"status\":200,\"seller\":\"anchor-price\",\"attempts\":[{\"satici\":\"anchor-price\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"symbol\\\":\\\"ETH\\\",\\\"usd\\\":1486.09}\"}}}"
     },
     "worker /x402/supported": {
       "status": 200,
-      "ms": 219,
+      "ms": 131,
       "len": 6428,
       "body": {
         "facilitator": "coinbase-cdp",
-        "checkedAt": "2026-12-14T07:26:44.513Z",
+        "checkedAt": "2026-12-14T08:11:46.405Z",
         "kinds": [
           {
             "x402Version": 1,
@@ -199,7 +199,7 @@
             "scheme": "upto",
             "network": "eip155:84532",
             "extra": {
-              "facilitatorAddress": "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38"
+              "facilitatorAddress": "0x59B7Ebc67a3d627FABAF06768c818638452Ae704"
             }
           },
           {
@@ -235,7 +235,7 @@
             "scheme": "upto",
             "network": "eip155:8453",
             "extra": {
-              "facilitatorAddress": "0xa32cCda98ba7529705a059Bd2d213Da8de10d101"
+              "facilitatorAddress": "0x4c934c63C786157Fefd990945b25eA60a0FB0205"
             }
           },
           {
@@ -344,7 +344,7 @@
             "scheme": "upto",
             "network": "eip155:137",
             "extra": {
-              "facilitatorAddress": "0x42dd53906B49c202E8E934b059dc019E04634b00"
+              "facilitatorAddress": "0x625d8a65134079f8faAAc39a7947c73d93C6aC39"
             }
           },
           {
@@ -371,7 +371,7 @@
             "scheme": "upto",
             "network": "eip155:42161",
             "extra": {
-              "facilitatorAddress": "0x4c934c63C786157Fefd990945b25eA60a0FB0205"
+              "facilitatorAddress": "0x59B7Ebc67a3d627FABAF06768c818638452Ae704"
             }
           },
           {
@@ -398,7 +398,7 @@
             "scheme": "upto",
             "network": "eip155:480",
             "extra": {
-              "facilitatorAddress": "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44"
+              "facilitatorAddress": "0x8CDA367232d78c067116e3260da881d2da8ffa39"
             }
           },
           {
@@ -425,7 +425,7 @@
             "scheme": "upto",
             "network": "eip155:4801",
             "extra": {
-              "facilitatorAddress": "0x42dd53906B49c202E8E934b059dc019E04634b00"
+              "facilitatorAddress": "0x59B7Ebc67a3d627FABAF06768c818638452Ae704"
             }
           },
           {
@@ -452,7 +452,7 @@
             "scheme": "upto",
             "network": "eip155:143",
             "extra": {
-              "facilitatorAddress": "0x59B7Ebc67a3d627FABAF06768c818638452Ae704"
+              "facilitatorAddress": "0x97AcCe27D5069544480BDe0F04D9F47d7422a016"
             }
           },
           {
@@ -477,46 +477,46 @@
         ],
         "signers": {
           "eip155:*": [
+            "0x8CDA367232d78c067116e3260da881d2da8ffa39",
+            "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38",
             "0xa32cCda98ba7529705a059Bd2d213Da8de10d101",
-            "0xE72f0Af4CF41356d433723547F1412cA27FBB1B8",
             "0xCA5e87f82B3FA093800e6ad67D621A427D79c70D",
             "0x4c934c63C786157Fefd990945b25eA60a0FB0205",
-            "0x64cC42B1cE598e3aBcfBB64Df4688521DDBf1f0A",
-            "0x625d8a65134079f8faAAc39a7947c73d93C6aC39",
-            "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38",
+            "0xB87E1A2cc2B4643F2892768e80e41167F17C5860",
+            "0x97AcCe27D5069544480BDe0F04D9F47d7422a016",
+            "0xE74817F4cDC15844314812B2271276E64e890fAE",
             "0x8F5cB67B49555E614892b7233CFdDEBFB746E531",
             "0x67B9CE703d9ce658d7C4ac3c289cEa112fE662Af",
             "0x14fDa13953Fc30428938E6BF950d036e77214e52",
             "0x68EFaFE862d89cE66dd3D7B07d5A3747A0871164",
             "0x59B7Ebc67a3d627FABAF06768c818638452Ae704",
-            "0xB87E1A2cc2B4643F2892768e80e41167F17C5860",
-            "0x68A96F41ff1e9F2E7b591A931A4AD224e7C07863",
-            "0x97AcCe27D5069544480BDe0F04D9F47d7422a016",
-            "0xE74817F4cDC15844314812B2271276E64e890fAE",
-            "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44",
             "0x2A89407a98A0732b7fD578c4E156B7166540EB5A",
             "0x42dd53906B49c202E8E934b059dc019E04634b00",
-            "0x8CDA367232d78c067116e3260da881d2da8ffa39"
+            "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44",
+            "0x68A96F41ff1e9F2E7b591A931A4AD224e7C07863",
+            "0xE72f0Af4CF41356d433723547F1412cA27FBB1B8",
+            "0x64cC42B1cE598e3aBcfBB64Df4688521DDBf1f0A",
+            "0x625d8a65134079f8faAAc39a7947c73d93C6aC39"
           ],
           "solana:*": [
+            "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb",
             "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F",
             "Hc3sdEAsCGQcpgfivywog9uwtk8gUBUZgsxdME1EJy88",
             "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP",
-            "D6ZhtNQ5nT9ZnTHUbqXZsTx5MH2rPFiBBggX4hY1WePM",
-            "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb"
+            "D6ZhtNQ5nT9ZnTHUbqXZsTx5MH2rPFiBBggX4hY1WePM"
           ]
         }
       }
     },
     "worker /x402/agi-test (402 probe)": {
       "status": 402,
-      "ms": 207,
+      "ms": 125,
       "len": 634,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/x402/agi-test\",\"description\":\"TEST ONLY: verifies an AGI payment signature (Permit2) with the facilitator and never settles it. Nothing is charged.\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"100000000000000000000\",\"asset\":\"0x77c444d787400be0DCE69626ef1234ce7E0CEE80\",\"payTo\":\"0x36FBcbB32E384F147919ffbAA918314D9b0C04B6\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"AGI\",\"version\":\"1\",\"assetTransferMethod\":\"permit2\"}}],\"note\":\"Test only: the signature is verified, never settled. Nothing is charged.\"}"
     },
     "worker POST /compress (402 probe)": {
       "status": 402,
-      "ms": 259,
+      "ms": 396,
       "len": 3695,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/compress\",\"description\":\"Süzgeç context compressor for AI agents: send a large tool output (web page HTML, JSON API response, CSV, CI/npm log, text) and get back what the model needs at a fraction of the tokens: readable page text with links, JSON records summarized with a queryable schema, logs reduced to errors with repeats collapsed, optional focus on your question; then exact answers with query ops (grep, table group/sum/count, slice, section, get). Median 88% fewer tokens on our published 44-case benchmar",
       "amount": "10000",
@@ -525,17 +525,17 @@
     },
     "worker POST /route/token-price (402 probe)": {
       "status": 402,
-      "ms": 234,
+      "ms": 219,
       "len": 2295
     },
     "site /": {
       "status": 200,
-      "ms": 152,
+      "ms": 166,
       "len": 28980
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 91,
+      "ms": 94,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -545,41 +545,41 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 154,
+      "ms": 96,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 91,
+      "ms": 86,
       "len": 17342,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 162,
+      "ms": 92,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 90,
+      "ms": 82,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 148,
+      "ms": 91,
       "len": 3253,
       "urls": 20
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 79,
+      "ms": 88,
       "len": 2398
     }
   },
   "chain": {
     "blockTimeSec": 0.2,
     "blocksPerDay": 432000,
-    "block": 70214154,
+    "block": 70227663,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -719,24 +719,24 @@
         },
         "top": [
           {
+            "url": "https://simulate.cyberwarex.com/safe-to-sign",
+            "priceUsd": 0.02,
+            "lastUpdated": "2026-12-14T07:39:34.075Z"
+          },
+          {
             "url": "https://agentforge-taupe.vercel.app/v1/tx-simulate",
             "priceUsd": 0.005,
             "lastUpdated": "2026-12-02T14:28:13.712Z"
           },
           {
-            "url": "https://simulate.cyberwarex.com/safe-to-sign",
-            "priceUsd": 0.02,
-            "lastUpdated": "2026-12-07T16:41:10.519Z"
+            "url": "https://verifylite.hydratinghealingtouch.workers.dev/chain/preflight",
+            "priceUsd": 0.0095,
+            "lastUpdated": "2026-12-03T20:04:34.885Z"
           },
           {
             "url": "https://presign-guard.fizzl.eu/v1/check",
             "priceUsd": 0.01,
             "lastUpdated": "2026-12-13T13:51:16.488Z"
-          },
-          {
-            "url": "https://verifylite.hydratinghealingtouch.workers.dev/chain/preflight",
-            "priceUsd": 0.0095,
-            "lastUpdated": "2026-12-03T20:04:34.885Z"
           },
           {
             "url": "https://presign-guard.fizzl.eu/v1/check/explain",
@@ -837,7 +837,7 @@
           {
             "url": "https://oracle.cyberwarex.com/v1/pool/real-liquidity",
             "priceUsd": 0.02,
-            "lastUpdated": "2026-12-07T16:26:59.398Z"
+            "lastUpdated": "2026-12-14T07:36:30.178Z"
           },
           {
             "url": "https://x402-seller-pmlm.onrender.com/rug-check",
@@ -928,15 +928,63 @@
       ],
       "/compress": [
         "compress tool output context #4",
-        "AGIChainAI #1"
+        "AGIChainAI #1",
+        "AGIChainAI Base Data #3"
       ],
       "/tx-check": [
         "pre-sign transaction check Base #12",
-        "AGIChainAI #3"
+        "AGIChainAI #3",
+        "AGIChainAI Base Data #2"
       ],
       "/lp-lock": [
-        "AGIChainAI #2"
+        "AGIChainAI #2",
+        "AGIChainAI Base Data #1"
       ]
+    },
+    "bazaarMerchant": {
+      "search payTo base": {
+        "status": 200,
+        "count": 0,
+        "ours": []
+      },
+      "search payTo agent": {
+        "status": 200,
+        "count": 0,
+        "ours": []
+      },
+      "search payTo AGIChainAI": {
+        "status": 200,
+        "count": 6,
+        "ours": [
+          "/lp-lock",
+          "/compress",
+          "/tx-check",
+          "/route/token-price",
+          "/route/web-extract",
+          "/route/web-search"
+        ]
+      },
+      "merchant": {
+        "status": 200,
+        "count": 6,
+        "ours": [
+          "/compress",
+          "/route/web-extract",
+          "/route/web-search",
+          "/route/token-price",
+          "/lp-lock",
+          "/tx-check"
+        ]
+      },
+      "merchants/{payTo}": {
+        "status": 401,
+        "body": "Unauthorized\n"
+      },
+      "resources payTo (lower)": {
+        "status": 200,
+        "count": 100,
+        "ours": []
+      }
     }
   },
   "problems": [],
