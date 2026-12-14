@@ -1,7 +1,8 @@
 // AGI tanıtım hediyesi (İSTEĞE BAĞLI; kullanıcı kararı 14 Aralık). HEDIYE_ADDRESS (HediyeDagitici) ayarlı ve kontenjan sürerken:
 //  - Hiçbir istek reddedilmez. Başlık göndermeyen hizmeti aynen kullanır (standart x402 istemcileri bu başlığı bilmez).
 //  - "AGI-GIFT: accept" başlığını gönderen, hizmet başarılı olursa (200) bir kez sabit miktar AGI alır.
-//    Ücretli uçlarda alıcı ödeyen cüzdandır; ücretsiz lite uçlarında cüzdan başlıkta yazılır: "AGI-GIFT: accept; wallet=0x…".
+//    Alıcı her zaman ödemesi zincirde doğrulanan cüzdandır (PAYMENT-RESPONSE payer). Ücretsiz uçlar hediye vermez:
+//    orada cüzdan sahipliği kanıtlanmaz ve sahte adreslerle havuz bedavaya boşaltılabilirdi.
 //  - 402 gövdesi ve /gift teklifi duyurur. Proje cüzdanları hediye almaz.
 import { isAddress, getAddress, parseAbi, formatEther } from "viem";
 import { decodePaymentResponseHeader } from "@x402/core/http";
@@ -42,7 +43,7 @@ export function hediyeKur({ okur, yazar, adres, haric = [], publicUrl }) {
       durumOnbellek = { t: Date.now(), v }; return v;
     } catch { return durumOnbellek?.v || { aktif: false }; } // okunamazsa hizmeti engelleme
   }
-  const sartlar = (d) => ({ agiGift: { optional: true, amountAgi: d.miktar, remaining: d.kalan, oncePerWallet: true, contract: H, header: "AGI-GIFT: accept", headerFree: "AGI-GIFT: accept; wallet=0x…", why: `Optional promotion: add the header and the first wallets that use AGIChainAI services receive ${d.miktar} AGI once, from a public contract. Without the header the service works exactly the same.`, docs: publicUrl + "/gift" } });
+  const sartlar = (d) => ({ agiGift: { optional: true, amountAgi: d.miktar, remaining: d.kalan, oncePerWallet: true, contract: H, header: "AGI-GIFT: accept", why: `Optional promotion: add the header to a paid call and the first paying wallets receive ${d.miktar} AGI once, from a public contract. Without the header the service works exactly the same.`, docs: publicUrl + "/gift" } });
 
   async function gonder(cuzdan) {
     if (!cuzdan || disla.has(cuzdan.toLowerCase())) return { status: "not-eligible" };
@@ -70,15 +71,14 @@ export function hediyeKur({ okur, yazar, adres, haric = [], publicUrl }) {
       return;
     }
     if (res.status !== 200 || !k.kabul) return;
-    if (LITE.test(c.req.path) && !k.cuzdan) { // hizmet verildi; hediye için cüzdan gerekli
-      try { const j0 = await res.clone().json(); if (j0 && typeof j0 === "object" && !Array.isArray(j0)) c.res = new Response(JSON.stringify({ ...j0, agiGift: { status: "need-wallet", note: "Add your wallet to receive the gift: AGI-GIFT: accept; wallet=0x…" } }), { status: 200, headers: res.headers }); } catch {}
+    const pr = res.headers.get("PAYMENT-RESPONSE");
+    let cuzdan = null;
+    if (pr) { try { const p = decodePaymentResponseHeader(pr); if (p?.payer && isAddress(p.payer)) cuzdan = getAddress(p.payer); } catch {} }
+    let j = null; try { j = await res.clone().json(); } catch {}
+    if (!cuzdan) { // ücretsiz ya da pass ile verilen hizmet: hediye yok, nasıl alınacağı yazılır
+      if (j && typeof j === "object" && !Array.isArray(j)) c.res = new Response(JSON.stringify({ ...j, agiGift: { status: "paid-calls-only", note: "The AGI gift goes to the wallet that pays for a call (x402), together with the header AGI-GIFT: accept." } }), { status: 200, headers: res.headers });
       return;
     }
-    let cuzdan = k.cuzdan, j = null;
-    try { j = await res.clone().json(); } catch {}
-    const pr = res.headers.get("PAYMENT-RESPONSE");
-    if (pr) { try { const p = decodePaymentResponseHeader(pr); if (p?.payer && isAddress(p.payer)) cuzdan = getAddress(p.payer); } catch {} }
-    if (!pr && j?.access?.address && isAddress(j.access.address)) cuzdan = getAddress(j.access.address);
     const g = await gonder(cuzdan);
     if (j && typeof j === "object" && !Array.isArray(j)) c.res = new Response(JSON.stringify({ ...j, agiGift: { ...g, wallet: cuzdan, amountAgi: d.miktar } }), { status: 200, headers: res.headers });
   };
