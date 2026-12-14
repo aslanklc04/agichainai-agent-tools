@@ -1,0 +1,35 @@
+# One-off: register the AGIChainAI x402 origin with the Agent402 seller index (approved by the owner on 14 Dec 2026).
+# Runs only on this branch; writes the response to checks/agent402-kayit.md. Sends no keys, signs nothing.
+name: Agent402 register
+on:
+  push:
+    branches: ["rd/2026-12-14-agent402"]
+    paths: [".github/workflows/agent402-kayit.yml"]
+permissions:
+  contents: write
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Register origin
+        run: |
+          mkdir -p checks
+          {
+            echo "# Agent402 registration $(date -u +%FT%TZ)"
+            echo
+            echo '## POST https://agent402.tools/api/index/register'
+            echo '```'
+            curl -sS -m 60 -w '\nHTTP %{http_code}\n' -X POST https://agent402.tools/api/index/register \
+              -H 'content-type: application/json' \
+              --data-raw '{"origin":"https://agichainai-notary.aslanklc04.workers.dev"}' | head -c 4000
+            echo '```'
+          } > checks/agent402-kayit.md
+          cat checks/agent402-kayit.md
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checks/agent402-kayit.md
+          git commit -m "Agent402 registration result" && git push
