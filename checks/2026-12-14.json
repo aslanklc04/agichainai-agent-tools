@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-14T11:13:57.446Z",
+  "at": "2026-12-14T12:25:33.280Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 338,
+      "ms": 409,
       "len": 279,
       "body": {
         "ok": true,
@@ -19,7 +19,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 708,
+      "ms": 699,
       "len": 1061,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -63,7 +63,7 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 32,
+      "ms": 15,
       "len": 13916,
       "body": {
         "version": "1.13.6",
@@ -72,36 +72,36 @@
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 33,
+      "ms": 35,
       "len": 3669,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 33,
+      "ms": 40,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 273,
+      "ms": 389,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 742,
+      "ms": 684,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-14T11:13:59.583Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-14T12:25:35.523Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 176,
+      "ms": 146,
       "len": 3398,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: simulated from your own wallet, returns ALLOW / WARN / BLOCK with balance changes, approvals given and why: approvals or NFT rights to a "
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1350,
+      "ms": 896,
       "len": 501,
       "body": {
         "token": {
@@ -125,19 +125,19 @@
     },
     "worker /route": {
       "status": 200,
-      "ms": 124,
+      "ms": 157,
       "len": 1107,
       "body": "{\"lastSettlementCatalogResponse\":{\"task\":\"web-extract\",\"zaman\":\"2026-12-14T02:03:12.959Z\",\"extensionResponses\":{\"bazaar\":{\"status\":\"processing\"}}},\"name\":\"AGIChainAI delivery-guaranteed router\",\"how\":\"POST /route/{task} with {\\\"input\\\": …, \\\"idempotencyKey\\\": \\\"optional\\\"}. The unpaid call returns 402 with the price. Pay with any x402 v2 client. You are charged only if a seller returns a valid result; if none does, your payment is never settled. The same idempotencyKey never charges twice.\",\"tasks\":{\"web-search\":{\"description\":\"Search the live web. Input {\\\"query\\\": \\\"...\\\"}. Output normalized.results[{title,url,snippet}].\",\"price\":\"$0.005003\",\"sellers\":2},\"web-extract\":{\"description\":\"Fetch a public web page as clean Markdown. Input {\\\"url\\\": \\\"https://...\\\"}. Output normalized.markdown.\",\"price\":\"$0.002300\",\"sellers\":4},\"token-price\":{\"description\":\"USD price of a crypto token by symbol. Input {\\\"symbol\\\": \\\"ETH\\\"}. Output normalized {symbol, usd}.\",\"price\":\"$0.002300\",\"sellers\":2}},\"note\":\"We pay the sellers from our own wallet and resell the validated result. We never hold your funds.\"}"
     },
     "worker /route/selftest": {
       "status": 200,
-      "ms": 197,
+      "ms": 167,
       "len": 1117,
       "body": "{\"durum\":\"done\",\"at\":\"2026-12-13T09:00:58.486Z\",\"note\":\"One-time operator self-test: sellers were paid from the service wallet; no agent was charged; not revenue.\",\"sonuc\":{\"web-search\":{\"status\":200,\"seller\":\"agentsearchhq-search\",\"attempts\":[{\"satici\":\"agentsearchhq-search\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Network Fees - Base Documentation\\\",\\\"url\\\":\\\"https://docs.base.org/specifications/transactions/network-fees\\\",\\\"snippet\\\":\\\"The minimum base fee for Base Mainnet is 5,000,000 wei (0.005 gwei). L2 execution fee of approximately $0.002 for a 200,000 gas transaction at an ETH price of ..\"},\"web-extract\":{\"status\":200,\"seller\":\"halowerk-extract\",\"attempts\":[{\"satici\":\"halowerk-extract\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"markdown\\\":\\\"This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\\\"}\"},\"token-price\":{\"status\":200,\"seller\":\"anchor-price\",\"attempts\":[{\"satici\":\"anchor-price\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"symbol\\\":\\\"ETH\\\",\\\"usd\\\":1486.09}\"}}}"
     },
     "worker POST /compress (402 probe)": {
       "status": 402,
-      "ms": 201,
+      "ms": 102,
       "len": 3562,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/compress\",\"description\":\"Süzgeç context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $0.01 USDC per call, or free (25/day) with a 30-day AGI pass.\",\"mimeType\":\"applica",
       "amount": "10000",
@@ -146,17 +146,17 @@
     },
     "worker POST /route/token-price (402 probe)": {
       "status": 402,
-      "ms": 192,
+      "ms": 97,
       "len": 2295
     },
     "site /": {
       "status": 200,
-      "ms": 125,
+      "ms": 94,
       "len": 28980
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 61,
+      "ms": 54,
       "len": 8126,
       "riskText": {
         "fee2": true,
@@ -166,39 +166,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 68,
+      "ms": 47,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 54,
+      "ms": 56,
       "len": 17342,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 45,
+      "ms": 40,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 45,
+      "ms": 26,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 71,
-      "len": 3253,
-      "urls": 20
+      "ms": 27,
+      "len": 3320,
+      "urls": 22
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 77,
+      "ms": 35,
       "len": 2398
     }
   },
   "chain": {
-    "block": 70282334,
+    "block": 70303810,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -439,7 +439,7 @@
         ]
       },
       "notarize hash onchain": {
-        "results": 10,
+        "results": 9,
         "ourRank": null,
         "ours": null,
         "top": [
@@ -454,19 +454,19 @@
             "lastUpdated": "2026-12-14T03:41:28.086Z"
           },
           {
-            "url": "https://itchinsync.com/api/snap-hash",
-            "priceUsd": 0.005,
-            "lastUpdated": "2026-12-11T13:00:20.538Z"
-          },
-          {
             "url": "https://grid402.online/api/v1/notarize",
             "priceUsd": 0.005,
             "lastUpdated": "2026-12-11T04:00:39.659Z"
           },
           {
-            "url": "https://402.com.tr/api/x402/hash",
-            "priceUsd": 0.002,
-            "lastUpdated": "2026-11-27T07:43:20.316Z"
+            "url": "https://api.immuta.app/seal",
+            "priceUsd": 1,
+            "lastUpdated": "2026-11-24T15:49:32.633Z"
+          },
+          {
+            "url": "https://agentsvc.io/api/v1/proxy/iota-notarize",
+            "priceUsd": 0.01,
+            "lastUpdated": "2026-12-09T06:01:45.711Z"
           }
         ]
       },
