@@ -1,0 +1,65 @@
+{
+ "at": "2026-12-14T01:22:51.756Z",
+ "sonuc": {
+  "Founder (operator)": {
+   "adres": "0x0F3A5d0f1977c2b3863a6903eD18568C55700426",
+   "base": {
+    "eth": 0.000008375900663458,
+    "usdc": 0.002817,
+    "agi": 383012900
+   },
+   "ethereum": {
+    "eth": 0,
+    "usdc": 0
+   }
+  },
+  "Treasury": {
+   "adres": "0xd92c9311941e486a1cE7Ef7f33e5Eb6ae67159d7",
+   "base": {
+    "eth": 0,
+    "usdc": 0,
+    "agi": 250000000
+   },
+   "ethereum": {
+    "eth": 0,
+    "usdc": 0
+   }
+  },
+  "Rewards": {
+   "adres": "0x3FdF54A1D7379Ab484AFdc1Fb3574F67BcC7CaAD",
+   "base": {
+    "eth": 0.000262616393513793,
+    "usdc": 0,
+    "agi": 197500000
+   },
+   "ethereum": {
+    "eth": 0,
+    "usdc": 0
+   }
+  },
+  "Liquidity reserve": {
+   "adres": "0xB4D2dBa940336B131a067c4093B1e7Bc845106CD",
+   "base": {
+    "eth": 0,
+    "usdc": 0,
+    "agi": 125000000
+   },
+   "ethereum": {
+    "eth": 0,
+    "usdc": 0
+   }
+  },
+  "Service wallet (Worker)": {
+   "adres": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
+   "base": {
+    "eth": 0.000141632402610544,
+    "usdc": 0.086503,
+    "agi": 0
+   },
+   "ethereum": {
+    "eth": 0,
+    "usdc": 0
+   }
+  }
+ }
+}
