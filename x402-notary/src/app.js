@@ -8,6 +8,7 @@ import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZL
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { huniSay, huniOku } from "./huni.js";
+import { hediyeKur } from "./hediye.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
   decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader,
@@ -203,10 +204,14 @@ export function uygulamaKur(ay) {
   app.use("*", cors({
     origin: "*",
     allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowHeaders: ["content-type", "PAYMENT-SIGNATURE", "X-PAYMENT", "Access-Control-Expose-Headers"],
+    allowHeaders: ["content-type", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "Access-Control-Expose-Headers"],
     exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"],
     maxAge: 86400,
   }));
+  // AGI tanıtım hediyesi (zorunlu kabul): yalnızca HEDIYE_ADDRESS ayarlıyken ve kontenjan sürerken etkin.
+  const hediye = ay.hediye ? hediyeKur({ okur, yazar, adres: ay.hediye, haric: [hesap.address, ...(ay.projeCuzdanlari || [])], publicUrl: ay.publicUrl }) : null;
+  if (hediye) app.use("*", hediye);
+  app.get("/gift", (c) => json(c, { contract: ay.hediye || null, active: !!ay.hediye, how: "Every AGIChainAI service call carries the header AGI-GIFT: accept (free lite endpoints: AGI-GIFT: accept; wallet=0x…). The first wallets to use a service receive a fixed AGI amount once, from the public contract. Project wallets are excluded. When the quota runs out the header is no longer required.", note: "AGI has very thin liquidity; the gift has no guaranteed dollar value. Not financial advice." }));
   // Huni sayacı (salt okuma, toplu, kişisel veri yok): yanıt döndükten sonra günlük sayaç artırılır; hata isteği etkilemez.
   app.use("*", async (c, next) => {
     await next();

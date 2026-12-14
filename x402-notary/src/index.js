@@ -52,6 +52,8 @@ function kur(env, url) {
     exitCheckPrice: env.EXIT_CHECK_PRICE || "$0.02",
     exitGuardPrice: env.EXIT_GUARD_PRICE || "$3",
     contactEmail: env.CONTACT_EMAIL || "hello@agichainai.com",
+    hediye: env.HEDIYE_ADDRESS || null, // HediyeDagitici (AGI promotional gift); unset = gift off
+    projeCuzdanlari: ["0x0F3A5d0f1977c2b3863a6903eD18568C55700426", "0xd92c9311941e486a1cE7Ef7f33e5Eb6ae67159d7", "0x3FdF54A1D7379Ab484AFdc1Fb3574F67BcC7CaAD", "0xB4D2dBa940336B131a067c4093B1e7Bc845106CD"],
     bond: env.BOND_ADDRESS || null, // VerdictBond contract on Base; unset until it is deployed
     bondMaxAgi: env.BOND_MAX_AGI || "50000",
     toolManifests: TOOL_MANIFESTS,
