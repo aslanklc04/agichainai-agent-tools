@@ -6,7 +6,7 @@ import { encodePaymentResponseHeader } from "@x402/core/http";
 let n = 0; const ok = (m) => { n++; console.log("  ✔ " + m); };
 const KURUCU = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
 const A = "0x1111111111111111111111111111111111111111", P = "0x2222222222222222222222222222222222222222";
-function kur({ kalan = 10n, dur = false, aldi = [] } = {}) {
+function kur({ kalan = 10n, dur = false, aldi = [], payer = P } = {}) {
   const gonderilen = []; let cagri = 0;
   const okur = {
     readContract: async ({ functionName, args }) => ({ kalan, miktar: 1000n * 10n ** 18n, durduruldu: dur, aldi: aldi.includes(args?.[0]) })[functionName],
@@ -20,7 +20,7 @@ function kur({ kalan = 10n, dur = false, aldi = [] } = {}) {
   app.get("/token-check", (c) => {
     cagri++;
     if (!c.req.header("PAYMENT-SIGNATURE")) return c.json({ x402Version: 2, accepts: [] }, 402);
-    return c.json({ verdict: "SAFE" }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader({ success: true, transaction: "0x" + "cd".repeat(32), network: "eip155:8453", payer: P }) });
+    return c.json({ verdict: "SAFE" }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader({ success: true, transaction: "0x" + "cd".repeat(32), network: "eip155:8453", payer }) });
   });
   app.get("/route", (c) => c.json({ list: true }));
   const al = (yol, h = {}) => app.fetch(new Request("https://w.test" + yol, { headers: h }));
@@ -32,12 +32,10 @@ ok("başlık ayrıştırma");
 {
   const t = kur();
   let r = await t.al("/token-check/lite"); assert.equal(r.status, 200); assert.equal((await r.json()).agiGift, undefined);
-  r = await t.al("/token-check/lite", { "AGI-GIFT": "accept" }); const n0 = await r.json();
-  assert.equal(r.status, 200); assert.equal(n0.agiGift.status, "need-wallet"); assert.deepEqual(t.gonderilen, []);
   r = await t.al("/token-check/lite", { "AGI-GIFT": "accept; wallet=" + A }); const j = await r.json();
-  assert.equal(r.status, 200); assert.equal(j.verdict, "SAFE"); assert.equal(j.agiGift.status, "sent"); assert.deepEqual(t.gonderilen, [A]);
-  assert.equal(t.cagri(), 3);
-  ok("lite: başlıksız da hizmet verilir (hediye yok); cüzdansız kabulde hizmet + 'need-wallet'; cüzdanlı kabulde hediye");
+  assert.equal(r.status, 200); assert.equal(j.verdict, "SAFE"); assert.equal(j.agiGift.status, "paid-calls-only"); assert.deepEqual(t.gonderilen, []);
+  assert.equal(t.cagri(), 2);
+  ok("ücretsiz lite: başlıklı ya da başlıksız hizmet verilir, hediye gönderilmez (kanıtsız adresle boşaltma yok)");
 }
 {
   const t = kur();
@@ -49,11 +47,12 @@ ok("başlık ayrıştırma");
   ok("ücretli: 402 isteğe bağlı teklifi duyurur; başlıksız ödeme normal çalışır (hediye yok); başlıklı ödeme → ödeyene hediye");
 }
 {
-  const t = kur({ aldi: [A] });
-  const j = await (await t.al("/token-check/lite", { "AGI-GIFT": "accept; wallet=" + A })).json();
+  const t = kur({ aldi: [P] });
+  const j = await (await t.al("/token-check", { "PAYMENT-SIGNATURE": "x", "AGI-GIFT": "accept" })).json();
   assert.equal(j.agiGift.status, "already-received"); assert.deepEqual(t.gonderilen, []);
-  const k = await (await t.al("/token-check/lite", { "AGI-GIFT": "accept; wallet=" + KURUCU })).json();
-  assert.equal(k.agiGift.status, "not-eligible");
+  const u = kur({ payer: KURUCU });
+  const k = await (await u.al("/token-check", { "PAYMENT-SIGNATURE": "x", "AGI-GIFT": "accept" })).json();
+  assert.equal(k.agiGift.status, "not-eligible"); assert.deepEqual(u.gonderilen, []);
   ok("aynı cüzdana ikinci kez yok; proje cüzdanları hediye almaz");
 }
 {

@@ -32,7 +32,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.13.4";
+export const SURUM = "1.13.5";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -211,7 +211,7 @@ export function uygulamaKur(ay) {
   // AGI tanıtım hediyesi (isteğe bağlı): yalnızca HEDIYE_ADDRESS ayarlıyken ve kontenjan sürerken etkin.
   const hediye = ay.hediye ? hediyeKur({ okur, yazar, adres: ay.hediye, haric: [hesap.address, ...(ay.projeCuzdanlari || [])], publicUrl: ay.publicUrl }) : null;
   if (hediye) app.use("*", hediye);
-  app.get("/gift", (c) => json(c, { contract: ay.hediye || null, active: !!ay.hediye, optional: true, how: "Optional: add the header AGI-GIFT: accept to any AGIChainAI service call (free lite endpoints: AGI-GIFT: accept; wallet=0x…). While the quota lasts, the first wallets to use a service receive a fixed AGI amount once, from the public contract. Without the header everything works the same. Project wallets are excluded.", note: "AGI has very thin liquidity; the gift has no guaranteed dollar value. Not financial advice." }));
+  app.get("/gift", (c) => json(c, { contract: ay.hediye || null, active: !!ay.hediye, optional: true, how: "Optional: add the header AGI-GIFT: accept to a paid (x402) AGIChainAI call. While the quota lasts, the first paying wallets receive a fixed AGI amount once, from the public contract; it goes to the wallet that paid. Free lite calls do not earn the gift. Without the header everything works the same. Project wallets are excluded.", note: "AGI has very thin liquidity; the gift has no guaranteed dollar value. Not financial advice." }));
   // Huni sayacı (salt okuma, toplu, kişisel veri yok): yanıt döndükten sonra günlük sayaç artırılır; hata isteği etkilemez.
   app.use("*", async (c, next) => {
     await next();
