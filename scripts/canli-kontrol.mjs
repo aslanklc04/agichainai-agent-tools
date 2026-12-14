@@ -11,6 +11,8 @@ const WETH = "0x4200000000000000000000000000000000000006";
 const BOND = "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37";
 const BOND_BLOCK = 67327941;
 const FOUNDER = "0x0f3a5d0f1977c2b3863a6903ed18568c55700426";
+const SERVICE = "0x36fbcbb32e384f147919ffbaa918314d9b0c04b6";
+const HEDIYE = "0x755b6954d846bd5fa89648bbfbea7864a024824a"; // optional AGI gift contract (wrangler.toml HEDIYE_ADDRESS)
 const POOLS = {
   "Own DEX AGI/ETH (V2)": { a: "0x8c9d076B9c682B98De8a46ba8fcDAFFd91615CA1", q: WETH, qd: 18, qs: "WETH", v: 2 },
   "Uniswap V3 1% AGI/WETH": { a: "0xa371ae64fff03f16b22b0ebff4a620e0339e59ab", q: WETH, qd: 18, qs: "WETH", v: 3 },
@@ -79,6 +81,7 @@ const httpChecks = {
   "worker POST /tx-check (402 probe)": [W + "/tx-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: FOUNDER, to: AGI }) }],
   "worker /token-check/lite (AGI)": W + "/token-check/lite?token=" + AGI,
   "worker /route": W + "/route",
+  "worker /gift": W + "/gift",
   "worker /route/selftest": W + "/route/selftest",
   "worker /x402/supported": W + "/x402/supported",
   "worker /x402/agi-test (402 probe)": W + "/x402/agi-test",
@@ -98,6 +101,7 @@ for (const [k, u] of Object.entries(httpChecks)) {
   out.http[k] = { status: r.status, ms: r.ms, len: r.len, error: r.error };
   if (k.startsWith("worker /status")) out.http[k].body = r.body;
   if (k.startsWith("worker /verdicts/stats")) out.http[k].body = r.body;
+  if (k === "worker /gift") { out.http[k].body = r.body; if (r.status === 200 && r.body?.optional !== true) sorun("/gift: the gift must stay optional (optional !== true)"); }
   if (k.startsWith("worker /token-check/lite")) out.http[k].body = r.body;
   if (k.startsWith("worker /x402/supported")) out.http[k].body = r.body;
   if (k.startsWith("worker /x402/agi-test")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 800) : JSON.stringify(r.body).slice(0, 800);
@@ -116,6 +120,11 @@ for (const [k, u] of Object.entries(httpChecks)) {
 // 2) Chain
 try {
   const head = Number(await rpc("eth_blockNumber", []));
+  // Base block time is measured, not assumed (it was ~2 s; windows below are in real hours).
+  const zamanDamgasi = async (b) => Number((await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).timestamp);
+  const blokSn = (await zamanDamgasi(head) - await zamanDamgasi(head - 100000)) / 100000;
+  const GUN = Math.round(86400 / blokSn);
+  out.chain.blockTimeSec = Number(blokSn.toFixed(3)); out.chain.blocksPerDay = GUN;
   out.chain.block = head;
   const bondAgi = await bal(AGI, BOND);
   out.chain.bond = { agi: fmt(bondAgi, 18, 0) };
@@ -138,15 +147,34 @@ try {
   const eth = BigInt(await rpc("eth_getBalance", [FOUNDER, "latest"]));
   out.chain.founder = { eth: fmt(eth, 18, 6), usdc: fmt(await bal(USDC, FOUNDER), 6, 2), agi: fmt(await bal(AGI, FOUNDER), 18, 0) };
   // incoming USDC to founder in the last ~2 days (borrow fees, any revenue)
-  const gun2 = 2 * 43200;
+  const gun2 = 2 * GUN;
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
+  // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
+  // founder = the founder wallet; founderFunded = a wallet that got USDC from the founder in the last ~7 days (operator test);
+  // external = everything else (candidate revenue; still check it by hand before calling it a customer).
+  const sGelen = await logs(USDC, [T.Transfer, null, "0x" + pad(SERVICE)], head - gun2, head);
+  const fonlanan = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 7 * GUN, head)).map((l) => "0x" + l.topics[2].slice(26)));
+  const sinif = {};
+  for (const l of sGelen) {
+    const from = "0x" + l.topics[1].slice(26);
+    const c = from === FOUNDER ? "founder" : fonlanan.has(from) ? "founderFunded" : "external";
+    sinif[c] = sinif[c] || { count: 0, usdc: 0, payers: new Set() };
+    sinif[c].count++; sinif[c].usdc += Number(BigInt(l.data)) / 1e6; sinif[c].payers.add(from);
+  }
+  out.chain.service = { usdc: fmt(await bal(USDC, SERVICE), 6, 4), usdcIn48h: Object.fromEntries(Object.entries(sinif).map(([k, v]) => [k, { count: v.count, usdc: Number(v.usdc.toFixed(6)), wallets: v.payers.size }])) };
+
+  // Optional AGI gift contract: balance, remaining quota, paused, gifts sent in the last ~2 days.
+  const hAgi = await bal(AGI, HEDIYE);
+  const kalan = BigInt(await call(HEDIYE, "0x373bf6ba")), miktar = BigInt(await call(HEDIYE, "0x923aa50a")), durdu = BigInt(await call(HEDIYE, "0x389af6da"));
+  const hOut = await logs(AGI, [T.Transfer, "0x" + pad(HEDIYE)], head - gun2, head);
+  out.chain.gift = { agi: fmt(hAgi, 18, 0), remaining: kalan.toString(), amountAgi: fmt(miktar, 18, 0), paused: durdu !== 0n, sent48h: hOut.length };
 
   // pools: reserves and swaps in the last 24h
   out.chain.pools = {};
   for (const [n, p] of Object.entries(POOLS)) {
     const agi = await bal(AGI, p.a), q = await bal(p.q, p.a);
-    const sw = await logs(p.a, [p.v === 2 ? T.SwapV2 : T.SwapV3], head - 43200, head);
+    const sw = await logs(p.a, [p.v === 2 ? T.SwapV2 : T.SwapV3], head - GUN, head);
     out.chain.pools[n] = { agi: fmt(agi, 18, 0), quote: `${fmt(q, p.qd, 6)} ${p.qs}`, swaps24h: sw.length };
   }
 } catch (e) { sorun("chain: " + e.message); out.chain.error = String(e.message); }
@@ -182,6 +210,18 @@ out.listings.mcpRegistry = Array.isArray(mcp.body?.servers) ? mcp.body.servers.m
     const ours = rank >= 0 ? si[rank] : null;
     out.listings.bazaarSearch[q] = { results: si.length, ourRank: rank >= 0 ? rank + 1 : null, ours: ours ? { url: ours.resource?.url || ours.resource, lastUpdated: ours.lastUpdated, priceUsd: fiyat(ours), desc: String(ours.resource?.description || ours.description || ours.accepts?.[0]?.description || "").slice(0, 160) } : null, top: si.slice(0, 5).map((x) => ({ url: x.resource?.url || x.resource, priceUsd: fiyat(x), lastUpdated: x.lastUpdated })) };
   }
+}
+// Which of OUR resources appear anywhere in Bazaar search results (all results scanned, not only the first match).
+{
+  const CDP = "https://api.cdp.coinbase.com/platform/v2/x402/discovery";
+  const seen = {};
+  for (const q of ["delivery guaranteed web search", "delivery guaranteed web extract", "web page to markdown extract", "delivery guaranteed token price", "compress tool output context", "Base gas price", "token security check Base", "pre-sign transaction check Base", "notarize hash onchain", "AGIChainAI"]) {
+    const sr = await get(`${CDP}/search?query=${encodeURIComponent(q)}&limit=20`);
+    const si = sr.body?.items || sr.body?.resources || [];
+    if (!Array.isArray(si)) continue;
+    si.forEach((x, i) => { const u = String(x.resource?.url || x.resource || x.url || ""); if (u.includes("agichainai")) { const yol = u.replace(/^https?:\/\/[^/]+/, ""); (seen[yol] = seen[yol] || []).push(`${q} #${i + 1}`); } });
+  }
+  out.listings.bazaarOurs = seen;
 }
 // Funnel counter (Worker 1.11.0+): daily aggregate lite / 402 / paid counts, own check separated. 404 = not deployed yet.
 const fn = await get(W + "/funnel");
