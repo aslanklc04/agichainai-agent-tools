@@ -201,3 +201,5 @@ console.log(L.slice(0, 8).join("\n"));
 try { await import("./cuzdan-bakiye.mjs"); } catch (e) { console.log("cuzdan-bakiye failed", e.message); }
 
 try { await import("./hediye-dogrula.mjs"); } catch (e) { console.log("hediye-dogrula failed", e.message); }
+
+try { await import("./agi-cikis.mjs"); } catch (e) { console.log("agi-cikis failed", e.message); }
