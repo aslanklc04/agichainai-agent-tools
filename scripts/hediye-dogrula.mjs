@@ -1,0 +1,17 @@
+// Salt okuma: hediye sözleşmesinin ayarları, kaynağı ve AGI bakiyesi. İmza yok.
+const RPC = ["https://base-rpc.publicnode.com", "https://mainnet.base.org", "https://base.drpc.org"];
+const H = "0x463c9b987cd6709a8e5c21cf3f652d7bcfad55d0", AGI = "0x77c444d787400be0DCE69626ef1234ce7E0CEE80";
+const cagir = async (m, p) => { for (const u of RPC) { try { const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) }).then((x) => x.json()); if (r.result !== undefined) return r.result; } catch {} } return null; };
+const oku = (sel) => cagir("eth_call", [{ to: H, data: sel }, "latest"]);
+const adr = (v) => v && "0x" + v.slice(-40);
+const sel = { agi: "0x6de3b44a", miktar: "0x", kontenjan: "0x", sahip: "0x", dagitici: "0x", durduruldu: "0x", verilen: "0x", kalan: "0x" };
+import { keccak256, toBytes } from "viem";
+const s = (f) => keccak256(toBytes(f)).slice(0, 10);
+const code = await cagir("eth_getCode", [H, "latest"]);
+const out = { codeBytes: code ? (code.length - 2) / 2 : null };
+for (const f of ["agi", "miktar", "kontenjan", "sahip", "dagitici", "durduruldu", "verilen", "kalan"]) out[f] = await oku(s(f + "()"));
+out.agi = adr(out.agi); out.sahip = adr(out.sahip); out.dagitici = adr(out.dagitici);
+for (const f of ["miktar", "kontenjan", "verilen", "kalan", "durduruldu"]) out[f] = out[f] && BigInt(out[f]).toString();
+const b = await cagir("eth_call", [{ to: AGI, data: "0x70a08231" + H.slice(2).padStart(64, "0") }, "latest"]);
+out.agiBalance = b && (BigInt(b) / 10n ** 18n).toString();
+console.log("HEDIYE " + JSON.stringify(out));
