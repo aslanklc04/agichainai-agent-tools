@@ -1,0 +1,38 @@
+# Publishes the elizaOS plugin (eliza-plugin/, npm name plugin-agichainai) by hand from the Actions tab.
+# First publish of a NEW npm name cannot use trusted publishing (the package must exist to configure it),
+# so the first run needs a repository secret NPM_TOKEN: a short-lived granular npm token with
+# "Read and write" on all packages (or just plugin-agichainai), created by the owner on npmjs.com.
+# After the first publish: on npmjs.com set plugin-agichainai -> Trusted Publisher -> this repo + publish-eliza.yml,
+# then delete the NPM_TOKEN secret and the token. Later runs use OIDC with no token.
+name: Publish elizaOS plugin
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: eliza-plugin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm install -g npm@latest
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Publish (skipped if this version is already on npm)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "plugin-agichainai@$V" version >/dev/null 2>&1; then echo "plugin-agichainai@$V already on npm"; exit 0; fi
+          npm publish --access public --provenance
+          for i in $(seq 1 30); do npm view "plugin-agichainai@$V" version >/dev/null 2>&1 && { echo "available on npm"; exit 0; }; sleep 20; done
+          echo "npm has not made $V available yet"; exit 1

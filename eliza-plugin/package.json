@@ -1,0 +1,24 @@
+{
+  "name": "plugin-agichainai",
+  "version": "0.1.0",
+  "description": "elizaOS plugin: delivery-guaranteed web search, web page extraction and token prices (charged only when a result is delivered), context compression and a free pre-sign transaction check, paid per call in USDC on Base over x402 with hard per-call and per-day spending caps. No API keys.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src", "images", "README.md", "LICENSE"],
+  "keywords": ["plugin", "elizaos", "elizaos-plugins", "x402", "web-search", "scraping", "base", "usdc", "agents"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/aslanklc04/agichainai-agent-tools.git", "directory": "eliza-plugin" },
+  "homepage": "https://agichainai-notary.aslanklc04.workers.dev/llms.txt",
+  "peerDependencies": { "@elizaos/core": "^1.0.0" },
+  "dependencies": { "@x402/evm": "^2.32.0", "@x402/fetch": "^2.32.0", "viem": "^2.58.4" },
+  "scripts": { "test": "node test/plugin.test.mjs" },
+  "agentConfig": {
+    "pluginType": "elizaos:plugin:1.0.0",
+    "pluginParameters": {
+      "AGICHAINAI_PRIVATE_KEY": { "type": "string", "description": "Key of a small hot wallet with a little USDC on Base (no gas needed). Optional: without it only the free pre-sign check works.", "required": false, "sensitive": true },
+      "AGICHAINAI_MAX_USD_PER_CALL": { "type": "number", "description": "Hard cap per payment in USDC (default 0.02)", "required": false },
+      "AGICHAINAI_MAX_USD_PER_DAY": { "type": "number", "description": "Hard cap per UTC day in USDC (default 0.50)", "required": false }
+    }
+  }
+}
