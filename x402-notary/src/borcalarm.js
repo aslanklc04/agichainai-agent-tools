@@ -23,7 +23,7 @@ export function seviye(ltv) {
 }
 
 const yuzde = (w) => (Number((w * 10000n) / WAD) / 100).toFixed(1) + "%";
-const fiyatUsd = (p) => Math.round(Number((p * 10n ** 8n) / 10n ** 36n) / 1e6).toLocaleString("en-US");
+const fiyatUsd = (p, ondalik = 8) => Math.round(Number((p * 10n ** BigInt(ondalik)) / 10n ** 36n) / 1e6).toLocaleString("en-US");
 
 /** Decides whether to notify. `son` = { ad, t } of the last alert sent. Returns the level or null. */
 export function bildirilsinMi(ltv, son, simdi) {
@@ -38,7 +38,7 @@ export function bildirilsinMi(ltv, son, simdi) {
 
 export function mesaj(p, s, piyasa = "base-cbbtc") {
   const baslik = s.ad === "acil" ? "Liquidation is close" : s.ad === "yuksek" ? "Position at risk" : "Loan-to-value rising";
-  const govde = `${PIYASALAR[piyasa]?.etiket || piyasa}: LTV ${yuzde(p.ltv)} (liquidation at 86%). BTC $${fiyatUsd(p.fiyat)}, liquidation price $${fiyatUsd(p.tasfiyeFiyati)}. ` +
+  const govde = `${PIYASALAR[piyasa]?.etiket || piyasa}: LTV ${yuzde(p.ltv)} (liquidation at 86%). ${PIYASALAR[piyasa]?.varlik || "BTC"} $${fiyatUsd(p.fiyat, PIYASALAR[piyasa]?.ondalik)}, liquidation price $${fiyatUsd(p.tasfiyeFiyati, PIYASALAR[piyasa]?.ondalik)}. ` +
     `Add ${PIYASALAR[piyasa]?.teminatSembol || "collateral"} or repay part of the loan on agichainai.com/borrow to lower it.`;
   return { baslik, govde };
 }
