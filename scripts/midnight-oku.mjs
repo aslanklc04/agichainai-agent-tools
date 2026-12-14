@@ -3,15 +3,16 @@ const API = "https://api.morpho.org/v0/midnight/books";
 const USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const AD = { "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf": "cbBTC", "0x4200000000000000000000000000000000000006": "WETH", "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22": "cbETH", "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452": "wstETH", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": "USDC" };
 const now = Math.floor(Date.now() / 1000);
-let all = [], first = null;
-for (let off = 0; off < 2000; off += 100) {
-  const u = `${API}?chain_ids=8453&loan_tokens=${USDC}&sort=maturity` + (off ? `&offset=${off}` : "");
+let all = [], first = null, cursor = null;
+for (let i = 0; i < 60; i++) {
+  const u = `${API}?chain_ids=8453&loan_tokens=${USDC}&sort=maturity` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
   const r = await fetch(u); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { console.log("MIDNIGHT bad", r.status, t.slice(0, 300)); break; }
   if (!first) first = Object.keys(j);
-  const items = j.items || j.books || j.data || (Array.isArray(j) ? j : []);
-  all.push(...items); if (items.length < 100) break;
+  const items = j.data || [];
+  all.push(...items);
+  if (!j.cursor || !items.length || j.cursor === cursor) break;
+  cursor = j.cursor;
 }
-if (all.length === 0) { const r0 = await fetch(`${API}?chain_ids=8453&loan_tokens=${USDC}&sort=maturity`); console.log("MIDNIGHT plain", r0.status, (await r0.text()).slice(0, 2500)); }
 console.log("MIDNIGHT keys", JSON.stringify(first), "count", all.length, "sample", JSON.stringify(all[0] || {}).slice(0, 1500));
 const out = [];
 for (const b of all) {
@@ -25,4 +26,6 @@ for (const b of all) {
   out.push({ id: b.market_id, cols: names.join("+"), maturity: new Date(Number(b.maturity) * 1000).toISOString().slice(0, 10), bestBid: price, bidUSDC: Math.round(sum), aprPct: apr && +apr.toFixed(2), lltv: b.lltv || (b.collaterals || [])[0]?.lltv });
 }
 out.sort((a, b) => b.bidUSDC - a.bidUSDC);
-console.log("MIDNIGHT TOP " + JSON.stringify(out.slice(0, 40)));
+console.log("MIDNIGHT TOP " + JSON.stringify(out.filter((x) => x.bidUSDC > 0 || /cbBTC|WETH|cbETH|wstETH/.test(x.cols)).slice(0, 60)));
+const mats = [...new Set(all.map((b) => b.maturity))].map((m) => new Date(m * 1000).toISOString().slice(0, 10));
+console.log("MIDNIGHT MATURITIES " + JSON.stringify(mats) + " total markets " + all.length);
