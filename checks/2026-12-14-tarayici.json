@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T08:28:12.947Z",
+ "at": "2026-12-14T08:35:38.709Z",
  "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
@@ -19,14 +19,14 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 167
+     "enYavasMs": 253
     }
    }
   },
   "/bond/": {
    "durum": 200,
    "alanlar": {
-    "havuz": "1,000,000 AGI (≈ $15.2)",
+    "havuz": "1,000,000 AGI (≈ $15.14)",
     "deger": "Claims are paid in AGI from an on-chain pool. AGI has thin liquidity, so the dollar value shown below is an estimate from the AGIChainAI pool price and may not be realisable. This is a goodwill guarantee on our verdicts, not insurance.",
     "tavan": "50,000 AGI (≈ $0.76)",
     "sure": "7 days",
@@ -43,14 +43,14 @@
      "istek": 63,
      "tamam": 63,
      "hata": 0,
-     "enYavasMs": 414
+     "enYavasMs": 413
     }
    }
   },
   "/exchange/": {
    "durum": 200,
    "alanlar": {
-    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000152",
+    "fiyat": "1 AGI = 1.027e-8 ETH ≈ $0.0000151",
     "one-cikan-liste": "",
     "t-bilgi": ""
    },
@@ -61,7 +61,7 @@
      "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 99
+     "enYavasMs": 180
     }
    }
   }
