@@ -196,3 +196,6 @@ for (const [k, v] of Object.entries(out.http)) L.push(`| ${k} | ${v.status}${v.e
 L.push("", "## Details", "", "```json", JSON.stringify({ http: Object.fromEntries(Object.entries(out.http).filter(([, v]) => Object.keys(v).length > 4)), chain: out.chain, listings: out.listings, funnel: out.funnel }, null, 2), "```");
 writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
+
+// Research branch only: wallet balances (read-only).
+try { await import("./cuzdan-bakiye.mjs"); } catch (e) { console.log("cuzdan-bakiye failed", e.message); }
