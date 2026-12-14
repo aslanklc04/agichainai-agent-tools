@@ -215,13 +215,29 @@ out.listings.mcpRegistry = Array.isArray(mcp.body?.servers) ? mcp.body.servers.m
 {
   const CDP = "https://api.cdp.coinbase.com/platform/v2/x402/discovery";
   const seen = {};
-  for (const q of ["delivery guaranteed web search", "delivery guaranteed web extract", "web page to markdown extract", "delivery guaranteed token price", "compress tool output context", "Base gas price", "token security check Base", "pre-sign transaction check Base", "notarize hash onchain", "AGIChainAI"]) {
+  for (const q of ["delivery guaranteed web search", "delivery guaranteed web extract", "web page to markdown extract", "delivery guaranteed token price", "compress tool output context", "Base gas price", "token security check Base", "pre-sign transaction check Base", "notarize hash onchain", "AGIChainAI", "AGIChainAI Base Data", "Base gas fees EIP-1559", "USD price of a Base ERC-20 token", "ETH and ERC-20 balances of a Base address", "pre-trade token safety honeypot Base"]) {
     const sr = await get(`${CDP}/search?query=${encodeURIComponent(q)}&limit=20`);
     const si = sr.body?.items || sr.body?.resources || [];
     if (!Array.isArray(si)) continue;
     si.forEach((x, i) => { const u = String(x.resource?.url || x.resource || x.url || ""); if (u.includes("agichainai")) { const yol = u.replace(/^https?:\/\/[^/]+/, ""); (seen[yol] = seen[yol] || []).push(`${q} #${i + 1}`); } });
   }
   out.listings.bazaarOurs = seen;
+  // Everything Bazaar has for our payTo (search with a payTo filter; merchant listing endpoints tried in turn).
+  const SWa = "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6";
+  const adaylar = {
+    "search payTo base": `${CDP}/search?query=base&payTo=${SWa}&limit=20`,
+    "search payTo agent": `${CDP}/search?query=agent&payTo=${SWa}&limit=20`,
+    "search payTo AGIChainAI": `${CDP}/search?query=AGIChainAI&payTo=${SWa}&limit=20`,
+    "merchant": `${CDP}/merchant?payTo=${SWa}&limit=100`,
+    "merchants/{payTo}": `${CDP}/merchants/${SWa}/resources?limit=100`,
+    "resources payTo (lower)": `${CDP}/resources?type=http&payTo=${SWa.toLowerCase()}&limit=100`,
+  };
+  out.listings.bazaarMerchant = {};
+  for (const [ad, u] of Object.entries(adaylar)) {
+    const r = await get(u);
+    const it = r.body?.items || r.body?.resources || (Array.isArray(r.body) ? r.body : null);
+    out.listings.bazaarMerchant[ad] = Array.isArray(it) ? { status: r.status, count: it.length, ours: it.map((x) => String(x.resource?.url || x.resource || x.url || "")).filter((u) => u.includes("agichainai")).map((u) => u.replace(/^https?:\/\/[^/]+/, "")) } : { status: r.status, body: (typeof r.body === "string" ? r.body : JSON.stringify(r.body || "")).slice(0, 160) };
+  }
 }
 // Funnel counter (Worker 1.11.0+): daily aggregate lite / 402 / paid counts, own check separated. 404 = not deployed yet.
 const fn = await get(W + "/funnel");
