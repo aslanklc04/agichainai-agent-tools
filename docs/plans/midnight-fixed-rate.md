@@ -39,3 +39,27 @@ Variable Morpho Blue cbBTC/USDC on Base was ~4–5% at the same time. Maturities
   <date>; unpaid debt after maturity can be liquidated".
 - Alerts: extend /borrow/alerts with a maturity reminder (7 days, 1 day before).
 - Lawyer note: same product type as the approved variable-rate page; only the rate type and due date differ.
+
+## Progress, 15 Dec 2026 (branch rd/2026-12-15b)
+Step (a) is done: `x402-notary/borc/sabit.js`, tested on an anvil fork of Base (13/13, `test/borc-catal.mjs`) and byte-identical
+to Morpho's SDK calldata (`test/tekimza.mjs`). Measured for 100 USDC received:
+
+| Due | Days | Interest, yearly | Our fee | Owed on the due date | All-in, yearly |
+|---|---|---|---|---|---|
+| 2027-02-26 | 73 | 6.31% | 2.04 USDC (2% of 102.04 raised) | 103.33 | 16.59% |
+| 2027-03-26 | 101 | 6.40% | 2.04 USDC | 103.85 | 13.89% |
+
+After the 1% decision (measured again, 13/13): 73 days 102.29 owed, 11.40% all-in; 101 days 102.81 owed, 10.11% all-in.
+
+Findings that change the plan:
+1. **Fee.** Coinbase charges 1% on fixed-rate loans (2% up to $250k on variable), plus an undisclosed platform fee
+   (help.coinbase.com, "USDC loan processing fee"). For the 101-day loan the all-in yearly cost is ~13.9% with our 2%, ~10.1% with
+   1% and ~8.3% with 0.5%. **Decided on 15 Dec: 1% on fixed-rate loans** (variable stays 2%). The table above was measured at 2%.
+2. **Due date.** There is no grace period. One minute late cost 0.08% of the debt, 60 minutes late 4.38% (measured), even with a
+   healthy loan. The page must say so, and reminders at 7 days and 1 day are required, not optional.
+3. **Early repayment** works at any time at face value, so it gives no interest back. The page must say so.
+4. **Liquidity moves.** The cbBTC 2027-01-29 book (~2.7M on 14 Dec) had under 1,000 USDC of bids on 15 Dec. The page must
+   read the live books and never promise a date.
+5. **Coinbase offers only this month's or next month's end** (The Block, 22 Sep 2026); we can also offer 2027-03-26.
+6. Markets are permissionless: only markets with the same oracle as our Morpho Blue market, no gates and LLTV >= 77% are shown.
+Next: (b) page with the 1% fee, (c) reminders.
