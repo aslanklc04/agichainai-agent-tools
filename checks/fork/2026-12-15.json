@@ -1,0 +1,160 @@
+{
+ "at": "2026-12-15T07:30:27.120Z",
+ "testler": [
+  {
+   "ad": "A base-cbbtc: 1 signature opens the loan; founder gets exactly 2%; no permission or allowance is left",
+   "ok": true,
+   "not": "4 calls, 290968 gas; repay 225180 gas; dry run ran"
+  },
+  {
+   "ad": "A base-weth: 1 signature opens the loan; founder gets exactly 2%; no permission or allowance is left",
+   "ok": true,
+   "not": "5 calls, 311150 gas; repay 213573 gas; dry run ran"
+  },
+  {
+   "ad": "A atomic: when the borrow step fails, the approval and permission are rolled back too",
+   "ok": true
+  },
+  {
+   "ad": "B 2027-02-26: borrow 100 USDC fixed with 1 signature; fee exactly 2% of the raised amount; debt within the ceiling; repay early",
+   "ok": true,
+   "not": "{\"eline\":\"100\",\"komisyon\":\"2.040816\",\"borc\":\"103.333292\",\"tahmin\":\"103.333293\",\"tavan\":\"103.497252\",\"faizYillik\":\"6.31%\",\"toplamYillik\":\"16.59%\",\"uzlasmaUcretiPct\":\"0\",\"gun\":73,\"gas\":813789}"
+  },
+  {
+   "ad": "B 2027-03-26: borrow 100 USDC fixed with 1 signature; fee exactly 2% of the raised amount; debt within the ceiling; repay early",
+   "ok": true,
+   "not": "{\"eline\":\"100\",\"komisyon\":\"2.040816\",\"borc\":\"103.854669\",\"tahmin\":\"103.85467\",\"tavan\":\"103.928555\",\"faizYillik\":\"6.40%\",\"toplamYillik\":\"13.89%\",\"uzlasmaUcretiPct\":\"0\",\"gun\":101,\"gas\":554294}"
+  },
+  {
+   "ad": "B separate steps (ordinary wallet): 3 signatures give the same loan",
+   "ok": true
+  },
+  {
+   "ad": "B price moved / stale quote: a debt ceiling below the live price reverts, nothing is borrowed",
+   "ok": true
+  },
+  {
+   "ad": "B expired quote (deadline passed) reverts",
+   "ok": true
+  },
+  {
+   "ad": "B without the permission the bundle cannot borrow for the user",
+   "ok": true
+  },
+  {
+   "ad": "B on the due date: repay all and withdraw works",
+   "ok": true
+  },
+  {
+   "ad": "B 1 min AFTER the due date: anyone can liquidate even a healthy loan (measured loss)",
+   "ok": true,
+   "not": "penalty 0.0754% of the debt"
+  },
+  {
+   "ad": "B 60 min AFTER the due date: anyone can liquidate even a healthy loan (measured loss)",
+   "ok": true,
+   "not": "penalty 4.3838% of the debt"
+  },
+  {
+   "ad": "B market filter rejects a look-alike market with another oracle, a gate, or a near due date",
+   "ok": true
+  }
+ ],
+ "olcum": {
+  "gas base-cbbtc": {
+   "ac": 290968,
+   "kapat": 225180,
+   "onDeneme": true
+  },
+  "gas base-weth": {
+   "ac": 311150,
+   "kapat": 213573,
+   "onDeneme": true
+  },
+  "midnight base-cbbtc": {
+   "gecen": [
+    {
+     "id": "0x9cd7239e8defa1c9094a094561559fc4310e3105942e281525dfaf208b03ac48",
+     "vade": "2027-02-26",
+     "gun": 73,
+     "likidite": 209002,
+     "lltv": "0.86",
+     "index": 1,
+     "teminatlar": 2
+    },
+    {
+     "id": "0xf5564b5322b80e1661593e810d8644c4137a6b58df88321e041b9cabd43e3fc5",
+     "vade": "2027-03-26",
+     "gun": 101,
+     "likidite": 2582265,
+     "lltv": "0.86",
+     "index": 1,
+     "teminatlar": 2
+    }
+   ],
+   "elenen": {
+    "too little liquidity": 19
+   }
+  },
+  "midnight base-weth": {
+   "gecen": [
+    {
+     "id": "0x3e8c35382834a5425099b0aba4476d6bb798e1a5b5bea591c56c62a398f497cb",
+     "vade": "2027-01-29",
+     "gun": 45,
+     "likidite": 2563634,
+     "lltv": "0.86",
+     "index": 0,
+     "teminatlar": 2
+    },
+    {
+     "id": "0xc9b0583bb8cb1ed06cf8621208dfec1a525779d70f5b75b6afe98b711e90e618",
+     "vade": "2027-03-26",
+     "gun": 101,
+     "likidite": 2563682,
+     "lltv": "0.86",
+     "index": 0,
+     "teminatlar": 2
+    }
+   ],
+   "elenen": {
+    "too little liquidity": 12,
+    "due date too close": 1
+   }
+  },
+  "kredi 2027-02-26": {
+   "eline": "100",
+   "komisyon": "2.040816",
+   "borc": "103.333292",
+   "tahmin": "103.333293",
+   "tavan": "103.497252",
+   "faizYillik": "6.31%",
+   "toplamYillik": "16.59%",
+   "uzlasmaUcretiPct": "0",
+   "gun": 73,
+   "gas": 813789
+  },
+  "kredi 2027-03-26": {
+   "eline": "100",
+   "komisyon": "2.040816",
+   "borc": "103.854669",
+   "tahmin": "103.85467",
+   "tavan": "103.928555",
+   "faizYillik": "6.40%",
+   "toplamYillik": "13.89%",
+   "uzlasmaUcretiPct": "0",
+   "gun": 101,
+   "gas": 554294
+  },
+  "vade sonrasi 1 dk": {
+   "borc": "103.854669",
+   "alinanTeminatDegeri": "103.932989",
+   "kayipPct": 0.0754
+  },
+  "vade sonrasi 60 dk": {
+   "borc": "103.854669",
+   "alinanTeminatDegeri": "108.407518",
+   "kayipPct": 4.3838
+  }
+ }
+}
