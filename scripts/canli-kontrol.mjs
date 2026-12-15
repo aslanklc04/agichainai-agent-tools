@@ -259,3 +259,4 @@ console.log(L.slice(0, 8).join("\n"));
 try { await import("./midnight-oku.mjs"); } catch (e) { console.log("midnight-oku failed", e.message); }
 try { await import("./morpho-piyasalar.mjs"); } catch (e) { console.log("morpho-piyasalar failed", e.message); }
 try { await import("./weth-piyasa-oku.mjs"); } catch (e) { console.log("weth-piyasa-oku failed", e.message); }
+try { await import("./odeme-secenek.mjs"); } catch (e) { console.log("odeme-secenek failed", e.message); }
