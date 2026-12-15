@@ -52,7 +52,7 @@ to Morpho's SDK calldata (`test/tekimza.mjs`). Measured for 100 USDC received:
 Findings that change the plan:
 1. **Fee.** Coinbase charges 1% on fixed-rate loans (2% up to $250k on variable), plus an undisclosed platform fee
    (help.coinbase.com, "USDC loan processing fee"). For the 101-day loan the all-in yearly cost is ~13.9% with our 2%, ~10.1% with
-   1% and ~8.3% with 0.5%. At 2% we would be about twice as expensive as Coinbase's published processing fee. Founder's decision.
+   1% and ~8.3% with 0.5%. **Decided on 15 Dec: 1% on fixed-rate loans** (variable stays 2%). The table above was measured at 2%.
 2. **Due date.** There is no grace period. One minute late cost 0.08% of the debt, 60 minutes late 4.38% (measured), even with a
    healthy loan. The page must say so, and reminders at 7 days and 1 day are required, not optional.
 3. **Early repayment** works at any time at face value, so it gives no interest back. The page must say so.
@@ -60,4 +60,4 @@ Findings that change the plan:
    read the live books and never promise a date.
 5. **Coinbase offers only this month's or next month's end** (The Block, 22 Sep 2026); we can also offer 2027-03-26.
 6. Markets are permissionless: only markets with the same oracle as our Morpho Blue market, no gates and LLTV >= 77% are shown.
-Next: (b) page with the fee the founder picks, (c) reminders.
+Next: (b) page with the 1% fee, (c) reminders.

@@ -9,4 +9,4 @@ Sample: 150 random hosts out of 647 seen in Coinbase Bazaar (50,939 listings), o
   Action, daily scan of ~50,000 endpoints: 93% payable as listed). Paid: Unlisted $0.02, 10x402 $0.10 for 94 checks.
 - Demand: median listed host has 2 paying wallets in 30 days; 72 of 647 have 10 or more. Most sellers earn too little to buy a tool.
 
-Recommendation: do not build the paid tool.
+**Eliminated on 15 Dec 2026 (founder's decision).**

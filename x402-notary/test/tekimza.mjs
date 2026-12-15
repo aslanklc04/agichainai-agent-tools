@@ -2,7 +2,7 @@
 // The same code is run against real contracts in test/borc-catal.mjs and in a real browser in test/sayfa-catal.mjs.
 import assert from "node:assert";
 import { topluDestek, topluGonder, borcCagrilari } from "../borc/tekimza.js";
-import { sabitHesap, sabitIslem, brutHesapla, teklifCevir } from "../borc/sabit.js";
+import { SABIT_KURAL, sabitHesap, sabitIslem, brutHesapla, teklifCevir } from "../borc/sabit.js";
 import { PIYASALAR, WAD } from "../borc/borc.js";
 let n = 0; const k = async (ad, f) => { await f(); n++; console.log("  ✔ " + ad); };
 const A = "0x000000000000000000000000000000000000dEaD", ks = (o) => ({ request: async ({ method }) => { const v = o[method]; if (v instanceof Error) throw v; return typeof v === "function" ? v() : v; } });
@@ -35,7 +35,8 @@ await k("batch leaves an existing permission alone and skips an approval that is
 await k("fixed rate: fee is a share of the raised amount, all-in yearly cost includes it, ceiling drives the 70% cap", async () => {
   const b = { net: 100_000000n, ortFiyat: 98n * 10n ** 16n, enKotuFiyat: 97n * 10n ** 16n, vade: 100 * 86400, simdi: 0, teminat: 10n ** 6n, oraclePrice: 45_000n * 10n ** 34n, lltv: 86n * 10n ** 16n };
   assert.equal(brutHesapla(100_000000n, 2n * 10n ** 16n), 102_040816n);
-  const r = sabitHesap(b), bir = sabitHesap({ ...b, komisyonPct: 10n ** 16n });
+  assert.equal(SABIT_KURAL.komisyonPct, 10n ** 16n);
+  const r = sabitHesap({ ...b, komisyonPct: 2n * 10n ** 16n }), bir = sabitHesap(b);
   assert.ok(r.azamiBirim > r.birim && r.toplamYillik > r.faizYillik && bir.toplamYillik < r.toplamYillik); assert.equal(r.durum, "OK");
   assert.equal(sabitHesap({ ...b, oraclePrice: b.oraclePrice / 4n }).durum, "BLOCK");
   console.log("    all-in yearly cost, 100 days, 2.04% interest: fee 2% →", Number(r.toplamYillik * 10000n / WAD) / 100 + "%", "· fee 1% →", Number(bir.toplamYillik * 10000n / WAD) / 100 + "%");

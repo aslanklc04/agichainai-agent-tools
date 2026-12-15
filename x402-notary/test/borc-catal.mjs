@@ -103,7 +103,7 @@ for (const ad of ["base-cbbtc", "base-weth"]) {
 }
 console.log(JSON.stringify(sonuc.olcum, null, 1));
 
-async function sabitAc(n, mk, { net = 100_000_000n, teminat = 500_000n, komisyonPct = KURAL.komisyonPct, degistir = (x) => x } = {}) {
+async function sabitAc(n, mk, { net = 100_000_000n, teminat = 500_000n, komisyonPct = SABIT_KURAL.komisyonPct, degistir = (x) => x } = {}) {
   const u = await hesapKur(n, { cb: teminat }), w = await akilliCuzdan(rpc, u), simdi = await simdiZincir();
   const t = await teklifAl(mk.id, brutHesapla(net, komisyonPct), { hesap: u });
   const oraclePrice = await fiyatOku(okur, mk.market.collateralParams[mk.index].oracle);
@@ -120,7 +120,7 @@ const yuz = (w) => (Number((w * 100000n) / WAD) / 1000).toFixed(2) + "%";
 
 for (const mk of vitrin["base-cbbtc"]) {
   const g = new Date(mk.vade * 1000).toISOString().slice(0, 10);
-  await k(`B ${g}: borrow 100 USDC fixed with 1 signature; fee exactly 2% of the raised amount; debt within the ceiling; repay early`, async () => {
+  await k(`B ${g}: borrow 100 USDC fixed with 1 signature; fee exactly 1% of the raised amount; debt within the ceiling; repay early`, async () => {
     const x = await sabitAc(10, mk); const k0 = await bal(USDC, KURUCU);
     assert.equal(x.h.durum === "BLOCK", false, "ltv " + yuz(x.h.ltv));
     const s = await topluGonder(x.w, { hesap: x.u, chainId: 8453, cagrilar: x.cagrilar, bekle: 300 });
@@ -150,7 +150,7 @@ if (M1) {
     assert.equal(await bal(USDC, x.u), 100_000_000n);
   });
   await k("B price moved / stale quote: a debt ceiling below the live price reverts, nothing is borrowed", async () => {
-    const x = await sabitAc(12, M1, { degistir: (o) => ({ ...o, azamiBirim: brutHesapla(o.net, KURAL.komisyonPct) + 1000n }) });
+    const x = await sabitAc(12, M1, { degistir: (o) => ({ ...o, azamiBirim: brutHesapla(o.net, SABIT_KURAL.komisyonPct) + 1000n }) });
     await assert.rejects(topluGonder(x.w, { hesap: x.u, chainId: 8453, cagrilar: x.cagrilar, bekle: 300 }), /reverted/);
     assert.equal(await bal(CB, x.u), 500_000n); assert.equal(await bal(USDC, x.u), 0n);
   });

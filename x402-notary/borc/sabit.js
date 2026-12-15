@@ -14,6 +14,7 @@ export const MIDNIGHT = {
 export const SABIT_KURAL = {
   azamiLtv: KURAL.azamiLtv, // 70%, measured on the MAXIMUM debt the signature allows
   enAzLltvPayi: 7n * 10n ** 16n, // market liquidation threshold must be at least 7 points above the 70% cap
+  komisyonPct: 10n ** 16n, // 1% of the USDC raised, one time (founder's decision, 15 Dec 2026; the variable-rate page stays at 2%)
   azamiKomisyon: KURAL.azamiKomisyon,
   enAzGun: 14, // nothing shorter: a one-time fee makes very short loans expensive
   kayma: 0.5, // % price slippage passed to the quote
@@ -77,7 +78,7 @@ export const brutHesapla = (net, komisyonPct) => (net * WAD) / (WAD - komisyonPc
  * Everything shown before signing. Prices are WAD-scaled USDC per unit; `uzlasmaUcreti` is Midnight's own settlement fee
  * (the taker pays it). `azamiBirim` is the hard on-chain ceiling on the amount owed: the transaction reverts above it.
  */
-export function sabitHesap({ net, komisyonPct = KURAL.komisyonPct, ortFiyat, enKotuFiyat, uzlasmaUcreti = 0n, vade, simdi, teminat, oraclePrice, lltv, oncekiBorc = 0n, oncekiTeminat = 0n }) {
+export function sabitHesap({ net, komisyonPct = SABIT_KURAL.komisyonPct, ortFiyat, enKotuFiyat, uzlasmaUcreti = 0n, vade, simdi, teminat, oraclePrice, lltv, oncekiBorc = 0n, oncekiTeminat = 0n }) {
   const brut = brutHesapla(net, komisyonPct);
   const birim = yukari(brut, WAD, ortFiyat - uzlasmaUcreti);
   const azamiBirim = yukari(brut, WAD, enKotuFiyat - uzlasmaUcreti);
@@ -99,7 +100,7 @@ export function sabitHesap({ net, komisyonPct = KURAL.komisyonPct, ortFiyat, enK
 export const sabitIslem = {
   yetki: (hesap, ver = true) => ({ to: MIDNIGHT.midnight, data: encodeFunctionData({ abi: MIDNIGHT_ABI, functionName: "setIsAuthorized", args: [MIDNIGHT.bundles, ver, getAddress(hesap)] }) }),
   /** Deposit collateral and borrow `net` USDC at a fixed rate; owes at most `azamiBirim` USDC on the due date. */
-  teminatVeBorc: ({ market, index, teminat, net, azamiBirim, teklifler, hesap, komisyonPct = KURAL.komisyonPct, komisyonAlici, sonTarih }) => {
+  teminatVeBorc: ({ market, index, teminat, net, azamiBirim, teklifler, hesap, komisyonPct = SABIT_KURAL.komisyonPct, komisyonAlici, sonTarih }) => {
     if (komisyonPct > SABIT_KURAL.azamiKomisyon) throw new Error("fee must stay at or below 3%");
     if (azamiBirim <= 0n || azamiBirim >= 1n << 128n) throw new Error("debt ceiling missing");
     if (!teklifler.length) throw new Error("no lender offers");
