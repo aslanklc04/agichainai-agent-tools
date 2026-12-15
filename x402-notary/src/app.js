@@ -33,7 +33,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.14.1";
+export const SURUM = "1.14.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1220,11 +1220,15 @@ export function uygulamaKur(ay) {
     return kayit;
   };
   app.get("/route/selftest", async (c) => json(c, (await yonDepo(c.env?.WATCH_KV).get(OZTEST)) || { durum: "pending" }));
-  // GET/HEAD on a route task (crawlers, curious agents) used to get a bare 404 (counted as paidError): answer 405 with the body to POST.
+  // 1.14.2: x402 clients call /route/<task> with GET (19 such calls on 15 Dec, 12 from x402 clients) and got 405, never seeing the price.
+  // GET/HEAD now behave like POST: input comes from the query string (?query= / ?url= / ?symbol=, optional &idempotencyKey=);
+  // unpaid → 402 with payment terms; paid → same delivery-guaranteed flow (charged only if a seller delivers).
   app.on(["GET", "HEAD"], "/route/:gorev", (c) => {
-    const k = c.req.param("gorev"), g = GOREVLER[k];
-    if (!g) return c.json({ error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
-    return json(c, { error: `/route/${k} takes POST with a JSON body {"input": …} (x402: the unpaid POST returns 402 with the price and payment terms; you are charged only if a seller delivers).`, method: "POST", example: { input: YON_ORNEK[k]?.girdi || {} } }, 405, { Allow: "POST" });
+    const k = c.req.param("gorev"), o = YON_ORNEK[k];
+    if (!GOREVLER[k] || !o) return c.json({ error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
+    const q = c.req.query(), input = {};
+    for (const a of Object.keys(o.sema)) if (typeof q[a] === "string" && q[a] !== "") input[a] = q[a];
+    return yonIsle(c, k, { input, ...(q.idempotencyKey ? { idempotencyKey: q.idempotencyKey } : {}) });
   });
   app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
