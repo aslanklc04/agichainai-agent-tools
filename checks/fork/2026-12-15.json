@@ -1,5 +1,5 @@
 {
- "at": "2026-12-15T07:30:27.120Z",
+ "at": "2026-12-15T07:33:37.861Z",
  "testler": [
   {
    "ad": "A base-cbbtc: 1 signature opens the loan; founder gets exactly 2%; no permission or allowance is left",
@@ -9,7 +9,7 @@
   {
    "ad": "A base-weth: 1 signature opens the loan; founder gets exactly 2%; no permission or allowance is left",
    "ok": true,
-   "not": "5 calls, 311150 gas; repay 213573 gas; dry run ran"
+   "not": "5 calls, 311160 gas; repay 213573 gas; dry run ran"
   },
   {
    "ad": "A atomic: when the borrow step fails, the approval and permission are rolled back too",
@@ -18,7 +18,7 @@
   {
    "ad": "B 2027-02-26: borrow 100 USDC fixed with 1 signature; fee exactly 2% of the raised amount; debt within the ceiling; repay early",
    "ok": true,
-   "not": "{\"eline\":\"100\",\"komisyon\":\"2.040816\",\"borc\":\"103.333292\",\"tahmin\":\"103.333293\",\"tavan\":\"103.497252\",\"faizYillik\":\"6.31%\",\"toplamYillik\":\"16.59%\",\"uzlasmaUcretiPct\":\"0\",\"gun\":73,\"gas\":813789}"
+   "not": "{\"eline\":\"100\",\"komisyon\":\"2.040816\",\"borc\":\"103.333292\",\"tahmin\":\"103.333293\",\"tavan\":\"103.497252\",\"faizYillik\":\"6.31%\",\"toplamYillik\":\"16.60%\",\"uzlasmaUcretiPct\":\"0\",\"gun\":73,\"gas\":813789}"
   },
   {
    "ad": "B 2027-03-26: borrow 100 USDC fixed with 1 signature; fee exactly 2% of the raised amount; debt within the ceiling; repay early",
@@ -48,12 +48,12 @@
   {
    "ad": "B 1 min AFTER the due date: anyone can liquidate even a healthy loan (measured loss)",
    "ok": true,
-   "not": "penalty 0.0754% of the debt"
+   "not": "penalty 0.0753% of the debt"
   },
   {
    "ad": "B 60 min AFTER the due date: anyone can liquidate even a healthy loan (measured loss)",
    "ok": true,
-   "not": "penalty 4.3838% of the debt"
+   "not": "penalty 4.3837% of the debt"
   },
   {
    "ad": "B market filter rejects a look-alike market with another oracle, a gate, or a near due date",
@@ -67,7 +67,7 @@
    "onDeneme": true
   },
   "gas base-weth": {
-   "ac": 311150,
+   "ac": 311160,
    "kapat": 213573,
    "onDeneme": true
   },
@@ -129,7 +129,7 @@
    "tahmin": "103.333293",
    "tavan": "103.497252",
    "faizYillik": "6.31%",
-   "toplamYillik": "16.59%",
+   "toplamYillik": "16.60%",
    "uzlasmaUcretiPct": "0",
    "gun": 73,
    "gas": 813789
@@ -148,13 +148,55 @@
   },
   "vade sonrasi 1 dk": {
    "borc": "103.854669",
-   "alinanTeminatDegeri": "103.932989",
-   "kayipPct": 0.0754
+   "alinanTeminatDegeri": "103.932923",
+   "kayipPct": 0.0753
   },
   "vade sonrasi 60 dk": {
    "borc": "103.854669",
-   "alinanTeminatDegeri": "108.407518",
-   "kayipPct": 4.3838
+   "alinanTeminatDegeri": "108.407449",
+   "kayipPct": 4.3837
   }
- }
+ },
+ "sayfa": [
+  {
+   "ad": "ordinary wallet, cbBTC (as today)",
+   "ok": true,
+   "acmaImzasi": 3,
+   "kapatmaImzasi": 2,
+   "kalanYetki": true
+  },
+  {
+   "ad": "ordinary wallet, ETH (as today)",
+   "ok": true,
+   "acmaImzasi": 4,
+   "kapatmaImzasi": 2,
+   "kalanYetki": true
+  },
+  {
+   "ad": "smart wallet, cbBTC",
+   "ok": true,
+   "acmaImzasi": 1,
+   "kapatmaImzasi": 1,
+   "kalanYetki": false
+  },
+  {
+   "ad": "smart wallet, ETH",
+   "ok": true,
+   "acmaImzasi": 1,
+   "kapatmaImzasi": 1,
+   "kalanYetki": false
+  },
+  {
+   "ad": "wallet declines the smart-account upgrade: falls back to separate steps",
+   "ok": true,
+   "acmaImzasi": 3,
+   "kapatmaImzasi": 2,
+   "kalanYetki": true
+  },
+  {
+   "ad": "user rejects the signature: nothing is sent",
+   "ok": true,
+   "not": "wallet error"
+  }
+ ]
 }
