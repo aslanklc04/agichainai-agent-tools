@@ -170,6 +170,8 @@ try {
   const hAgi = await bal(AGI, HEDIYE);
   const kalan = BigInt(await call(HEDIYE, "0x373bf6ba")), miktar = BigInt(await call(HEDIYE, "0x923aa50a")), durdu = BigInt(await call(HEDIYE, "0x389af6da"));
   const hOut = await logs(AGI, [T.Transfer, "0x" + pad(HEDIYE)], head - gun2, head);
+  // Second gift contract deployed by mistake: the founder should take its AGI back (hediye-kur.html, section 4). "0" = done.
+  out.chain.extraGiftAgi = fmt(await bal(AGI, "0x918d1c6f698c5612e9247725648fe4770a8c97be"), 18, 0);
   out.chain.gift = { agi: fmt(hAgi, 18, 0), remaining: kalan.toString(), amountAgi: fmt(miktar, 18, 0), paused: durdu !== 0n, sent48h: hOut.length };
 
   // pools: reserves and swaps in the last 24h
