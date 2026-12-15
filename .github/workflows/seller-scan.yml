@@ -1,0 +1,20 @@
+# Read-only survey of listed x402 sellers (aggregate counts only, no payment).
+# Runs only when the script changes on a work branch; the result is kept as a run artifact and in the log.
+name: Seller survey
+on:
+  push:
+    branches: ["rd/**"]
+    paths: ["scripts/satici-tara.mjs", ".github/workflows/seller-scan.yml"]
+permissions:
+  contents: read
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: node scripts/satici-tara.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: seller-survey, path: checks/survey }
