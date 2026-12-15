@@ -115,16 +115,26 @@ export async function huniBosalt(kv) {
 export const ORNEKLENEN = new Set(["paywall402", "discovery", "wrongMethod"]);
 export function ornekOrani(yazma) { return yazma < 60 ? 1 : yazma < 150 ? 4 : yazma < 240 ? 16 : 64; }
 
-export function huniTopla(kv, olay, simdiMs = Date.now(), { bekleMs = TOPLU_BEKLE_MS, esik = TOPLU_ESIK, bekle = uyu, rastgele = Math.random } = {}) {
-  if (!kv) return Promise.resolve(false);
+// A fresh isolate does not know how many writes the day already has and would count everything at full weight, so the cap
+// filled up by morning (15 Dec 2026: 301 writes by 07:19 UTC). It now learns the number once, with one KV read, before sampling.
+async function yazmaOgren(kv, anahtar) {
+  if (tampon.bilinenYazma.has(anahtar)) return;
+  let w = 0;
+  try { w = JSON.parse((await kv.get(anahtar)) || "null")?.writes || 0; } catch {}
+  if (!tampon.bilinenYazma.has(anahtar)) tampon.bilinenYazma.set(anahtar, w);
+}
+
+export async function huniTopla(kv, olay, simdiMs = Date.now(), { bekleMs = TOPLU_BEKLE_MS, esik = TOPLU_ESIK, bekle = uyu, rastgele = Math.random } = {}) {
+  if (!kv) return false;
   const sinif = huniSinifi(olay);
-  if (!sinif) return Promise.resolve(false);
+  if (!sinif) return false;
   const g = gun(simdiMs);
+  await yazmaOgren(kv, "f:" + g);
   let w = 1;
   const yoklama = sinif === "paidError" && !olay.odemeli; // error on a paid tool with no payment header = a probe, not a failed payment
   if ((ORNEKLENEN.has(sinif) || yoklama) && !/agichainai-live-check/i.test(olay.ua || "")) {
     const R = ornekOrani(tampon.bilinenYazma.get("f:" + g) || 0);
-    if (R > 1) { if (rastgele() >= 1 / R) return Promise.resolve(false); w = R; }
+    if (R > 1) { if (rastgele() >= 1 / R) return false; w = R; }
   }
   let kayit = tampon.gunler.get(g);
   if (!kayit) { kayit = { ozet: bosOzet(), n: 0 }; tampon.gunler.set(g, kayit); }

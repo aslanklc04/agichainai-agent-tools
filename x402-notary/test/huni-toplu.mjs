@@ -82,4 +82,16 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
   assert.ok(ortHata < 0.15);
   ok("1.000–2.000 olay/gün en kötü durumda bile tavan altında; nadir basamaklar tam, 402 tahmini %15 içinde");
 }
-console.log(`huni-toplu: ${n}/6`);
+// 7) Her olay YENİ bir isolate'e düşerse (gerçekte olan buydu) da tavan dolmaz ve tahmin doğru kalır.
+{
+  const sonuc = [];
+  for (const tohum of [1, 2, 3, 4, 5]) {
+    const kv = yeniKv(); let s = tohum * 7919 + 13; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+    for (let i = 0; i < 2000; i++) { huniSifirla(); await huniTopla(kv, { path: "/lp-lock", status: 402 }, T, { bekle: hemen, rastgele: rnd }); }
+    const k = JSON.parse(kv.m.get("f:2026-12-14")); sonuc.push({ yazma: kv.yazma, capped: !!k.capped, tahmin: k.steps.paywall402 });
+  }
+  console.log("    her olay yeni isolate, gerçek 2000:", JSON.stringify(sonuc));
+  assert.ok(sonuc.every((r) => r.yazma <= YAZMA_TAVANI && !r.capped && Math.abs(r.tahmin - 2000) / 2000 < 0.35));
+  ok("yeni isolate'ler günün yazma sayısını öğreniyor; 2.000 olayda tavan dolmuyor");
+}
+console.log(`huni-toplu: ${n}/7`);
