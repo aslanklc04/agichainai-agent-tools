@@ -4,7 +4,7 @@ name: Borrow fork test
 on:
   push:
     branches: ["rd/**"]
-    paths: ["x402-notary/borc/**", "x402-notary/test/borc-catal.mjs", "x402-notary/test/cekirdek-cuzdan.mjs", ".github/workflows/fork-test.yml"]
+    paths: ["x402-notary/borc/**", "x402-notary/test/sayfa-catal.mjs", "x402-notary/test/borc-catal.mjs", "x402-notary/test/cekirdek-cuzdan.mjs", ".github/workflows/fork-test.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,6 +17,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/checkout@v5 # the website branch with the same name, if there is one
+        id: ayni
+        continue-on-error: true
+        with: { repository: aslanklc04/agichainai-website, ref: "${{ github.ref_name }}", path: site }
+      - uses: actions/checkout@v5
+        if: steps.ayni.outcome == 'failure'
+        with: { repository: aslanklc04/agichainai-website, path: site }
       - uses: actions/setup-node@v5
         with: { node-version: "22" }
       - uses: foundry-rs/foundry-toolchain@v1
@@ -29,7 +36,12 @@ jobs:
           anvil --version
           anvil --fork-url https://mainnet.base.org --fork-retry-backoff 1000 --retries 10 --compute-units-per-second 100 --hardfork osaka --port 8545 > anvil.log 2>&1 &
           for i in $(seq 1 40); do curl -s -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
-          CIKTI=../checks/fork/$(date -u +%F).json node test/borc-catal.mjs || { tail -40 anvil.log; echo FAIL > /tmp/fail; }
+          export CIKTI=../checks/fork/$(date -u +%F).json
+          node test/borc-catal.mjs || { tail -40 anvil.log; echo FAIL > /tmp/fail; }
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          (cd ../site && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          PW_CHANNEL=chrome SITE=http://localhost:8765 node test/sayfa-catal.mjs || echo FAIL > /tmp/fail
       - name: Commit the result
         run: |
           git config user.name "aslanklc04"; git config user.email "aslanklc04@gmail.com"
