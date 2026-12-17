@@ -10,7 +10,7 @@ console.log("AJAN relayer nonce", parseInt(await rpc("eth_getTransactionCount", 
 const kayit = []; let hata = 0;
 for (const [yon, topics] of [["IN", [T, null, pad(A)]], ["OUT", [T, pad(A)]]]) {
   for (let b = N - GUN * 43200; b <= N; b += ADIM) {
-    try { const l = await rpc("eth_getLogs", [{ topics, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(N, b + ADIM - 1).toString(16) }]); for (const x of l) kayit.push({ yon, blok: parseInt(x.blockNumber, 16), token: x.address.toLowerCase(), karsi: "0x" + (yon === "IN" ? x.topics[1] : x.topics[2]).slice(26), deger: x.data && x.data !== "0x" ? parseInt(x.data.slice(0, 66), 16) : 0, tx: x.transactionHash }); } catch { hata++; }
+    try { const l = await rpc("eth_getLogs", [{ address: USDC, topics, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(N, b + ADIM - 1).toString(16) }]); for (const x of l) kayit.push({ yon, blok: parseInt(x.blockNumber, 16), token: x.address.toLowerCase(), karsi: "0x" + (yon === "IN" ? x.topics[1] : x.topics[2]).slice(26), deger: x.data && x.data !== "0x" ? parseInt(x.data.slice(0, 66), 16) : 0, tx: x.transactionHash }); } catch (e) { if (!hata) console.log("AJAN firstFail", String(e.message).slice(0, 200)); hata++; }
   }
 }
 console.log("AJAN logs", kayit.length, "rangeFails", hata, "windowDays", GUN);
