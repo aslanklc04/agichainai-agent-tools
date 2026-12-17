@@ -33,7 +33,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.14.2";
+export const SURUM = "1.14.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -922,6 +922,13 @@ export function uygulamaKur(ay) {
   const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: simulated from your own wallet, returns ALLOW / WARN / BLOCK with balance changes, approvals given and why: approvals or NFT rights to a plain wallet, unlimited approvals to unknown contracts, sends to a token contract or never-used address, paying and receiving nothing, reverts, and your limits (maxSpendEth, mustReceive). $${T_USD} USDC, no API key; invalid input or an unreadable chain is not charged.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "tx-simulation", "wallet-security", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/tx-check", async (c) => {
     let govde = {}; try { govde = await c.req.json(); } catch {}
+    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
+  });
+  // 1.14.3: x402 clients call /tx-check with GET (101 such calls on 16 Dec) and got 405. GET/HEAD now run the same paid check:
+  // fields come from the query string (?from=&to=&data=&value=); unpaid → 402 with payment terms, invalid input is never charged.
+  app.on(["GET", "HEAD"], "/tx-check", async (c) => {
+    const q = c.req.query(), govde = {};
+    for (const a of ["from", "to", "data", "value"]) if (typeof q[a] === "string" && q[a] !== "") govde[a] = q[a];
     return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
   });
   // Bonded scam address registry: how to report, and a free evidence check (the arbiter's recommendation).
