@@ -2,7 +2,7 @@
 // Amaç: ücretsiz (lite) çağrı → 402 (ödeme koşulu) → ücretli çağrı dönüşümünü ölçmek.
 // Kendi canlı kontrolümüz (User-Agent "agichainai-live-check") ayrı sayılır, müşteri sayılmaz.
 // KV ücretsiz planı günde 1.000 yazma verir: sayaç günde en çok YAZMA_TAVANI yazma yapar, sonra "capped" olur.
-// Eşzamanlı isteklerde birkaç sayım kaybolabilir (oku-yaz); sayılar alt sınırdır.
+// Eşzamanlı isteklerde birkaç sayım kaybolabilir (oku-yaz); sayılar alt sınırdır. Ödeme basamakları (1.14.4) ayrı anahtarlara anında yazılır ve kaybolmaz.
 
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
@@ -129,6 +129,7 @@ export async function huniTopla(kv, olay, simdiMs = Date.now(), { bekleMs = TOPL
   const sinif = huniSinifi(olay);
   if (!sinif) return false;
   const g = gun(simdiMs);
+  if (ANINDA.has(sinif) || (sinif === "paidError" && olay.odemeli)) return odemeOlayiYaz(kv, g, olay, simdiMs);
   await yazmaOgren(kv, "f:" + g);
   let w = 1;
   const yoklama = sinif === "paidError" && !olay.odemeli; // error on a paid tool with no payment header = a probe, not a failed payment
@@ -146,8 +147,25 @@ export async function huniTopla(kv, olay, simdiMs = Date.now(), { bekleMs = TOPL
   return tampon.soz;
 }
 
+// 1.14.4: payment steps (paid, paymentRejected, paidError with a payment header) are rare and are the numbers that matter.
+// Batched, they waited ~20 s in memory and were merged into the shared day record with read-modify-write, so parallel
+// isolates could overwrite each other and the day's write cap dropped them (17 Dec: an on-chain x402 payment, no "paid").
+// They are now written at once, each to its own key fx:<day>:<id> (no shared record, no race), with their own daily cap.
+export const ANINDA = new Set(["paid", "paymentRejected"]);
+export const ODEME_TAVANI = 400;
+const odemeSayac = new Map();
+async function odemeOlayiYaz(kv, g, olay, simdiMs) {
+  const n = (odemeSayac.get(g) || 0) + 1; odemeSayac.set(g, n);
+  if (n > ODEME_TAVANI) return false;
+  const ozet = bosOzet();
+  if (!olayEkle(ozet, olay)) return false;
+  const id = simdiMs.toString(36) + Math.random().toString(36).slice(2, 8);
+  await kv.put("fx:" + g + ":" + id, JSON.stringify({ steps: ozet.steps, paths: ozet.paths, self: ozet.self, clients: ozet.clients }), { expirationTtl: 120 * 86400 });
+  return true;
+}
+
 // Testler için: bellekteki tamponu ve öğrenilen yazma sayılarını sıfırlar.
-export function huniSifirla() { tampon.gunler = new Map(); tampon.soz = null; tampon.adet = 0; tampon.bilinenYazma = new Map(); }
+export function huniSifirla() { tampon.gunler = new Map(); tampon.soz = null; tampon.adet = 0; tampon.bilinenYazma = new Map(); odemeSayac.clear(); }
 
 export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
   const gunler = [];
@@ -155,7 +173,19 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
     const g = gun(simdiMs - i * 86400000);
     let k = null;
     if (kv) { try { k = JSON.parse((await kv.get("f:" + g)) || "null"); } catch { k = null; } }
-    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null } : { steps: {} }) });
+    // Merge the per-event payment keys of the day (see odemeOlayiYaz).
+    if (kv?.list) {
+      try {
+        let imlec, ek = 0;
+        do {
+          const l = await kv.list({ prefix: "fx:" + g + ":", cursor: imlec });
+          for (const a of l.keys) { try { const o = JSON.parse((await kv.get(a.name)) || "null"); if (o) { if (!k) k = bosOzet(); topla(k, o); ek++; } } catch {} }
+          imlec = l.list_complete ? null : l.cursor;
+        } while (imlec);
+        if (k && ek) k.paymentEvents = ek;
+      } catch {}
+    }
+    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
   }
   return gunler;
 }
