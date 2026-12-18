@@ -35,7 +35,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.15.0";
+export const SURUM = "1.16.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -394,7 +394,7 @@ export function uygulamaKur(ay) {
       "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
       "",
       "## Before buying or while holding a token",
-      `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock. ${d(TC_USD)}`,
+      `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock, token age, Uniswap V4 launchpad pools, and a daily-updated scam memory (bytecode templates of past rugs, rug-pulling owners, ScamSniffer blacklist). Measured on unseen Base launches: caught 151/151 liquidity pulls with 2% false DANGER on clean tokens; method and results: https://github.com/aslanklc04/agichainai-agent-tools/tree/main/backtest-results. ${d(TC_USD)}`,
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
