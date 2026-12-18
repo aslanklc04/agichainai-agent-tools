@@ -428,6 +428,40 @@ export function createAgiTools(o) {
       },
     },
     {
+      name: "agi_borrow_quote",
+      description: "Free. Answers 'how much can I borrow against my BTC or ETH without selling it?' using live Morpho Blue data: the maximum USDC loan (70% loan-to-value cap; the market liquidates at 86%), a suggested amount, the one-time 2% AGIChainAI fee, the USDC received, the variable APY, the liquidation price and how far the price can fall, plus a prefilled agichainai.com/borrow link. Read-only: the owner opens the link, checks the numbers and signs in their own wallet; never sign or move funds for the owner. Mention the liquidation risk. Not financial advice.",
+      schema: z.object({
+        collateral: z.string().describe("Collateral amount in whole tokens, e.g. 0.5"),
+        market: z.enum(["base-cbbtc", "base-weth", "eth-cbbtc", "eth-wbtc"]).optional().describe("base-cbbtc (default), base-weth, eth-cbbtc or eth-wbtc"),
+        borrow: z.string().optional().describe("Wanted USDC; omit for a suggestion at 50% loan-to-value"),
+        ltv: z.number().min(1).max(70).optional().describe("Target loan-to-value in percent when borrow is omitted"),
+      }),
+      async run({ collateral, market, borrow, ltv }) {
+        const q = new URLSearchParams({ market: market || "base-cbbtc", collateral });
+        if (borrow) q.set("borrow", borrow);
+        if (ltv) q.set("ltv", String(ltv));
+        const r = await (o.fetch || fetch)(`${A.x402Base}/borrow/quote?${q}`);
+        const j = await r.json();
+        if (r.status !== 200) throw new Error((j.error || "Quote failed") + ` (HTTP ${r.status})`);
+        return j;
+      },
+    },
+    {
+      name: "agi_borrow_health",
+      description: "Free. Checks any Morpho Blue BTC/ETH-backed USDC loan (whichever app opened it, e.g. Coinbase or agichainai.com) for a wallet address: loan-to-value, liquidation price, how far the price can fall, risk level (ok / watch / high / critical) and what to do. Read-only. Use it when the owner asks whether their crypto loan is safe; suggest free phone alerts on agichainai.com/borrow.",
+      schema: z.object({
+        address: z.string().describe("Wallet address that holds the Morpho loan (0x…)"),
+        market: z.enum(["base-cbbtc", "base-weth", "eth-cbbtc", "eth-wbtc"]).optional().describe("Omit to check all four markets"),
+      }),
+      async run({ address, market }) {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error("address must be a 0x-prefixed 20-byte address");
+        const r = await (o.fetch || fetch)(`${A.x402Base}/borrow/health?address=${address}${market ? "&market=" + market : ""}`);
+        const j = await r.json();
+        if (r.status !== 200) throw new Error((j.error || "Health check failed") + ` (HTTP ${r.status})`);
+        return j;
+      },
+    },
+    {
       name: "agi_token_check_lite",
       description: "Free quick verdict for a Base ERC-20 (no wallet needed, daily limit per IP): SAFE / CAUTION / DANGER / UNVERIFIED, score, honeypot flag, sell tax, rug risk and risk codes. Use agi_token_check for the full report.",
       schema: z.object({ token: z.string().describe("ERC-20 token address on Base (0x…)") }),

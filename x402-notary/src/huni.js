@@ -12,6 +12,8 @@ const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-know
 
 // Bir yanıtı huni basamağına çevirir; sayılmayacaksa null.
 export function huniSinifi({ path, status, odemeli }) {
+  if (path === "/borrow/quote") return status < 400 ? "borrowQuote" : "borrowQuoteError";
+  if (path === "/borrow/health") return status < 400 ? "borrowHealth" : "borrowHealthError";
   if (LITE.has(path)) return status === 429 ? "liteLimited" : status === 200 ? "lite" : "liteError";
   if (UCRETLI.has(path)) {
     if (status === 402) return odemeli ? "paymentRejected" : "paywall402";

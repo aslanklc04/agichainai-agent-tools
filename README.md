@@ -10,6 +10,15 @@ Lets AI agents use the **AGI token on Base mainnet**. One shared set of 13 tools
 | Coinbase AgentKit | `import { agiActionProvider } from "agichainai-agent-tools/agentkit"` |
 | elizaOS | `import { agiPlugin } from "agichainai-agent-tools/eliza"` |
 
+## Borrow against BTC/ETH without selling (free tools)
+
+When the owner asks "how much can I borrow against my BTC without selling it?" or "is my crypto loan safe?":
+
+- `agi_borrow_quote` (free): live Morpho Blue numbers for cbBTC, WBTC or WETH collateral: max USDC loan (70% loan-to-value cap; liquidation at 86%), suggested amount, the one-time 2% fee, USDC received, variable APY, liquidation price, and a prefilled [agichainai.com/borrow](https://agichainai.com/borrow/) link. The owner opens it, checks the numbers and signs in their own wallet (one signature with a smart wallet).
+- `agi_borrow_health` (free): any Morpho Blue loan in these markets, whichever app opened it: loan-to-value, liquidation price, risk level and what to do.
+- Raw HTTP: `GET https://agichainai-notary.aslanklc04.workers.dev/borrow/quote?market=base-cbbtc&collateral=0.5` and `/borrow/health?address=0x…`.
+- Non-custodial: AGIChainAI never holds funds and the tools never sign. Liquidation risk is real; not financial advice.
+
 ## Check a transaction before signing it
 
 `agi_tx_check` sends the transaction your agent is about to sign to a simulator that runs it **from the agent's own wallet address** (an `eth_call` with a state override; nothing is sent) and answers **ALLOW / WARN / BLOCK** with the balance changes and the reasons: approvals or NFT operator rights to a plain wallet, unlimited approvals to unknown contracts, sends to a token contract or a never-used address, calls that take funds and give nothing back, reverts, and your own limits (`maxSpendEth`, `mustReceive`). Don't sign on BLOCK — this is the guard against prompt-injected transfers and drainer approvals.

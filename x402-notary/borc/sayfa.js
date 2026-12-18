@@ -234,4 +234,13 @@ $("ode").onclick = hepsiniOde;
 for (const id of ["teminat", "borc"]) $(id).oninput = ozet;
 $("piyasa").value = secim;
 $("piyasa").onchange = (e) => piyasaSec(e.target.value);
+// Prefilled link from /borrow/quote (an AI assistant or a person): ?collateral=0.5&borrow=10000. Only fills the
+// boxes; nothing is sent and nothing is signed until the owner connects their wallet and confirms.
+try {
+  const q = new URLSearchParams(location.search), sayi = /^\d{1,15}(\.\d{1,18})?$/;
+  const t = q.get("collateral"), b = q.get("borrow");
+  if (t && sayi.test(t)) $("teminat").value = t;
+  if (b && sayi.test(b)) $("borc").value = b;
+  if ((t && sayi.test(t)) || (b && sayi.test(b))) durum("Amounts filled in from your link. Check them, then connect your wallet.", "");
+} catch {}
 piyasaSec(secim);

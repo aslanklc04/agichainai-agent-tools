@@ -23,6 +23,7 @@ import { txKontrol } from "./txcheck.js";
 import { kanitDogrula, kanitHash } from "./kanit.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, odenmisleriTasi, istekOzeti } from "./receipt.js";
 import { kalkanOnayi } from "./shield.js";
+import { teklifVer, saglikVer } from "../borc/teklif.js";
 import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, alarmYuzde, ALARM_GUN } from "./borcalarm.js";
 import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
@@ -33,7 +34,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.14.4";
+export const SURUM = "1.15.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -278,6 +279,8 @@ export function uygulamaKur(ay) {
     "x-agentcash-guidance": { llmsTxtUrl: ay.publicUrl + "/llms.txt" },
     servers: [{ url: ay.publicUrl }],
     paths: {
+      "/borrow/quote": { get: { operationId: "borrowQuote", summary: "Free: how much USDC can be borrowed against BTC/ETH on Morpho Blue without selling (max loan, fee, APY, liquidation price, prefilled link)", parameters: [{ name: "market", in: "query", required: false, schema: { type: "string", enum: Object.keys(PIYASALAR), default: "base-cbbtc" } }, { name: "collateral", in: "query", required: true, schema: { type: "string", example: "0.5" }, description: "Collateral amount in whole tokens (cbBTC/WBTC/WETH)" }, { name: "borrow", in: "query", required: false, schema: { type: "string", example: "10000" }, description: "Wanted USDC; omit to get a suggestion at 50% loan-to-value" }, { name: "ltv", in: "query", required: false, schema: { type: "number", minimum: 1, maximum: 70 } }], responses: { "200": { description: "Quote with openOnPage link (the owner signs on agichainai.com/borrow)" }, "400": { description: "Invalid input" }, "503": { description: "Chain unreachable, retry" } } } },
+      "/borrow/health": { get: { operationId: "borrowHealth", summary: "Free: health of any Morpho Blue BTC/ETH loan (loan-to-value, liquidation price, risk level, advice)", parameters: [{ name: "address", in: "query", required: true, schema: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" } }, { name: "market", in: "query", required: false, schema: { type: "string", enum: Object.keys(PIYASALAR) } }], responses: { "200": { description: "Positions and the worst level" }, "400": { description: "Invalid address" } } } },
       "/lp-lock": {
         get: {
           operationId: "lpLockCheck", summary: "Is this Base token's liquidity locked? (rug-pull check)",
@@ -378,6 +381,12 @@ export function uygulamaKur(ay) {
       "",
       "## Context compression (Süzgeç)",
       `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): Süzgeç shrinks a large tool output (HTML, JSON, CSV, log, text) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
+      "",
+      "## Borrow against BTC/ETH without selling (free tools; the owner signs on the page)",
+      `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), suggested loan, one-time 2% fee, amount received, variable APY, liquidation price, how far the price can fall, and a prefilled agichainai.com/borrow link. Markets: base-cbbtc, base-weth, eth-cbbtc, eth-wbtc. Free, read-only.`,
+      `- GET ${ay.publicUrl}/borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets (whichever app opened it): loan-to-value, liquidation price, risk level and what to do. Free, read-only.`,
+      `- POST ${ay.publicUrl}/borrow/alerts {address, market} -> free phone alerts (ntfy) at 72/78/82% loan-to-value; liquidation at 86%.`,
+      "  Non-custodial on Morpho Blue: AGIChainAI never holds funds; the owner opens the link, checks the numbers and signs (one signature with a smart wallet). Liquidation risk is real; not financial advice.",
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
@@ -1110,6 +1119,29 @@ export function uygulamaKur(ay) {
     if (!isAddress(String(b.address || ""))) return json(c, { error: "address required" }, 400);
     let ok; try { ok = await alarmSil(c.env.WATCH_KV, b.address, b.topic); } catch (e) { return json(c, { error: e.message }, 400); }
     return json(c, { removed: ok });
+  });
+
+  // 1.15.0: free borrow quote and loan health for AI agents and people (read-only; the owner signs on the page).
+  const okurAlBorc = (k) => borcOkur(k);
+  app.get("/borrow/quote", async (c) => {
+    const q = c.req.query();
+    try {
+      const t = await teklifVer(okurAlBorc(q.market || "base-cbbtc"), { piyasa: q.market || "base-cbbtc", collateral: q.collateral, borrow: q.borrow, ltv: q.ltv, ref: q.ref });
+      return json(c, t, 200, { "Cache-Control": "public, max-age=20" });
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message, example: ay.publicUrl + "/borrow/quote?market=base-cbbtc&collateral=0.5", markets: Object.keys(PIYASALAR) }, 400);
+      console.error("BORROW_QUOTE_FAILED", String(e.shortMessage || e.message || e).slice(0, 200));
+      return json(c, { error: "Could not read the chain right now; try again in a minute." }, 503);
+    }
+  });
+  app.get("/borrow/health", async (c) => {
+    const q = c.req.query();
+    try {
+      return json(c, await saglikVer(okurAlBorc, { adres: q.address, piyasa: q.market }), 200, { "Cache-Control": "public, max-age=20" });
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message, example: ay.publicUrl + "/borrow/health?address=0x…", markets: Object.keys(PIYASALAR) }, 400);
+      return json(c, { error: "Could not read the chain right now; try again in a minute." }, 503);
+    }
   });
 
   // Zamanlanmış tarama (index.js scheduled → tara)
