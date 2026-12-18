@@ -37,19 +37,25 @@ export function hookSinifi(hook, istatistik = null) {
  * Arşiv okuması yapamayan RPC'de null döner (yaş bilinmiyor).
  */
 export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
+  // Cloudflare Worker'da her RPC isteği bir alt istek sayılır (sınır var): ikili arama yerine her turda 16 noktayı
+  // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 60 gün ≈ 2,6 milyon blok, 3 turda ~630 blok (~20 dk).
   try {
     const son = simdi ?? (await okur.getBlockNumber());
-    // Her yoklamada USDC'nin (2023'ten beri var) kodu da okunur: boş dönerse RPC o bloğun durumunu tutmuyordur
-    // (arşiv değil) ve yaş "bilinmiyor" sayılır; aksi halde eski bir token yanlışlıkla "yeni" görünürdü.
-    const var_ = async (b) => {
-      const [k, ref] = await Promise.all([okur.getCode({ address: token, blockNumber: b }), referans ? okur.getCode({ address: referans, blockNumber: b }) : "0x01"]);
-      if (!ref || ref === "0x") throw new Error("RPC has no historical state");
-      return !!k && k !== "0x";
-    };
+    const kod = (b) => okur.getCode({ address: token, blockNumber: b }).then((k) => !!k && k !== "0x");
     const alt = son > 60n * GUN ? son - 60n * GUN : 0n;
-    if (await var_(alt)) return { eski: true, yasGun: null, olusturmaBlok: null };
+    const [eskiVar, ref] = await Promise.all([kod(alt), referans ? okur.getCode({ address: referans, blockNumber: alt }) : "0x01"]);
+    // Referans (USDC, 2023'ten beri var) boşsa RPC o bloğun durumunu tutmuyordur: yaş bilinmiyor
+    if (!ref || ref === "0x") return null;
+    if (eskiVar) return { eski: true, yasGun: null, olusturmaBlok: null };
     let lo = alt, hi = son; // lo: kod yok, hi: kod var
-    while (hi - lo > 900n) { const m = (lo + hi) / 2n; if (await var_(m)) hi = m; else lo = m; }
+    for (let tur = 0; tur < 5 && hi - lo > 900n; tur++) {
+      const adim = (hi - lo) / 16n || 1n;
+      const noktalar = [];
+      for (let b = lo + adim; b < hi; b += adim) noktalar.push(b);
+      const sonuc = await Promise.all(noktalar.map(kod));
+      const i = sonuc.indexOf(true);
+      if (i === -1) lo = noktalar[noktalar.length - 1] ?? lo; else { hi = noktalar[i]; if (i > 0) lo = noktalar[i - 1]; }
+    }
     return { eski: false, yasGun: Math.round((Number(son - hi) / 43200) * 100) / 100, olusturmaBlok: hi };
   } catch { return null; }
 }
@@ -61,9 +67,10 @@ export async function v4HavuzBul(okur, token, olusturmaBlok, simdi) {
   const bas = olusturmaBlok > 900n ? olusturmaBlok - 900n : 0n;
   let son = bas + 30000n; if (son > simdi) son = simdi;
   const ara = async (topics) => {
-    const out = [];
-    for (let a = bas; a <= son; a += 10000n) { let b = a + 9999n; if (b > son) b = son; out.push(...(await okur.request({ method: "eth_getLogs", params: [{ address: V4.poolManager, topics, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16) }] }))); }
-    return out;
+    const parcalar = [];
+    for (let a = bas; a <= son; a += 10000n) { let b = a + 9999n; if (b > son) b = son; parcalar.push([a, b]); }
+    // Parçalar birlikte gönderilir: toplu istekli istemcide tek alt istek
+    return (await Promise.all(parcalar.map(([a, b]) => okur.request({ method: "eth_getLogs", params: [{ address: V4.poolManager, topics, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16) }] })))).flat();
   };
   const [bir, iki] = await Promise.all([ara([INIT, null, null, konu]), ara([INIT, null, konu])]);
   const havuzlar = [];

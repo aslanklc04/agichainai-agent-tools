@@ -35,7 +35,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.16.1";
+export const SURUM = "1.16.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -114,7 +114,7 @@ export function uygulamaKur(ay) {
   // Aynı anda yapılan okumalar tek RPC isteğinde toplanır (multicall) — hız sınırına takılma azalır.
   const okur = createPublicClient({ chain: ay.chain, transport: tasima, batch: { multicall: { wait: 10 } } });
   // Geçmiş blok durumu (token yaşı, V4 havuz kaydı) için arşiv tutan genel RPC'ler
-  const arsivOkur = createPublicClient({ chain: ay.chain, transport: fallback((ay.arsivRpc || ["https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://1rpc.io/base"]).map((u) => http(u, { timeout: 8000 }))) });
+  const arsivOkur = createPublicClient({ chain: ay.chain, transport: fallback((ay.arsivRpc || ["https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://1rpc.io/base"]).map((u) => http(u, { timeout: 10000, batch: { batchSize: 40, wait: 0 } }))) });
   // Borrow alerts: Base markets use the main reader; Ethereum markets get their own public RPCs.
   const ethOkur = createPublicClient({ chain: mainnet, transport: fallback(PIYASALAR["eth-cbbtc"].rpc.map((u) => http(u, { timeout: 8000 }))), batch: { multicall: { wait: 10 } } });
   const borcOkur = (piyasa) => (PIYASALAR[piyasa]?.ag === "ethereum" ? ethOkur : okur);
