@@ -24,7 +24,7 @@
 // Kullanım: node backtest/geri-test-b2.mjs [N_V2=150] [N_V4=150] [tohum=20261218]
 import { createPublicClient, custom, getAddress, parseAbi, keccak256, toHex, decodeAbiParameters, encodeFunctionData, decodeFunctionResult } from "viem";
 import { base } from "viem/chains";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tokenKontrol } from "../src/tokencheck.js";
 import { BASE_LP } from "../src/lplock.js";
 
@@ -104,10 +104,12 @@ async function paralel(dizi, n, f) {
 }
 const oran = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
 const kodlar = (k) => (k.risks || []).filter((x) => x.level !== "info").map((x) => x.code);
+// İsteğe bağlı: V4 hook sayımı (yalnız hook kimliği; test edilen tokenların sonucu değil, farklı günlerden)
+const HOOK_HAFIZA = process.env.HOOK_SAYIM === "1" ? (() => { try { return { ozet: { hooklar: JSON.parse(readFileSync("../hafiza/hooklar-sayim.json", "utf8")).hooklar } }; } catch { return null; } })() : null;
 async function kontrolEt(token, blok) {
   const c = istemci(blok);
   const zaman = blok === null ? Math.floor(Date.now() / 1000) : Number(BigInt((await ham("eth_getBlockByNumber", [hx(blok), false])).timestamp));
-  try { const k = await tokenKontrol(c, BASE_LP, token, zaman); const l = k.liquidity && k.liquidity.liquidityUsd; return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: l ? (l.v2Style || 0) + (l.v3 || 0) : 0, lpHukum: k.liquidity ? k.liquidity.verdict : null, yasGun: k.age ? (k.age.olderThan60Days ? ">60" : k.age.days) : null, v4: k.v4Pools ? k.v4Pools.length : 0 }; }
+  try { const k = await tokenKontrol(c, BASE_LP, token, zaman, HOOK_HAFIZA); const l = k.liquidity && k.liquidity.liquidityUsd; return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: l ? (l.v2Style || 0) + (l.v3 || 0) : 0, lpHukum: k.liquidity ? k.liquidity.verdict : null, yasGun: k.age ? (k.age.olderThan60Days ? ">60" : k.age.days) : null, v4: k.v4Pools ? k.v4Pools.length : 0 }; }
   catch (e) { return { verdict: "ERROR", kodlar: [], hata: String(e.shortMessage || e.message).slice(0, 140) }; }
 }
 

@@ -17,7 +17,11 @@ async function getir(dosya, fetchFn) {
 export async function hafizaYukle(fetchFn = fetch, simdi = Date.now()) {
   if (onbellek && simdi - onbellek.zaman < TAZE_MS) return onbellek;
   try {
-    const [ozet, adr] = await Promise.all([getir("ozet.json", fetchFn), getir("adresler.json", fetchFn).catch(() => null)]);
+    const [ozet, adr, sayim] = await Promise.all([getir("ozet.json", fetchFn), getir("adresler.json", fetchFn).catch(() => null), getir("hooklar-sayim.json", fetchFn).catch(() => null)]);
+    // Hook istatistiği: günlük hafıza + nüfus sayımı; her hook için büyük olan sayım kullanılır
+    const hooklar = { ...((sayim && sayim.hooklar) || {}) };
+    for (const [h, v] of Object.entries(ozet.hooklar || {})) if (!hooklar[h] || v.havuz > hooklar[h].havuz) hooklar[h] = v;
+    ozet.hooklar = hooklar;
     onbellek = { zaman: simdi, ozet, adresler: new Set(adr && Array.isArray(adr.scamsniffer) ? adr.scamsniffer : []) };
     return onbellek;
   } catch { return onbellek; } // eski hafıza varsa onu kullan

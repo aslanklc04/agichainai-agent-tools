@@ -24,3 +24,14 @@ ok("hafıza yüklenir (özet + kara liste)");
 { assert.equal(adresHafizada(h, T(7)).code, "RECIPIENT_ON_SCAM_LIST"); assert.equal(adresHafizada(h, T(9)).code, "RECIPIENT_PULLED_LIQUIDITY"); assert.equal(adresHafizada(h, T(6)), null); ok("alıcı adres kontrolü"); }
 { _sifirla(); assert.equal(await hafizaYukle(sahte(500)), null); ok("kaynak okunamazsa null (kontrol hafızasız sürer)"); }
 console.log(`hafiza: ${n}/${n}`);
+// Hook sınıfı (V4)
+{
+  const { hookSinifi } = await import("../src/yas-v4.js");
+  assert.equal(hookSinifi("0x0000000000000000000000000000000000000000").sinif, "NO_HOOK");
+  assert.equal(hookSinifi("0xbdf938149ac6a781f94faa0ed45e6a0e984c6544").sinif, "LAUNCHPAD");
+  assert.equal(hookSinifi("0xb429d62f8f3bffb98cdb9569533ea23bf0ba28cc").sinif, "UNKNOWN");
+  assert.equal(hookSinifi("0xb429d62f8f3bffb98cdb9569533ea23bf0ba28cc", { "0xb429d62f8f3bffb98cdb9569533ea23bf0ba28cc": { havuz: 209, rug: 1 } }).sinif, "LAUNCHPAD");
+  assert.equal(hookSinifi("0x1111111111111111111111111111111111111111", { "0x1111111111111111111111111111111111111111": { havuz: 40, rug: 5 } }).sinif, "UNKNOWN");
+  assert.equal(hookSinifi("0x2222222222222222222222222222222222222222", { "0x2222222222222222222222222222222222222222": { havuz: 12, rug: 0 } }).sinif, "UNKNOWN");
+  console.log("  ✔ hook sınıfı: hooksuz, tohum launchpad, sayımla öğrenilen launchpad, rug oranı yüksek ya da az örnekli hook");
+}

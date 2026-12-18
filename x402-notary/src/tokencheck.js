@@ -115,7 +115,9 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null) {
     else ekle("caution", "LIQUIDITY_REMOVABLE", lp.interpretation + (yas && yas.eski ? " The token is older than 60 days, which makes a sudden pull less likely but not impossible." : " Token age could not be read."));
   } else if (lp.rugRisk === "MEDIUM") ekle("caution", "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
   else if (lp.rugRisk === "NO_LIQUIDITY") {
-    const enIyi = v4 && v4.length ? [...v4].sort((a, b) => (BigInt(b.liquidity) > BigInt(a.liquidity) ? 1 : -1))[0] : null;
+    // Launchpad havuzu varsa ana havuz odur (likidite launchpad sözleşmesinde); yoksa en likit havuz
+    const sirali = v4 && v4.length ? [...v4].sort((a, b) => (BigInt(b.liquidity) > BigInt(a.liquidity) ? 1 : -1)) : [];
+    const enIyi = sirali.find((h) => hookSinifi(h.hooks, hookIst).sinif === "LAUNCHPAD") || sirali[0] || null;
     if (!enIyi) ekle("info", "NO_POOL_FOUND", "No WETH/USDC pool on Uniswap V2/V3 or Aerodrome, and no ETH/WETH Uniswap V4 pool opened with the token was found. Liquidity may be elsewhere; this check could not verify it.");
     else {
       const sinif = hookSinifi(enIyi.hooks, hookIst);
