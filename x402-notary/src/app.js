@@ -2,6 +2,7 @@ import { isAddress } from "viem";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
 import { hafizaYukle } from "./hafiza.js";
+import { sicilYukle, sicilBak, canliYokla } from "./sicil.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
 // Akış (ödeme ÖNCE tahsil edilir): istek → doğrulama → (ödeme yoksa 402) → ödeme doğrula → ödemeyi tahsil et → zincire yaz.
@@ -35,7 +36,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.16.7";
+export const SURUM = "1.17.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -314,6 +315,17 @@ export function uygulamaKur(ay) {
       "/token-check/lite": {
         get: { operationId: "tokenCheckLite", summary: "Free verdict and risk codes", parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Lite verdict" }, "429": { description: "Daily free limit reached" } } },
       },
+      "/agent-check": {
+        get: {
+          operationId: "agentCheck", summary: "Counterparty record of an agent or x402 service before paying it",
+          "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: AC_USD } },
+          parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" }, description: "payTo / agent wallet (0x…), domain or full URL" }],
+          responses: { "200": { description: "Record", content: { "application/json": { example: AC_ORNEK } } }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid query; nothing charged" } },
+        },
+      },
+      "/agent-check/lite": {
+        get: { operationId: "agentCheckLite", summary: "Free counterparty verdict", parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Lite record" }, "429": { description: "Daily free limit reached" } } },
+      },
       "/lp-watch": {
         post: {
           operationId: "lpWatch", summary: "Watch a Base token's liquidity lock for 30 days (webhook alerts)",
@@ -338,7 +350,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
   // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
@@ -399,6 +411,8 @@ export function uygulamaKur(ay) {
       "## Before buying or while holding a token",
       `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock, token age, Uniswap V4 launchpad pools, and a daily-updated scam memory (bytecode templates of past rugs, rug-pulling owners, ScamSniffer blacklist). Measured on unseen Base launches: caught 151/151 liquidity pulls with 2% false DANGER on clean tokens; method and results: https://github.com/aslanklc04/agichainai-agent-tools/tree/main/backtest-results. ${d(TC_USD)}`,
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
+      `- GET /agent-check?q=<0x address | domain | URL> -> counterparty record before your agent pays another agent or x402 service: TRUSTED / OK / WEAK / UNPROVEN / AVOID, trust (distinct and returning paying customers, 14 days of Base USDC settlement, indexers excluded), performance and speed (our daily unpaid checks of the endpoint), expertise, record (OFAC, ScamSniffer, rug pulls). Full check adds a live probe. UNPROVEN means no paid history yet, not fraud. $${AC_USD}`,
+      "- GET /agent-check/lite?q=... -> verdict, score and key numbers. Free, daily limit.",
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
       `- GET /lp-lock?token=0x... -> burned / locked / removable LP share per pool. ${d(LP_USD)}`,
@@ -797,6 +811,44 @@ export function uygulamaKur(ay) {
   app.get("/base/balance", (c) => {
     const a = String(c.req.query("address") || ""), tk = String(c.req.query("tokens") || "").split(",").map((x) => x.trim()).filter(Boolean);
     return odemeli(c, { etiket: "BALANCE", bazaar: bakiyeB, kaynak: veriKaynak("/base/balance", "ETH and ERC-20 balances of any Base address (up to 20 tokens per call), plus whether it is a contract.", ["balance", "wallet"]), uret: () => bakiyeBilgisi(okur, a, tk) });
+  });
+
+  // ───────── Ajan sicili: karşı tarafa ödemeden önce güven / performans / hız / uzmanlık / risk kaydı ─────────
+  const AC_FIYAT = ay.agentCheckPrice || "$0.01";
+  const AC_USD = typeof AC_FIYAT === "string" ? AC_FIYAT.replace("$", "") : (Number(AC_FIYAT.amount) / 1e6).toFixed(2);
+  const AC_ORNEK = { query: "api.example.com", verdict: "TRUSTED", score: 82, recommendation: "pay", records: [{ address: "0x…", verdict: "TRUSTED", score: 82, dimensions: { trust: { payingCustomers: 37, returningCustomers: 11, revenueUsd: 212.4, activeDays: 14, windowDays: 14, topPayerShare: 0.18 }, performance: { availability: 1, checks: 7, priceMatchesListing: true, payToMatchesListing: true }, speed: { medianMs: 410 }, expertise: ["search", "scrape"], record: { risks: [], erc8004Identity: true } }, reasons: ["+28 37 paying customers in 14 days (indexers excluded)"] }], live: { status: 402, ms: 380, paymentTerms: true } };
+  const acBazaar = declareDiscoveryExtension({ method: "GET", input: { q: "api.example.com" }, inputSchema: { properties: { q: { type: "string", description: "payTo / agent wallet address (0x…), domain or full URL of the x402 service" } }, required: ["q"] }, output: { example: AC_ORNEK } });
+  const acKaynak = () => ({
+    url: ay.publicUrl + "/agent-check",
+    description: `Counterparty record for AI agents before paying another agent or x402 service: verdict TRUSTED / OK / WEAK / UNPROVEN / AVOID with trust (distinct and returning paying customers from 14 days of Base USDC settlement, indexers excluded), performance (our daily checks: answers with payment terms, price and payTo match the listing), speed (median response), expertise, and record (OFAC, ScamSniffer, rug pulls; ERC-8004 identity shown, not scored). Full check adds a live probe of the URL. $${AC_USD} USDC; free lite at /agent-check/lite.`,
+    mimeType: "application/json", serviceName: "AGIChainAI Agent Check",
+    tags: ["agent-reputation", "counterparty", "trust", "x402", "kyc-agent"],
+    iconUrl: "https://agichainai.com/assets/agi-token-256.png",
+  });
+  const acIsle = async (q, canli) => {
+    const [sicil, hafiza] = await Promise.all([sicilYukle(), hafizaYukle()]);
+    const cz = (() => { try { return sicilBak(sicil, q, hafiza); } catch (e) { throw e; } })();
+    if (!canli || !cz.url) return cz;
+    const y = await canliYokla(cz.url);
+    const ek = sicilBak(sicil, q, hafiza, y.payTo || []);
+    return { ...ek, live: y };
+  };
+  app.get("/agent-check", (c) => {
+    const q = String(c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "");
+    return odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true) });
+  });
+  app.get("/agent-check/lite", async (c) => {
+    const q = String(c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "");
+    const ip = c.req.header("CF-Connecting-IP") || "";
+    const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
+    if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /agent-check ($${AC_USD})` }, 429);
+    try {
+      const r = await acIsle(q, false);
+      return json(c, { query: r.query, verdict: r.verdict, score: r.score, recommendation: r.recommendation, meaning: r.meaning, records: r.records.map((k) => ({ address: k.address, verdict: k.verdict, score: k.score, payingCustomers: k.dimensions.trust?.payingCustomers ?? 0, returningCustomers: k.dimensions.trust?.returningCustomers ?? 0, availability: k.dimensions.performance?.availability ?? null, medianMs: k.dimensions.speed?.medianMs ?? null, expertise: k.dimensions.expertise, risks: k.dimensions.record.risks.map((x) => x.code) })), updatedAt: r.updatedAt, full: ay.publicUrl + "/agent-check?q=" + encodeURIComponent(q), fullPrice: "$" + AC_USD, remainingToday: s.remaining });
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message }, 400);
+      return json(c, { error: "Agent record is not reachable right now." }, 503);
+    }
   });
 
   // ───────── Süzgeç: büyük araç çıktısını ajanın bağlamına girmeden küçültür ($0.01; AGI geçişiyle günde 25 ücretsiz) ─────────

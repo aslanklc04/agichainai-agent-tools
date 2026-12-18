@@ -6,8 +6,8 @@
 
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
-const UCRETLI = new Set(["/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
-const LITE = new Set(["/tx-check/lite", "/token-check/lite", "/exit-check/lite"]);
+const UCRETLI = new Set(["/agent-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
+const LITE = new Set(["/agent-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite"]);
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts"]);
 
 // Bir yanıtı huni basamağına çevirir; sayılmayacaksa null.

@@ -142,9 +142,15 @@ async function odemeler(saticilar) {
 async function yokla(s) {
   const k = s.kaynaklar.find((x) => x.method === "GET") || s.kaynaklar[0];
   if (!k) return { durum: "ilan-yok" };
+  const ilk = await yoklaYontem(s, k, k.method === "POST" ? "POST" : "GET");
+  // İlanda yöntem çoğu zaman yazmıyor: 405 (yanlış yöntem) gelirse diğer yöntemle bir kez daha dene
+  if (ilk.durum === "405") { const ikinci = await yoklaYontem(s, k, k.method === "POST" ? "GET" : "POST"); if (ikinci.durum !== "405") return ikinci; }
+  return ilk;
+}
+async function yoklaYontem(s, k, yontem) {
   const t = Date.now();
   try {
-    const r = await fetch(k.url, { method: k.method === "POST" ? "POST" : "GET", headers: { "user-agent": UA, accept: "application/json", ...(k.method === "POST" ? { "content-type": "application/json" } : {}) }, body: k.method === "POST" ? "{}" : undefined, redirect: "follow", signal: AbortSignal.timeout(12000) });
+    const r = await fetch(k.url, { method: yontem, headers: { "user-agent": UA, accept: "application/json", ...(yontem === "POST" ? { "content-type": "application/json" } : {}) }, body: yontem === "POST" ? "{}" : undefined, redirect: "follow", signal: AbortSignal.timeout(12000) });
     const ms = Date.now() - t;
     const govde = (await r.text()).slice(0, 200000);
     let sartlar = null;
