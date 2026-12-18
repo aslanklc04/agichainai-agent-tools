@@ -1,5 +1,5 @@
 {
- "guncelleme": "2026-12-18T15:37:51.127Z",
+ "guncelleme": "2026-12-18T16:04:23.653Z",
  "pencereGun": [
   30,
   8
@@ -7,15 +7,15 @@
  "kaynakRug": 411,
  "hooklar": {
   "0xbdf938149ac6a781f94faa0ed45e6a0e984c6544": {
-   "havuz": 15970,
+   "havuz": 15931,
    "rug": 0
   },
   "0x0000000000000000000000000000000000000000": {
-   "havuz": 2457,
+   "havuz": 2450,
    "rug": 258
   },
   "0xf8df392d399af9c1235b02e5df8c56fedb7978cc": {
-   "havuz": 2430,
+   "havuz": 2434,
    "rug": 0
   },
   "0x0469a4bd3724dc86c9542f4694c976da13c450c0": {
@@ -23,19 +23,19 @@
    "rug": 0
   },
   "0x5e320ea6278107968c119942e57d876c5f922acc": {
-   "havuz": 1804,
+   "havuz": 1797,
    "rug": 0
   },
   "0xb429d62f8f3bffb98cdb9569533ea23bf0ba28cc": {
-   "havuz": 1691,
+   "havuz": 1692,
    "rug": 0
   },
   "0x0d9ddcc907658e3c61318d0f979f978e600aa880": {
-   "havuz": 289,
+   "havuz": 301,
    "rug": 0
   },
   "0x9c7155d7216454d9d894f792c8b5c564f2c66acc": {
-   "havuz": 249,
+   "havuz": 260,
    "rug": 0
   },
   "0xa160d8443180173605ad8f0aacbfd235c54d2888": {
@@ -51,7 +51,7 @@
    "rug": 0
   },
   "0x1f91c998e7c2f4b690d75bdbf6502bdcd6e02acc": {
-   "havuz": 47,
+   "havuz": 49,
    "rug": 0
   },
   "0xa2967710f6bd5c39a82beea75556a57160e82888": {
@@ -82,12 +82,12 @@
    "havuz": 17,
    "rug": 0
   },
-  "0x6b9d4fafb166548e20c2d0d1fb180098a8808088": {
+  "0x9ab821df794d93f985bba88691684ec4234b65cf": {
    "havuz": 9,
    "rug": 0
   },
-  "0x9ab821df794d93f985bba88691684ec4234b65cf": {
-   "havuz": 9,
+  "0x6b9d4fafb166548e20c2d0d1fb180098a8808088": {
+   "havuz": 8,
    "rug": 0
   },
   "0xab4336dc7e479a2fdaa63be5cbfc97fec77e60cc": {
