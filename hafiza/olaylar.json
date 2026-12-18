@@ -1,0 +1,855 @@
+{
+ "guncelleme": "2026-12-18T15:35:52.865Z",
+ "scamsnifferAdresSayisi": 2530,
+ "scamsnifferYeni": null,
+ "defillama": [
+  {
+   "tarih": "2026-12-17",
+   "ad": "Drift Trade",
+   "tutarUsd": 540096,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Withdrawal Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-17",
+   "ad": "Telos EVM",
+   "tutarUsd": null,
+   "zincir": [
+    "Telos"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-17",
+   "ad": "CosmicSignatureGame",
+   "tutarUsd": 17200,
+   "zincir": [
+    "Arbitrum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Reward Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-16",
+   "ad": "Ammalgam DLEX",
+   "tutarUsd": 13000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Liquidation Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-16",
+   "ad": "Initia",
+   "tutarUsd": 3500000,
+   "zincir": [
+    "Initia"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Caller Impersonation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-15",
+   "ad": "YYDS",
+   "tutarUsd": 69121.66,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-15",
+   "ad": "PoolTogether V3",
+   "tutarUsd": 157000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Improper Access Control",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-14",
+   "ad": "NiftyConnect",
+   "tutarUsd": 12900,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Signature Verification Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-14",
+   "ad": "Lavarage",
+   "tutarUsd": 262000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-14",
+   "ad": "Omnipair",
+   "tutarUsd": 165000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Liquidation Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-14",
+   "ad": "Dymension",
+   "tutarUsd": 379000,
+   "zincir": [
+    "Dymension"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-13",
+   "ad": "Choice Exchange CLMM",
+   "tutarUsd": 36800,
+   "zincir": [
+    "Injective"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-12",
+   "ad": "Bitpanda",
+   "tutarUsd": 37000000,
+   "zincir": [
+    "Kaspa"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Weak Key Generation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-11",
+   "ad": "Hylo Protocol",
+   "tutarUsd": 5190000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-08",
+   "ad": "Skate AMM",
+   "tutarUsd": null,
+   "zincir": [
+    "Skate"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-08",
+   "ad": "Astroport",
+   "tutarUsd": 6850,
+   "zincir": [
+    "Terra2"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-07",
+   "ad": "MSTFinance",
+   "tutarUsd": 1185474,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Reward Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-07",
+   "ad": "DorkFi",
+   "tutarUsd": 9250,
+   "zincir": [
+    "Algorand"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-06",
+   "ad": "Aquarius Stellar",
+   "tutarUsd": 119600,
+   "zincir": [
+    "Stellar"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-06",
+   "ad": "IOTA EVM",
+   "tutarUsd": null,
+   "zincir": [
+    "IOTA EVM"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-06",
+   "ad": "Hegic",
+   "tutarUsd": 1880000,
+   "zincir": [
+    "Arbitrum"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-06",
+   "ad": "Dory",
+   "tutarUsd": 2314164,
+   "zincir": [
+    "Arbitrum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-05",
+   "ad": "TokenWorks",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Arbitrary External Call",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-05",
+   "ad": "Bebop",
+   "tutarUsd": 5300000,
+   "zincir": null,
+   "sinif": "Input Validation",
+   "teknik": "Signature Verification Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-04",
+   "ad": "PEAKDEFI",
+   "tutarUsd": 33820,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Reward Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-04",
+   "ad": "Moola Market",
+   "tutarUsd": null,
+   "zincir": [
+    "Celo"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-03",
+   "ad": "Hydration Lending",
+   "tutarUsd": 2230000,
+   "zincir": [
+    "Hydration"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Caller Impersonation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-02",
+   "ad": "ICPSwap",
+   "tutarUsd": 11700,
+   "zincir": [
+    "ICP"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Swap Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-02",
+   "ad": "ApeChain Bridge",
+   "tutarUsd": 9870000,
+   "zincir": [
+    "ApeChain",
+    "Ethereum"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Unbacked Mint",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-01",
+   "ad": "Unlock Protocol",
+   "tutarUsd": 19196,
+   "zincir": [
+    "Base"
+   ],
+   "sinif": "Governance",
+   "teknik": "Malicious Proposal",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-01",
+   "ad": "Electrum-LTC",
+   "tutarUsd": null,
+   "zincir": [
+    "Litecoin"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Signature Verification Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-30",
+   "ad": "Permapod",
+   "tutarUsd": null,
+   "zincir": [
+    "ZIGChain"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-29",
+   "ad": "POTS Money",
+   "tutarUsd": 5724519,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-29",
+   "ad": "EYEONTHESKY (EOS)",
+   "tutarUsd": 68700,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Arithmetic Error",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-27",
+   "ad": "DiversiFi",
+   "tutarUsd": 353000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Supply Chain Attack",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-27",
+   "ad": "Atoshi Bridge",
+   "tutarUsd": 60300,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Deployer Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-26",
+   "ad": "SVT",
+   "tutarUsd": 56800,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Swap Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-26",
+   "ad": "Superfluid",
+   "tutarUsd": 950000,
+   "zincir": [
+    "Optimism"
+   ],
+   "sinif": "Social Engineering",
+   "teknik": "Impersonation Scam",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-24",
+   "ad": "Bullpen",
+   "tutarUsd": 2570000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-24",
+   "ad": "Biswap V3",
+   "tutarUsd": 51000,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Incorrect Share Accounting",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-22",
+   "ad": "Endurance Bridge",
+   "tutarUsd": 1040000,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Unbacked Cross-Chain Mint",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-21",
+   "ad": "Krystal",
+   "tutarUsd": 310000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-21",
+   "ad": "CyberConnect",
+   "tutarUsd": 968000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-21",
+   "ad": "Chainflip AMM",
+   "tutarUsd": 12600000,
+   "zincir": [
+    "Ethereum",
+    "Bitcoin"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-20",
+   "ad": "Wagyu (XMR1)",
+   "tutarUsd": 13510000,
+   "zincir": [
+    "Hyperliquid L1"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-19",
+   "ad": "The Moats",
+   "tutarUsd": 600000,
+   "zincir": [
+    "Avalanche",
+    "Robinhood Chain"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-19",
+   "ad": "Fluidkey",
+   "tutarUsd": 1600000,
+   "zincir": [
+    "Ethereum",
+    "Base",
+    "Binance",
+    "Polygon",
+    "Optimism",
+    "Arbitrum"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Database Breach",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-19",
+   "ad": "CALC",
+   "tutarUsd": 26900,
+   "zincir": [
+    "Ethereum",
+    "Hyperliquid L1"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-18",
+   "ad": "RNT Lend",
+   "tutarUsd": 954703,
+   "zincir": [
+    "Polygon"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-18",
+   "ad": "Peapods Finance",
+   "tutarUsd": null,
+   "zincir": null,
+   "sinif": "Key Compromise",
+   "teknik": "Deployer Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-18",
+   "ad": "LUKSO",
+   "tutarUsd": 496000,
+   "zincir": [
+    "LUKSO"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Improper Access Control",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-18",
+   "ad": "K3 Capital",
+   "tutarUsd": 3428800,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-18",
+   "ad": "Gonka AI",
+   "tutarUsd": 1050000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Bridge Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-17",
+   "ad": "Hegic",
+   "tutarUsd": 1000000,
+   "zincir": [
+    "Arbitrum"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Oracle Misconfiguration",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-17",
+   "ad": "B18 TimeBank",
+   "tutarUsd": 404540,
+   "zincir": [
+    "Base"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-16",
+   "ad": "Optimizely (OPTIMJACK)",
+   "tutarUsd": 2260,
+   "zincir": [
+    "Bitcoin",
+    "Litecoin",
+    "TRON",
+    "Ethereum",
+    "BSC"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Supply Chain Attack",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-16",
+   "ad": "MORE Markets",
+   "tutarUsd": 308000,
+   "zincir": [
+    "Flow"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-16",
+   "ad": "Lighter user Key Compromise",
+   "tutarUsd": 10393057,
+   "zincir": [
+    "zkLighter"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "API Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-15",
+   "ad": "Luxor Commander",
+   "tutarUsd": null,
+   "zincir": [
+    "Bitcoin"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-15",
+   "ad": "Chain Games",
+   "tutarUsd": 20000,
+   "zincir": [
+    "Polygon"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Reward Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-14",
+   "ad": "Kava Lend",
+   "tutarUsd": 3700000,
+   "zincir": [
+    "Kava"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Arithmetic Error",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-14",
+   "ad": "Hyprearn Perps",
+   "tutarUsd": null,
+   "zincir": [
+    "Hyperliquid L1"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-13",
+   "ad": "Pennysia",
+   "tutarUsd": 5131,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Arbitrary External Call",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-12",
+   "ad": "Edel",
+   "tutarUsd": 300000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-11",
+   "ad": "Rujira AMM Strategies",
+   "tutarUsd": 200000,
+   "zincir": [
+    "THORChain"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Swap Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-10",
+   "ad": "Initia",
+   "tutarUsd": 615000,
+   "zincir": [
+    "Initia"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-10",
+   "ad": "Curve Finance (CowSwapBurner)",
+   "tutarUsd": 38206,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Signature Verification Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-10",
+   "ad": "Arcus Perps",
+   "tutarUsd": 2234391,
+   "zincir": [
+    "Robinhood Chain"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Withdrawal Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-10",
+   "ad": "Across",
+   "tutarUsd": null,
+   "zincir": [
+    "Plasma"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "DNS Hijack",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-09",
+   "ad": "Ankr Bridge",
+   "tutarUsd": 304500,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Cross-Chain Message Spoofing",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-08",
+   "ad": "LNbits",
+   "tutarUsd": null,
+   "zincir": [
+    "Bitcoin",
+    "Lightning Network"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-08",
+   "ad": "ACryptoS",
+   "tutarUsd": 665429,
+   "zincir": [
+    "Arbitrum",
+    "BSC",
+    "Polygon",
+    "Base",
+    "Optimism"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-07",
+   "ad": "LiquidCore",
+   "tutarUsd": 136664,
+   "zincir": [
+    "Hyperliquid L1"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Deployer Key Compromised",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-06",
+   "ad": "Keplr Wallet (Web3Auth)",
+   "tutarUsd": null,
+   "zincir": null,
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-05",
+   "ad": "TENDRIL",
+   "tutarUsd": 550000,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Swap Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-11-05",
+   "ad": "Loopscale Lending",
+   "tutarUsd": null,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  }
+ ]
+}
