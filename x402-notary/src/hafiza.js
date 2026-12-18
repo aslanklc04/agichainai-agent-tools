@@ -36,6 +36,7 @@ export function _sifirla() { onbellek = null; }
  */
 export function hafizaDegerlendir(h, kod, { owner = null, token = null } = {}) {
   if (!h || !h.ozet) return { risks: [], memory: null };
+  const liste = h.adresler instanceof Set ? h.adresler : new Set();
   const risks = [];
   const karma = kod && kod !== "0x" ? keccak256(kod.toLowerCase()) : null;
   const tok = token ? token.toLowerCase() : null;
@@ -49,11 +50,11 @@ export function hafizaDegerlendir(h, kod, { owner = null, token = null } = {}) {
   else if (n >= 1) risks.push({ level: "info", code: "RUG_TEMPLATE_SEEN", detail: `Same bytecode as ${n} token(s) whose liquidity was pulled after buys; too few to call it a pattern on its own.` });
   const o = owner ? owner.toLowerCase() : null;
   if (o && h.ozet.ceken && h.ozet.ceken[o]) risks.push({ level: "danger", code: "OWNER_PULLED_LIQUIDITY_BEFORE", detail: `The token owner ${owner} pulled liquidity from ${h.ozet.ceken[o]} other Base token pool(s) after outside buys (scam memory).` });
-  if (o && h.adresler.has(o)) risks.push({ level: "danger", code: "OWNER_ON_SCAM_LIST", detail: `The token owner ${owner} is on the ScamSniffer blacklist.` });
-  if (tok && h.adresler.has(tok)) risks.push({ level: "danger", code: "TOKEN_ON_SCAM_LIST", detail: "This contract address is on the ScamSniffer blacklist." });
+  if (o && liste.has(o)) risks.push({ level: "danger", code: "OWNER_ON_SCAM_LIST", detail: `The token owner ${owner} is on the ScamSniffer blacklist.` });
+  if (tok && liste.has(tok)) risks.push({ level: "danger", code: "TOKEN_ON_SCAM_LIST", detail: "This contract address is on the ScamSniffer blacklist." });
   return {
     risks,
-    memory: { updatedAt: h.ozet.guncelleme || null, rugEvents60d: h.ozet.rugSayisi ?? null, sameBytecodeRugs: n, blacklistSize: h.adresler.size, source: "https://github.com/aslanklc04/agichainai-agent-tools/tree/main/hafiza" },
+    memory: { updatedAt: h.ozet.guncelleme || null, rugEvents60d: h.ozet.rugSayisi ?? null, sameBytecodeRugs: n, blacklistSize: liste.size, source: "https://github.com/aslanklc04/agichainai-agent-tools/tree/main/hafiza" },
   };
 }
 
@@ -61,7 +62,7 @@ export function hafizaDegerlendir(h, kod, { owner = null, token = null } = {}) {
 export function adresHafizada(h, adres) {
   if (!h || !adres) return null;
   const a = adres.toLowerCase();
-  if (h.adresler.has(a)) return { code: "RECIPIENT_ON_SCAM_LIST", detail: `${adres} is on the ScamSniffer blacklist (phishing/drainer address).` };
+  if (h.adresler instanceof Set && h.adresler.has(a)) return { code: "RECIPIENT_ON_SCAM_LIST", detail: `${adres} is on the ScamSniffer blacklist (phishing/drainer address).` };
   if (h.ozet && h.ozet.ceken && h.ozet.ceken[a]) return { code: "RECIPIENT_PULLED_LIQUIDITY", detail: `${adres} pulled liquidity from ${h.ozet.ceken[a]} Base token pool(s) after outside buys.` };
   return null;
 }

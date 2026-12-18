@@ -35,3 +35,4 @@ console.log(`hafiza: ${n}/${n}`);
   assert.equal(hookSinifi("0x2222222222222222222222222222222222222222", { "0x2222222222222222222222222222222222222222": { havuz: 12, rug: 0 } }).sinif, "UNKNOWN");
   console.log("  ✔ hook sınıfı: hooksuz, tohum launchpad, sayımla öğrenilen launchpad, rug oranı yüksek ya da az örnekli hook");
 }
+{ const r = hafizaDegerlendir({ ozet: { hooklar: {} } }, "0x1234", { token: T(5), owner: T(6) }); assert.equal(r.risks.length, 0); console.log("  ✔ yalnız hook istatistiği olan hafıza (kara liste yok) hata vermez"); }
