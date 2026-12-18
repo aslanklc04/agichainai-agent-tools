@@ -105,12 +105,15 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   // Yaş ve V4 (B2 ölçümü, 18 Ara): kilitsiz likidite yeni tokenda rug işaretidir, eski tokenda değildir;
   // V2/V3 havuzu olmayan tokenın likiditesi çoğunlukla Uniswap V4'tedir ve "likidite yok" sayılmamalıdır.
   // Yaş ve V4 araması geçmiş blok okur: varsa arşiv destekli istemci kullanılır (blok numarası aynı zincirden)
-  const gecmis = arsiv || okur;
-  const yas = await tokenYasi(gecmis, token, await okur.getBlockNumber(), yasReferans);
+  // Önce ana RPC (arşiv tutuyorsa en hızlısı), okuyamazsa arşiv istemcisi; hangisi okuduysa V4 araması da onunla
+  const sonBlok = await okur.getBlockNumber();
+  let gecmis = okur;
+  let yas = await tokenYasi(okur, token, sonBlok, yasReferans);
+  if (!yas && arsiv) { gecmis = arsiv; yas = await tokenYasi(arsiv, token, sonBlok, yasReferans); }
   const yeni = yas ? !yas.eski && yas.yasGun < 30 : null; // null: yaş okunamadı
   let v4 = null;
   if (lp.rugRisk === "NO_LIQUIDITY" && yas && !yas.eski) {
-    try { v4 = await v4HavuzBul(gecmis, token, yas.olusturmaBlok, await okur.getBlockNumber()); } catch { v4 = null; }
+    try { v4 = await v4HavuzBul(gecmis, token, yas.olusturmaBlok, sonBlok); } catch { v4 = null; }
   }
   const hookIst = hafiza && hafiza.ozet ? hafiza.ozet.hooklar : null;
   if (lp.rugRisk === "HIGH") {
