@@ -109,7 +109,7 @@ for (const [k, u] of Object.entries(httpChecks)) {
   if (k.startsWith("worker /x402/agi-test")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 800) : JSON.stringify(r.body).slice(0, 800);
   if (k.startsWith("worker POST /compress")) { out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 600) : JSON.stringify(r.body).slice(0, 600); out.http[k].amount = r.body?.accepts?.[0]?.amount; out.http[k].freeDaily = r.body?.holderAccess?.dailyLimit; out.http[k].bazaar = !!r.body?.extensions?.bazaar; }
   if (k.startsWith("worker /route")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 1500) : JSON.stringify(r.body).slice(0, 1500);
-  if (k.includes("/borrow/alerts") || k.includes("/tx-check")) out.http[k].body = typeof r.body === "string" ? r.body.slice(0, 300) : JSON.stringify(r.body).slice(0, 300);
+  if (k.includes("/borrow/alerts") || k.includes("/tx-check")) out.http[k].body = String(typeof r.body === "string" ? r.body : JSON.stringify(r.body ?? null)).slice(0, 300);
   if (k.startsWith("worker /openapi.json") && r.body?.paths) out.http[k].body = { version: r.body.info?.version, paths: Object.keys(r.body.paths).length };
   if (k.startsWith("worker /llms.txt") && typeof r.body === "string") out.http[k].mentionsBond = /VerdictBond|guarantee/i.test(r.body);
   if (k.startsWith("site /bond/") && typeof r.body === "string") out.http[k].hasAddress = r.body.toLowerCase().includes(BOND);
