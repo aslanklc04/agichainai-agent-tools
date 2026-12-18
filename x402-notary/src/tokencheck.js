@@ -115,7 +115,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   const hookIst = hafiza && hafiza.ozet ? hafiza.ozet.hooklar : null;
   if (lp.rugRisk === "HIGH") {
     if (yeni === true) ekle("danger", "LIQUIDITY_REMOVABLE", lp.interpretation + ` The token is ${yas.yasGun} days old: on new Base tokens, unlocked liquidity was pulled after buyers came in for 141 of 149 scams we measured.`);
-    else ekle("caution", "LIQUIDITY_REMOVABLE", lp.interpretation + (yas && yas.eski ? " The token is older than 60 days, which makes a sudden pull less likely but not impossible." : " Token age could not be read."));
+    else ekle("caution", "LIQUIDITY_REMOVABLE", lp.interpretation + (yas && yas.eski ? " The token is older than 30 days, which makes a sudden pull less likely but not impossible." : " Token age could not be read."));
   } else if (lp.rugRisk === "MEDIUM") ekle("caution", "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
   else if (lp.rugRisk === "NO_LIQUIDITY") {
     // Launchpad havuzu varsa ana havuz odur (likidite launchpad sözleşmesinde); yoksa en likit havuz
@@ -157,7 +157,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
     owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy },
     liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes },
     ...(hf.memory ? { scamMemory: hf.memory } : {}),
-    age: yas ? { olderThan60Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : { unknown: true, reason: yasModul.sonYasHatasi },
+    age: yas ? { olderThan30Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : { unknown: true, reason: yasModul.sonYasHatasi },
     ...(v4 && v4.length ? { v4Pools: v4 } : {}),
     checkedAt: lp.checkedAt,
     method: "Buy → wallet transfer → sell simulated in an eth_call against the deepest V2-style WETH pool (no transaction is sent); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",

@@ -14,6 +14,9 @@ const SIFIR = "0x0000000000000000000000000000000000000000";
 const INIT = keccak256(toHex("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)"));
 const SV_ABI = parseAbi(["function getLiquidity(bytes32 poolId) view returns (uint128 liquidity)"]);
 const GUN = 43200n; // Base: 2 sn blok
+// Geriye bakış: 30 gün. Kural yalnız "30 günden genç mi" sorusunu sorar; daha derin geçmiş okuması bazı ücretsiz
+// RPC'lerde reddediliyor (Worker ölçümü, 18 Ara).
+const GERI_GUN = 30n;
 
 // Launchpad hook'ları: havuz likiditesi tasarım gereği launchpad sözleşmesinde tutulur; kurucu çekemez.
 // Tohum listesi B2 eğitim örnekleminden (8 rastgele gün, 18 Ara): ≥30 havuz, 0 likidite çekilişi; nüfus sayımı
@@ -33,16 +36,16 @@ export function hookSinifi(hook, istatistik = null) {
 }
 
 /**
- * Tokenın oluşturulduğu blok (±~30 dk) ikili aramayla: geçmiş bloklarda eth_getCode. 60 günden eskiyse eski: true.
+ * Tokenın oluşturulduğu blok (±~30 dk) ikili aramayla: geçmiş bloklarda eth_getCode. 30 günden eskiyse eski: true.
  * Arşiv okuması yapamayan RPC'de null döner (yaş bilinmiyor).
  */
 export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
   // Cloudflare Worker'da her RPC isteği bir alt istek sayılır (sınır var): ikili arama yerine her turda 16 noktayı
-  // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 60 gün ≈ 2,6 milyon blok, 3 turda ~630 blok (~20 dk).
+  // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 30 gün ≈ 1,3 milyon blok, 3 turda ~320 blok (~10 dk).
   try {
     const son = simdi ?? (await okur.getBlockNumber());
     const kod = (b) => okur.getCode({ address: token, blockNumber: b }).then((k) => !!k && k !== "0x");
-    const alt = son > 60n * GUN ? son - 60n * GUN : 0n;
+    const alt = son > GERI_GUN * GUN ? son - GERI_GUN * GUN : 0n;
     const [eskiVar, ref] = await Promise.all([kod(alt), referans ? okur.getCode({ address: referans, blockNumber: alt }) : "0x01"]);
     // Referans (USDC, 2023'ten beri var) boşsa RPC o bloğun durumunu tutmuyordur: yaş bilinmiyor
     if (!ref || ref === "0x") { sonYasHatasi = "reference contract empty at the old block (RPC keeps no historical state)"; return null; }
