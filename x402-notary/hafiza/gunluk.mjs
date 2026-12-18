@@ -300,8 +300,9 @@ async function main() {
   // Worker için sıkıştırılmış hafıza: karma → {n, son örnekler}; çeken adresler → kaç rug
   const karma = {}, ceken = {};
   for (const k of rugler) {
-    const e = (karma[k.karma] = karma[k.karma] || { n: 0, ornek: [] });
-    if (!e.ornek.some((o) => o.token === k.token)) { e.n++; e.ornek.push({ token: k.token, tx: k.cekilisTx }); if (e.ornek.length > 3) e.ornek.shift(); }
+    const e = (karma[k.karma] = karma[k.karma] || { n: 0, tokenler: [], tx: [] });
+    const t = k.token.toLowerCase();
+    if (!e.tokenler.includes(t)) { e.n++; e.tokenler.push(t); e.tx.push(k.cekilisTx); if (e.tx.length > 2) e.tx.shift(); }
     if (k.ceken) ceken[k.ceken] = (ceken[k.ceken] || 0) + 1;
   }
   const ozet = {

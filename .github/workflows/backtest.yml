@@ -32,7 +32,10 @@ jobs:
       - name: Run backtest
         run: |
           # A request file whose name contains "b1v2" runs the v2 study (all candidates, deployer clustering, V4 census)
-          if git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b2'; then
+          ISTEK=$(git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep 'requests/.*b2' | head -1 || true)
+          if [ -n "$ISTEK" ]; then
+            # İstek dosyasındaki ANAHTAR=DEĞER satırları (PENCERE_BAS, PENCERE_SON, TOHUM, ETIKET) ortama aktarılır
+            set -a; eval "$(grep -E '^(PENCERE_BAS|PENCERE_SON|TOHUM|ETIKET)=[A-Za-z0-9_-]+$' "../$ISTEK" || true)"; set +a
             node backtest/geri-test-b2.mjs
           elif git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1ikiz'; then
             node backtest/geri-test-b1ikiz.mjs

@@ -4,6 +4,8 @@
 import { encodeFunctionData, decodeFunctionResult, toFunctionSelector, getAddress, zeroAddress, parseEther, formatEther } from "viem";
 import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
 import { lpKilitAnalizi } from "./lplock.js";
+import { hafizaDegerlendir } from "./hafiza.js";
+import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js";
 
 const SIM_ADRES = "0x5100000000000000000000000000000000005e11";
 const SIM_GONDEREN = "0x5100000000000000000000000000000000c0ffee";
@@ -71,7 +73,7 @@ async function simule(okur, havuz, token, weth) {
   };
 }
 
-export async function tokenKontrol(okur, ay, token, simdi) {
+export async function tokenKontrol(okur, ay, token, simdi, hafiza = null) {
   token = getAddress(token);
   const [lp, kod, impl, sahip] = await Promise.all([
     lpKilitAnalizi(okur, ay, token, simdi),
@@ -99,9 +101,30 @@ export async function tokenKontrol(okur, ay, token, simdi) {
     else if (sim.buyTaxPct !== null && sim.buyTaxPct > 10) ekle("caution", "BUY_TAX_HIGH", `Buy tax ${sim.buyTaxPct}%.`);
     if (sim.transferOk === false) ekle("caution", "TRANSFER_BLOCKED", "Wallet-to-wallet transfer failed in the simulation.");
   } else ekle("info", "NOT_SIMULATED", sim.reason);
-  if (lp.rugRisk === "HIGH") ekle("danger", "LIQUIDITY_REMOVABLE", lp.interpretation);
-  else if (lp.rugRisk === "MEDIUM") ekle("caution", "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
-  else if (lp.rugRisk === "NO_LIQUIDITY") ekle("danger", "NO_LIQUIDITY", lp.interpretation);
+  // Yaş ve V4 (B2 ölçümü, 18 Ara): kilitsiz likidite yeni tokenda rug işaretidir, eski tokenda değildir;
+  // V2/V3 havuzu olmayan tokenın likiditesi çoğunlukla Uniswap V4'tedir ve "likidite yok" sayılmamalıdır.
+  const yas = await tokenYasi(okur, token);
+  const yeni = yas ? !yas.eski && yas.yasGun < 30 : null; // null: yaş okunamadı
+  let v4 = null;
+  if (lp.rugRisk === "NO_LIQUIDITY" && yas && !yas.eski) {
+    try { v4 = await v4HavuzBul(okur, token, yas.olusturmaBlok, await okur.getBlockNumber()); } catch { v4 = null; }
+  }
+  const hookIst = hafiza && hafiza.ozet ? hafiza.ozet.hooklar : null;
+  if (lp.rugRisk === "HIGH") {
+    if (yeni === true) ekle("danger", "LIQUIDITY_REMOVABLE", lp.interpretation + ` The token is ${yas.yasGun} days old: on new Base tokens, unlocked liquidity was pulled after buyers came in for 141 of 149 scams we measured.`);
+    else ekle("caution", "LIQUIDITY_REMOVABLE", lp.interpretation + (yas && yas.eski ? " The token is older than 60 days, which makes a sudden pull less likely but not impossible." : " Token age could not be read."));
+  } else if (lp.rugRisk === "MEDIUM") ekle("caution", "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
+  else if (lp.rugRisk === "NO_LIQUIDITY") {
+    const enIyi = v4 && v4.length ? [...v4].sort((a, b) => (BigInt(b.liquidity) > BigInt(a.liquidity) ? 1 : -1))[0] : null;
+    if (!enIyi) ekle("info", "NO_POOL_FOUND", "No WETH/USDC pool on Uniswap V2/V3 or Aerodrome, and no ETH/WETH Uniswap V4 pool opened with the token was found. Liquidity may be elsewhere; this check could not verify it.");
+    else {
+      const sinif = hookSinifi(enIyi.hooks, hookIst);
+      const ayrinti = `Main pool is Uniswap V4 (${enIyi.quote}, hook ${enIyi.hooks}).`;
+      if (sinif.sinif === "LAUNCHPAD") ekle("info", "V4_LAUNCHPAD_POOL", `${ayrinti} This hook belongs to a launchpad that keeps the liquidity in its contract; in our records ${sinif.rug} of ${sinif.havuz} such pools had liquidity pulled. Buy/sell is not simulated for V4.`);
+      else if (yeni !== false) ekle("danger", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} ${sinif.sinif === "NO_HOOK" ? "A plain pool: whoever added the liquidity can withdraw it." : "Unknown hook: not a launchpad we can verify, so the liquidity may be withdrawable."} Token is ${yas ? yas.yasGun : "?"} days old.`);
+      else ekle("caution", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} Not a verified launchpad hook.`);
+    }
+  }
   if (!renounced) {
     if (yetki.mint) ekle("caution", "OWNER_CAN_MINT", "Owner-callable mint function present: " + yetki.mint.join(", "));
     if (yetki.blacklist) ekle("caution", "OWNER_CAN_BLACKLIST", "Blacklist function present: " + yetki.blacklist.join(", "));
@@ -111,6 +134,9 @@ export async function tokenKontrol(okur, ay, token, simdi) {
     if (yetki.maxTx) ekle("info", "MAX_TX_LIMITS", "Max transaction/wallet limits can be set: " + yetki.maxTx.join(", "));
   }
   if (proxy) ekle("caution", "UPGRADEABLE_PROXY", `EIP-1967 proxy: the logic (${proxy}) can be replaced by its admin.`);
+  // Dolandırıcılık hafızası: yalnız risk ekler (aynı şablondan önceki rug'lar, rug çekmiş sahip, kara liste)
+  const hf = hafizaDegerlendir(hafiza, kod, { owner: sahip, token });
+  for (const r of hf.risks) ekle(r.level, r.code, r.detail);
 
   const danger = riskler.filter((r) => r.level === "danger").length;
   const caution = riskler.filter((r) => r.level === "caution").length;
@@ -120,11 +146,14 @@ export async function tokenKontrol(okur, ay, token, simdi) {
   return {
     token: lp.token,
     verdict, score,
-    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "No V2-style WETH pool to simulate; see liquidity details.",
+    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: no V2-style WETH pool to simulate; see liquidity and V4 details.",
     risks: riskler,
     simulation: sim,
     owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy },
     liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes },
+    ...(hf.memory ? { scamMemory: hf.memory } : {}),
+    age: yas ? { olderThan60Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : null,
+    ...(v4 && v4.length ? { v4Pools: v4 } : {}),
     checkedAt: lp.checkedAt,
     method: "Buy → wallet transfer → sell simulated in an eth_call against the deepest V2-style WETH pool (no transaction is sent); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
   };
