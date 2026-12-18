@@ -16,7 +16,7 @@
 // Kullanım: node hafiza/gunluk.mjs [gerideKalanGun=1]   (ilk kurulumda örn. 21 ile geriye doldurur)
 import { createPublicClient, custom, getAddress, parseAbi, keccak256, toHex, decodeAbiParameters, encodeFunctionData, decodeFunctionResult } from "viem";
 import { base } from "viem/chains";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tokenKontrol } from "../src/tokencheck.js";
 import { BASE_LP } from "../src/lplock.js";
 
@@ -229,7 +229,10 @@ async function gunTara(gunNo, simdi, onceki) {
     const ikiz = h.karma1 ? (onceki.get(h.karma1) || []).filter((x) => BigInt(x.cekilisBlok) < h.b1 && x.token.toLowerCase() !== h.token.toLowerCase()).length : 0;
     return { tur: h.tur, etiket, verdict: h.verdict, kodlar: h.kodlar, ikiz };
   });
-  return { gunNo, havuzSayisi: { v2: v2.filter((h) => h.tur === "uniswap-v2").length, aero: v2.filter((h) => h.tur === "aerodrome").length, v4: v4.length }, cekilen: havuzlar.filter((h) => h.cekildi).length, kayitlar, satirlar };
+  // Hook istatistiği (V4): her hook için havuz ve kanıtlı rug sayısı; Worker launchpad hook'larını buna göre tanır
+  const hooklar = {};
+  for (const h of v4) { const e = (hooklar[h.hooks] = hooklar[h.hooks] || [0, 0]); e[0]++; if (h.cekildi && h.alim > 0) e[1]++; }
+  return { gunNo, hooklar, havuzSayisi: { v2: v2.filter((h) => h.tur === "uniswap-v2").length, aero: v2.filter((h) => h.tur === "aerodrome").length, v4: v4.length }, cekilen: havuzlar.filter((h) => h.cekildi).length, kayitlar, satirlar };
 }
 
 // ---------- 3) Dış kaynaklar ----------
@@ -258,8 +261,10 @@ async function main() {
   const islenen = new Set(ozetEski.islenenGunler || []);
   const sonGun = Number((simdi - BEKLEME) / GUN) - 1; // tamamı ≥8 gün önce bitmiş en yeni gün
   const gunler = [];
-  for (let g = sonGun - GERI + 1; g <= sonGun; g++) if (!islenen.has(g)) gunler.push(g);
+  const yeniden = process.env.YENIDEN === "1";
+  for (let g = sonGun - GERI + 1; g <= sonGun; g++) if (yeniden || !islenen.has(g)) gunler.push(g);
   let rugler = okuJsonl(`${DIZIN}/rugler.jsonl`);
+  let hookGun = okuJsonl(`${DIZIN}/hooklar-gunluk.jsonl`);
   console.log(`blok ${simdi}; işlenecek günler ${gunler.join(",") || "yok"}; hafızada ${rugler.length} kayıt`);
 
   const dogruluk = [];
@@ -268,8 +273,11 @@ async function main() {
     const onceki = new Map();
     for (const k of rugler) { if (!onceki.has(k.karma)) onceki.set(k.karma, []); onceki.get(k.karma).push(k); }
     const s = await gunTara(g, simdi, onceki);
-    rugler.push(...s.kayitlar);
-    for (const k of s.kayitlar) appendFileSync(`${DIZIN}/rugler.jsonl`, JSON.stringify(k) + "\n");
+    // Aynı gün yeniden işlenirse eski kayıtların yerine geçer
+    rugler = rugler.filter((k) => k.gun !== g).concat(s.kayitlar);
+    hookGun = hookGun.filter((x) => x.gun !== g).concat([{ gun: g, hooklar: s.hooklar }]);
+    writeFileSync(`${DIZIN}/rugler.jsonl`, rugler.map((k) => JSON.stringify(k)).join("\n") + (rugler.length ? "\n" : ""));
+    writeFileSync(`${DIZIN}/hooklar-gunluk.jsonl`, hookGun.map((k) => JSON.stringify(k)).join("\n") + "\n");
     islenen.add(g);
     const st = s.satirlar, kotu = st.filter((x) => x.etiket === "DOLANDIRICILIK"), iyi = st.filter((x) => x.etiket === "BASARISIZ" || x.etiket === "YASIYOR");
     const say = (d, f) => d.filter(f).length;
@@ -281,7 +289,8 @@ async function main() {
       hafizaIkiz1: { yakalama: say(kotu, (x) => x.ikiz >= 1), yanlisAlarm: say(iyi, (x) => x.ikiz >= 1) },
       temizdeDangerKod: Object.entries(iyi.filter((x) => x.verdict === "DANGER").flatMap((x) => x.kodlar).reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {})),
     };
-    appendFileSync(`${DIZIN}/dogruluk.jsonl`, JSON.stringify(satir) + "\n");
+    const dEski = okuJsonl(`${DIZIN}/dogruluk.jsonl`).filter((x) => x.gun !== g).concat([satir]).sort((a, b) => a.gun - b.gun);
+    writeFileSync(`${DIZIN}/dogruluk.jsonl`, dEski.map((x) => JSON.stringify(x)).join("\n") + "\n");
     dogruluk.push(satir);
     console.log(`gün ${g} bitti: +${s.kayitlar.length} rug, örnek ${st.length}, ${sn()} sn, istek ${istek}`);
   }
@@ -290,6 +299,10 @@ async function main() {
   const enEski = sonGun - SAKLAMA_GUN;
   rugler = rugler.filter((k) => k.gun > enEski);
   writeFileSync(`${DIZIN}/rugler.jsonl`, rugler.map((k) => JSON.stringify(k)).join("\n") + (rugler.length ? "\n" : ""));
+  hookGun = hookGun.filter((x) => x.gun > enEski);
+  if (hookGun.length) writeFileSync(`${DIZIN}/hooklar-gunluk.jsonl`, hookGun.map((k) => JSON.stringify(k)).join("\n") + "\n");
+  const hooklar = {};
+  for (const x of hookGun) for (const [h, [n, r]] of Object.entries(x.hooklar)) { const e = (hooklar[h] = hooklar[h] || { havuz: 0, rug: 0 }); e.havuz += n; e.rug += r; }
 
   const dis = await disKaynaklar();
   const olaylarEski = okuJson(`${DIZIN}/olaylar.json`, {});
@@ -300,14 +313,15 @@ async function main() {
   // Worker için sıkıştırılmış hafıza: karma → {n, son örnekler}; çeken adresler → kaç rug
   const karma = {}, ceken = {};
   for (const k of rugler) {
-    const e = (karma[k.karma] = karma[k.karma] || { n: 0, ornek: [] });
-    if (!e.ornek.some((o) => o.token === k.token)) { e.n++; e.ornek.push({ token: k.token, tx: k.cekilisTx }); if (e.ornek.length > 3) e.ornek.shift(); }
+    const e = (karma[k.karma] = karma[k.karma] || { n: 0, tokenler: [], tx: [] });
+    const t = k.token.toLowerCase();
+    if (!e.tokenler.includes(t)) { e.n++; e.tokenler.push(t); e.tx.push(k.cekilisTx); if (e.tx.length > 2) e.tx.shift(); }
     if (k.ceken) ceken[k.ceken] = (ceken[k.ceken] || 0) + 1;
   }
   const ozet = {
     surum: 1, guncelleme: new Date().toISOString(), islenenGunler: [...islenen].filter((g) => g > enEski).sort((a, b) => a - b),
     aciklama: "Base'de likiditesi dış alımlardan sonra bilerek çekilmiş (≥%80) token olayları. karma = token bayt kodunun keccak256 karması.",
-    rugSayisi: rugler.length, karma, ceken,
+    rugSayisi: rugler.length, karma, ceken, hooklar,
   };
   writeFileSync(`${DIZIN}/ozet.json`, JSON.stringify(ozet));
   if (dis.scamsniffer) writeFileSync(`${DIZIN}/adresler.json`, JSON.stringify({ guncelleme: ozet.guncelleme, kaynak: "github.com/scamsniffer/scam-database (blacklist/address.json)", scamsniffer: dis.scamsniffer }));

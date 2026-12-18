@@ -24,13 +24,13 @@
 // Kullanım: node backtest/geri-test-b2.mjs [N_V2=150] [N_V4=150] [tohum=20261218]
 import { createPublicClient, custom, getAddress, parseAbi, keccak256, toHex, decodeAbiParameters, encodeFunctionData, decodeFunctionResult } from "viem";
 import { base } from "viem/chains";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tokenKontrol } from "../src/tokencheck.js";
 import { BASE_LP } from "../src/lplock.js";
 
 const N_V2 = Number(process.argv[2] || 150);
 const N_V4 = Number(process.argv[3] || 150);
-const TOHUM = Number(process.argv[4] || 20261218);
+const TOHUM = Number(process.argv[4] || process.env.TOHUM || 20261218);
 const RPC = (process.env.RPC_URLS || "https://base-rpc.publicnode.com,https://base.llamarpc.com,https://1rpc.io/base,https://mainnet.base.org").split(",");
 const WETH = BASE_LP.weth.toLowerCase();
 const SIFIR = "0x0000000000000000000000000000000000000000";
@@ -74,8 +74,10 @@ function istemci(blok) {
   const sabitle = (method, p) => {
     p = [...(p || [])];
     if (h === null) return { p };
-    if (method === "eth_call" || method === "eth_getCode" || method === "eth_getBalance") p[1] = h;
-    else if (method === "eth_getStorageAt") p[2] = h;
+    // Yalnız "latest" sabitlenir: kontrolün kendi geçmiş blok okumaları (token yaşı) olduğu gibi kalır
+    const son = (i) => p[i] === undefined || p[i] === "latest" || p[i] === "pending";
+    if ((method === "eth_call" || method === "eth_getCode" || method === "eth_getBalance") && son(1)) p[1] = h;
+    else if (method === "eth_getStorageAt" && son(2)) p[2] = h;
     else if (method === "eth_getBlockByNumber" && (p[0] === "latest" || p[0] === "pending")) p[0] = h;
     else if (method === "eth_blockNumber") return { sabit: h };
     return { p };
@@ -102,10 +104,12 @@ async function paralel(dizi, n, f) {
 }
 const oran = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
 const kodlar = (k) => (k.risks || []).filter((x) => x.level !== "info").map((x) => x.code);
+// İsteğe bağlı: V4 hook sayımı (yalnız hook kimliği; test edilen tokenların sonucu değil, farklı günlerden)
+const HOOK_HAFIZA = process.env.HOOK_SAYIM === "1" ? (() => { try { return { ozet: { hooklar: JSON.parse(readFileSync("../hafiza/hooklar-sayim.json", "utf8")).hooklar } }; } catch { return null; } })() : null;
 async function kontrolEt(token, blok) {
   const c = istemci(blok);
   const zaman = blok === null ? Math.floor(Date.now() / 1000) : Number(BigInt((await ham("eth_getBlockByNumber", [hx(blok), false])).timestamp));
-  try { const k = await tokenKontrol(c, BASE_LP, token, zaman); return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: k.liquidity ? k.liquidity.liquidityUsd : null, lpHukum: k.liquidity ? k.liquidity.verdict : null }; }
+  try { const k = await tokenKontrol(c, BASE_LP, token, zaman, HOOK_HAFIZA); const l = k.liquidity && k.liquidity.liquidityUsd; return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: l ? (l.v2Style || 0) + (l.v3 || 0) : 0, lpHukum: k.liquidity ? k.liquidity.verdict : null, yasGun: k.age ? (k.age.olderThan60Days ? ">60" : k.age.days) : null, v4: k.v4Pools ? k.v4Pools.length : 0 }; }
   catch (e) { return { verdict: "ERROR", kodlar: [], hata: String(e.shortMessage || e.message).slice(0, 140) }; }
 }
 
@@ -148,7 +152,7 @@ const v4FiyatOrani = (h, s1, s7) => {
 
 async function main() {
   const simdi = BigInt(await ham("eth_blockNumber", []));
-  const bas = simdi - 40n * GUN, son = simdi - 8n * GUN;
+  const bas = simdi - BigInt(process.env.PENCERE_BAS || 40) * GUN, son = simdi - BigInt(process.env.PENCERE_SON || 8) * GUN;
   console.log(`blok ${simdi}; pencere ${bas}..${son}`);
   await ham("eth_call", [{ to: BASE_LP.weth, data: "0x18160ddd" }, hx(bas)]).catch((e) => { throw new Error("Arşiv durumu okunamıyor: " + e.message); });
   const r = rastgele(TOHUM);
@@ -271,7 +275,7 @@ async function main() {
   };
   const B = [...ornV2, ...ornV4].map((h) => ({
     tur: h.tur, token: h.token, havuz: h.pair || h.id, acilis: String(h.blok), etiket: etiket(h), verdict: h.k.verdict, kodlar: h.k.kodlar, simule: h.k.simule,
-    magdur: h.magdur, cekildi: h.cekildi, cokus: h.cokus, alim: h.alim ?? h.alim1s ?? null, satim: h.satim ?? null, hooks: h.hooks || null, hata: h.k.hata || null,
+    magdur: h.magdur, cekildi: h.cekildi, yas: h.k.yasGun ?? null, v4Havuz: h.k.v4 ?? 0, cokus: h.cokus, alim: h.alim ?? h.alim1s ?? null, satim: h.satim ?? null, hooks: h.hooks || null, hata: h.k.hata || null,
   }));
   const dolandirici = (s) => s.etiket.startsWith("DOLANDIRICILIK");
   const temiz = (s) => s.etiket === "BASARISIZ" || s.etiket === "YASIYOR";
@@ -305,15 +309,17 @@ async function main() {
     B1: m.B.tum.yakalamaDangerPct !== null && m.B.tum.yakalamaDangerPct >= 70,
     B2: m.B.tum.yanlisAlarmDangerPct !== null && m.B.tum.yanlisAlarmDangerPct <= 20,
   };
+  m.olcut.V4 = m.B.v4.yanlisAlarmDangerPct !== null && m.B.v4.yanlisAlarmDangerPct <= 10;
   m.sonuc = Object.values(m.olcut).every(Boolean) ? "GEÇTİ" : "GEÇMEDİ";
 
   const gun = new Date().toISOString().slice(0, 10);
   const rapor = { calisma: new Date().toISOString(), tohum: TOHUM, pencere: [String(bas), String(son)], rpcIstek: istek, sureSn: sn(), metrikler: m, A, B };
   mkdirSync("../backtest-results", { recursive: true });
-  writeFileSync(`../backtest-results/b2-${gun}.json`, JSON.stringify(rapor, (k, v) => (typeof v === "bigint" ? String(v) : v), 1));
+  const ek = process.env.ETIKET ? "-" + process.env.ETIKET : "";
+  writeFileSync(`../backtest-results/b2${ek}-${gun}.json`, JSON.stringify(rapor, (k, v) => (typeof v === "bigint" ? String(v) : v), 1));
   const satirB = (ad, o) => `| ${ad} | ${o.n} | ${o.dolandiricilik} | ${o.temiz} | %${o.yakalamaDangerPct} | %${o.yakalamaIsaretPct} | %${o.yanlisAlarmDangerPct} | %${o.yanlisAlarmIsaretPct} |`;
   const md = [
-    `# B2 doğruluk ölçümü — ${rapor.calisma}`, "",
+    `# B2 doğruluk ölçümü${ek} — ${rapor.calisma}`, "", `Pencere: ${process.env.PENCERE_BAS || 40}–${process.env.PENCERE_SON || 8} gün önce açılan havuzlar; tohum ${TOHUM}.`, "",
     `## A) Tanınmış Base tokenları (bugünkü blok)`, "",
     `| grup | n | DANGER | DANGER+CAUTION | hükümler | DANGER kodları |`, `|---|---|---|---|---|---|`,
     `| tümü | ${m.A.tum.n} | %${m.A.tum.dangerPct} | %${m.A.tum.isaretPct} | ${JSON.stringify(m.A.tum.hukum)} | ${m.A.tum.dangerKod.map(([k, v]) => `${k} ${v}`).join(", ")} |`,
@@ -326,10 +332,10 @@ async function main() {
     `Temizlere DANGER veren kodlar: ${m.B.tum.temizdeKod.map(([k, v]) => `${k} ${v}`).join(", ")}.`,
     `Aday: V2/Aero ${m.kapsam.v2AeroAday}, V4 (${m.kapsam.v4DilimGun} günlük dilim) ${m.kapsam.v4Aday}.`, "",
     `## Önceden yazılan ölçütler`, "",
-    `A1 (tanınmış ≥$100k DANGER ≤%2): ${m.olcut.A1 ? "geçti" : "geçmedi"} · A2 (işaret ≤%20): ${m.olcut.A2 ? "geçti" : "geçmedi"} · B1 (yakalama ≥%70): ${m.olcut.B1 ? "geçti" : "geçmedi"} · B2 (yanlış alarm ≤%20): ${m.olcut.B2 ? "geçti" : "geçmedi"}`, "",
+    `A1 (tanınmış ≥$100k DANGER ≤%2): ${m.olcut.A1 ? "geçti" : "geçmedi"} · A2 (işaret ≤%20): ${m.olcut.A2 ? "geçti" : "geçmedi"} · B1 (yakalama ≥%70): ${m.olcut.B1 ? "geçti" : "geçmedi"} · B2 (yanlış alarm ≤%20): ${m.olcut.B2 ? "geçti" : "geçmedi"} · V4 (V4 temizde yanlış alarm ≤%10): ${m.olcut.V4 ? "geçti" : "geçmedi"}`, "",
     `**Sonuç: ${m.sonuc}** · RPC istek ${istek}, süre ${sn()} sn.`, "",
   ].join("\n");
-  writeFileSync(`../backtest-results/b2-${gun}.md`, md);
+  writeFileSync(`../backtest-results/b2${ek}-${gun}.md`, md);
   console.log(md);
 }
 main().catch((e) => { console.error(e); mkdirSync("../backtest-results", { recursive: true }); writeFileSync(`../backtest-results/b2-${new Date().toISOString().slice(0, 10)}.md`, `# B2 BAŞARISIZ\n\n${String(e.stack || e)}\n`); process.exit(1); });

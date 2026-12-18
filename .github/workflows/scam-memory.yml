@@ -10,6 +10,9 @@ on:
       geri:
         description: "Kaç gün geriye doldurulsun (işlenmiş günler atlanır)"
         default: "3"
+      yeniden:
+        description: "1 = penceredeki günleri yeniden işle"
+        default: "0"
 
 permissions:
   contents: write
@@ -33,6 +36,8 @@ jobs:
       - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
       - name: Update memory
         run: node hafiza/gunluk.mjs "${{ github.event.inputs.geri || '3' }}"
+        env:
+          YENIDEN: ${{ github.event.inputs.yeniden || '0' }}
       - name: Commit
         if: always()
         working-directory: .

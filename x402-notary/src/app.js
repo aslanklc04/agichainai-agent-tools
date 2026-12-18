@@ -1,6 +1,7 @@
 import { isAddress } from "viem";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
+import { hafizaYukle } from "./hafiza.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
 // Akış (ödeme ÖNCE tahsil edilir): istek → doğrulama → (ödeme yoksa 402) → ödeme doğrula → ödemeyi tahsil et → zincire yaz.
@@ -34,7 +35,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.15.0";
+export const SURUM = "1.16.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -393,7 +394,7 @@ export function uygulamaKur(ay) {
       "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
       "",
       "## Before buying or while holding a token",
-      `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock. ${d(TC_USD)}`,
+      `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock, token age, Uniswap V4 launchpad pools, and a daily-updated scam memory (bytecode templates of past rugs, rug-pulling owners, ScamSniffer blacklist). Measured on unseen Base launches: caught 151/151 liquidity pulls with 2% false DANGER on clean tokens; method and results: https://github.com/aslanklc04/agichainai-agent-tools/tree/main/backtest-results. ${d(TC_USD)}`,
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
@@ -680,7 +681,7 @@ export function uygulamaKur(ay) {
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
     let analiz;
-    try { analiz = await tokenKontrol(okur, ay.lp, token); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
+    try { analiz = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle()); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("TOKENCHECK_FAILED", String(e.shortMessage || e.message || e));
@@ -719,7 +720,7 @@ export function uygulamaKur(ay) {
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
     if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /token-check ($${TC_USD}) or hold AGI for free access` }, 429);
     try {
-      const a = await tokenKontrol(okur, ay.lp, token);
+      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle());
       return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);

@@ -32,7 +32,11 @@ jobs:
       - name: Run backtest
         run: |
           # A request file whose name contains "b1v2" runs the v2 study (all candidates, deployer clustering, V4 census)
-          if git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b2'; then
+          ISTEK=$(git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep 'requests/.*b2' | head -1 || true)
+          if [ -n "$ISTEK" ]; then
+            # İstek dosyasındaki ANAHTAR=DEĞER satırları (PENCERE_BAS, PENCERE_SON, TOHUM, ETIKET) ortama aktarılır
+            set -a; eval "$(grep -E '^(PENCERE_BAS|PENCERE_SON|TOHUM|ETIKET|HOOK_SAYIM)=[A-Za-z0-9_-]+$' "../$ISTEK" || true)"; set +a
+            if [ "${HOOK_SAYIM:-0}" = "1" ]; then node backtest/hook-sayim.mjs 30 8; fi
             node backtest/geri-test-b2.mjs
           elif git -C .. diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q 'requests/.*b1ikiz'; then
             node backtest/geri-test-b1ikiz.mjs
@@ -51,7 +55,7 @@ jobs:
         run: |
           git config user.name "aslanklc04"
           git config user.email "aslanklc04@gmail.com"
-          git add backtest-results/*.md backtest-results/*.json 2>/dev/null || true
+          git add backtest-results/*.md backtest-results/*.json hafiza/hooklar-sayim.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "backtest: $(date -u +%F)"
           git pull --rebase -q || true
