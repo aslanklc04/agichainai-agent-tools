@@ -19,29 +19,23 @@ export const BASE = {
 };
 
 /**
- * Markets the page offers. All are Morpho Blue USDC markets with 86% LLTV, verified on-chain
- * (idToMarketParams) on 2026-12-07 (BTC) and 2026-12-15 (WETH, via the Morpho API: ~$68M borrowed, no warnings). BlueBundlesV1 addresses from Morpho's registry (@morpho-org/morpho-ts).
+ * Markets the page offers. All are Morpho Blue BTC/USDC markets with 86% LLTV, verified on-chain
+ * (idToMarketParams) on 2026-12-07. BlueBundlesV1 addresses from Morpho's registry (@morpho-org/morpho-ts).
  */
 export const PIYASALAR = {
   "base-cbbtc": {
-    ag: "base", chainId: 8453, etiket: "Base · cbBTC", teminatSembol: "cbBTC", ondalik: 8, varlik: "BTC", teminat: BASE.cbBTC, usdc: BASE.usdc,
+    ag: "base", chainId: 8453, etiket: "Base · cbBTC", teminatSembol: "cbBTC", teminat: BASE.cbBTC, usdc: BASE.usdc,
     morpho: BASE.morpho, blueBundlesV1: BASE.blueBundlesV1, marketId: BASE.marketId, gaz: "under $0.01 per step",
     rpc: ["https://mainnet.base.org", "https://base-rpc.publicnode.com"], tarayici: "https://basescan.org/tx/",
   },
-  "base-weth": {
-    ag: "base", chainId: 8453, etiket: "Base · ETH (WETH)", teminatSembol: "WETH", ondalik: 18, varlik: "ETH", sarmalanabilir: true,
-    teminat: "0x4200000000000000000000000000000000000006", usdc: BASE.usdc, morpho: BASE.morpho, blueBundlesV1: BASE.blueBundlesV1,
-    marketId: "0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda", gaz: "under $0.01 per step",
-    rpc: ["https://mainnet.base.org", "https://base-rpc.publicnode.com"], tarayici: "https://basescan.org/tx/",
-  },
   "eth-cbbtc": {
-    ag: "ethereum", chainId: 1, etiket: "Ethereum · cbBTC", teminatSembol: "cbBTC", ondalik: 8, varlik: "BTC", teminat: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    ag: "ethereum", chainId: 1, etiket: "Ethereum · cbBTC", teminatSembol: "cbBTC", teminat: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
     marketId: "0x64d65c9a2d91c36d56fbc42d69e979335320169b3df63bf92789e2c8883fcc64", gaz: "a few dollars per step",
     rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
   },
   "eth-wbtc": {
-    ag: "ethereum", chainId: 1, etiket: "Ethereum · WBTC", teminatSembol: "WBTC", ondalik: 8, varlik: "BTC", teminat: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    ag: "ethereum", chainId: 1, etiket: "Ethereum · WBTC", teminatSembol: "WBTC", teminat: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
     marketId: "0x3a85e619751152991742810df6ec69ce473daef99e28a64ab2340d7b7ccfee49", gaz: "a few dollars per step",
     rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
@@ -70,7 +64,6 @@ export const ERC20_ABI = parseAbi([
   "function allowance(address owner, address spender) view returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
 ]);
-export const WETH_ABI = parseAbi(["function deposit() payable"]);
 
 const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
 const PERMIT = "(uint8 kind, bytes data)";

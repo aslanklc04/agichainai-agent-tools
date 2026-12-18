@@ -27,20 +27,13 @@ const kur = (f) => uygulamaKur({
 
 const app = kur(fac());
 let n = 0;
-// 1.14.2: GET/HEAD no longer 405 — unpaid GET returns 402 with payment terms, input read from the query string.
 for (const g of ["web-search", "web-extract", "token-price"]) {
   const r = await app.request(KOK + "/route/" + g, { method: "GET" });
-  assert.equal(r.status, 402, g); assert.ok(r.headers.get("payment-required"), g);
-  const b = await r.json(); assert.ok(Array.isArray(b.accepts) && b.accepts.length, g);
-  assert.ok(b.error, "missing input is explained: " + g);
-  assert.equal(huniSinifi({ path: "/route/" + g, status: r.status }), "paywall402"); n++;
+  assert.equal(r.status, 405, g); assert.equal(r.headers.get("allow"), "POST");
+  const b = await r.json(); assert.ok(b.example && b.example.input, g);
+  assert.equal(huniSinifi({ path: "/route/" + g, status: r.status }), "wrongMethod"); n++;
 }
-{ const r = await app.request(KOK + "/route/token-price?symbol=ETH", { method: "GET" }); assert.equal(r.status, 402); const b = await r.json(); assert.ok(!b.error, "valid query input: no error text"); n++; }
-{ const r = await app.request(KOK + "/route/web-search?query=base", { method: "HEAD" }); assert.equal(r.status, 402); n++; }
-{ // paid GET with a bad signature: verify fails → 402 again, nothing settled
-  const r = await app.request(KOK + "/route/token-price?symbol=ETH", { method: "GET", headers: { "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453" }, payload: {} })).toString("base64") } });
-  assert.equal(r.status, 402); n++; }
 assert.equal((await app.request(KOK + "/route/yok", { method: "GET" })).status, 404); n++;
 assert.equal((await app.request(KOK + "/route/selftest")).status, 200); n++;
 assert.equal((await app.request(KOK + "/route/token-price", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: { symbol: "ETH" } }) })).status, 402); n++;
-console.log(`route-get: ${n}/9`);
+console.log(`route-405: ${n}/6`);

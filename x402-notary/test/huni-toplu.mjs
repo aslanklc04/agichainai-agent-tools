@@ -1,8 +1,8 @@
 // 1.13.6 toplu + örneklemeli huni sayacı: yazma sayısı, nadir basamakların tam sayımı, tahminin yansızlığı.
 import assert from "node:assert";
-import { huniTopla, huniBosalt, huniSifirla, huniOku, ornekOrani, YAZMA_TAVANI, ODEME_TAVANI } from "../src/huni.js";
+import { huniTopla, huniBosalt, huniSifirla, ornekOrani, YAZMA_TAVANI } from "../src/huni.js";
 let n = 0; const ok = (m) => { n++; console.log("  ✔ " + m); };
-const yeniKv = () => { const m = new Map(); const kv = { m, yazma: 0, get: async (k) => m.get(k) ?? null, put: async (k, v) => { kv.yazma++; m.set(k, v); }, list: async ({ prefix }) => ({ keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) }; return kv; };
+const yeniKv = () => { const m = new Map(); const kv = { m, yazma: 0, get: async (k) => m.get(k) ?? null, put: async (k, v) => { kv.yazma++; m.set(k, v); } }; return kv; };
 const T = Date.parse("2026-12-14T08:00:00Z");
 const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (sırayla çalıştırıldığında pencere = aynı tik)
 
@@ -36,9 +36,8 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
   for (let i = 0; i < 3; i++) await huniTopla(kv, { path: "/token-check", status: 200, odemeli: true }, T, { bekle: hemen, rastgele: () => 0.99 });
   await huniTopla(kv, { path: "/tx-check", status: 402, odemeli: true }, T, { bekle: hemen, rastgele: () => 0.99 });
   await huniTopla(kv, { path: "/tx-check", status: 503, odemeli: true, method: "POST", asama: "facilitator" }, T, { bekle: hemen, rastgele: () => 0.99 });
-  const k = (await huniOku(kv, 1, T))[0];
+  const k = JSON.parse(kv.m.get("f:2026-12-14"));
   assert.equal(k.steps.paid, 4); assert.equal(k.steps.paymentRejected, 1); assert.equal(k.steps.paidError, 1);
-  assert.equal(k.paymentEvents, 6, "payment steps live in their own keys");
   assert.equal(k.steps.paywall402, 4 * 4); assert.equal(k.sampled, true);
   ok("ücretli/reddedilen/hata tam sayılıyor; 402 örneklenip ağırlıklanıyor (sampled: true)");
 }
@@ -73,7 +72,7 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
       const sn = x < 0.85 ? "paywall402" : x < 0.93 ? "discovery" : x < 0.97 ? "probe" : x < 0.985 ? "paid" : "lite"; gercek[sn] = (gercek[sn] || 0) + 1;
       await huniTopla(kv, ol, T, { bekle: hemen, rastgele: rnd2 });
     }
-    const k = (await huniOku(kv, 1, T))[0];
+    const k = JSON.parse(kv.m.get("f:2026-12-14"));
     assert.equal(k.steps.paid, gercek.paid); assert.equal(k.steps.lite, gercek.lite);
     sonuc.push({ N, yazma: kv.yazma, capped: !!k.capped, gercek402: gercek.paywall402, tahmin402: k.steps.paywall402 });
   }
@@ -83,28 +82,4 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
   assert.ok(ortHata < 0.15);
   ok("1.000–2.000 olay/gün en kötü durumda bile tavan altında; nadir basamaklar tam, 402 tahmini %15 içinde");
 }
-// 7) Her olay YENİ bir isolate'e düşerse (gerçekte olan buydu) da tavan dolmaz ve tahmin doğru kalır.
-{
-  const sonuc = [];
-  for (const tohum of [1, 2, 3, 4, 5]) {
-    const kv = yeniKv(); let s = tohum * 7919 + 13; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
-    for (let i = 0; i < 2000; i++) { huniSifirla(); await huniTopla(kv, { path: "/lp-lock", status: 402 }, T, { bekle: hemen, rastgele: rnd }); }
-    const k = JSON.parse(kv.m.get("f:2026-12-14")); sonuc.push({ yazma: kv.yazma, capped: !!k.capped, tahmin: k.steps.paywall402 });
-  }
-  console.log("    her olay yeni isolate, gerçek 2000:", JSON.stringify(sonuc));
-  assert.ok(sonuc.every((r) => r.yazma <= YAZMA_TAVANI && !r.capped && Math.abs(r.tahmin - 2000) / 2000 < 0.35));
-  ok("yeni isolate'ler günün yazma sayısını öğreniyor; 2.000 olayda tavan dolmuyor");
-}
-console.log(`huni-toplu: ${n}/7`);
-// 1.14.4) Payment steps are written at once to their own keys: no lost update between parallel isolates, not blocked by the day cap.
-{
-  huniSifirla(); const kv = yeniKv();
-  kv.m.set("f:2026-12-14", JSON.stringify({ writes: YAZMA_TAVANI, capped: true, events: 9, steps: { paywall402: 9 }, paths: {}, self: {}, clients: {} }));
-  // two "isolates" racing: both read the shared record before either writes — payments must still both count
-  await Promise.all([huniTopla(kv, { path: "/lp-lock", status: 200, odemeli: true, ua: "x402-fetch" }, T, { bekle: hemen }), huniTopla(kv, { path: "/token-check", status: 200, odemeli: true, ua: "node" }, T, { bekle: hemen })]);
-  const k = (await huniOku(kv, 1, T))[0];
-  assert.equal(k.steps.paid, 2); assert.equal(k.steps.paywall402, 9); assert.equal(k.capped, true);
-  assert.equal(k.paths["/lp-lock paid"], 1); assert.equal(k.clients["paid x402Client"], 1);
-  assert.equal(JSON.parse(kv.m.get("f:2026-12-14")).steps.paid, undefined, "shared record untouched");
-  ok("ödemeler ayrı anahtarlara anında yazılıyor; yarışta ve tavan dolduğunda kaybolmuyor");
-}
+console.log(`huni-toplu: ${n}/6`);

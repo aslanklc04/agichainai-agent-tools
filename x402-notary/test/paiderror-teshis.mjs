@@ -61,9 +61,9 @@ if (process.env.TABLO) console.table(sonuc);
 const bul = (ad) => sonuc.find((x) => x.ad === ad);
 let n = 0; const ok = (m) => { n++; console.log("  ✔ " + m); };
 // 1.11.0'da paidError ödeme başlığına bakmadan sayılıyordu: GET/HEAD'e 404 alan tarayıcılar "ödeme hatası" görünüyordu.
-for (const a of ["HEAD /notarize", "GET /lp-watch", "GET /exit-guard"]) assert.equal(bul(a).sinif, "wrongMethod", a);
+for (const a of ["GET /tx-check (crawler)", "HEAD /notarize", "GET /lp-watch", "GET /exit-guard"]) assert.equal(bul(a).sinif, "wrongMethod", a);
 ok("POST'a özel ücretli yollara GET/HEAD: 405 wrongMethod (paidError değil)");
-for (const a of ["POST /tx-check boş (402 beklenir)", "GET /tx-check (crawler)", "GET /lp-lock token yok"]) assert.equal(bul(a).sinif, "paywall402", a);
+for (const a of ["POST /tx-check boş (402 beklenir)", "GET /lp-lock token yok"]) assert.equal(bul(a).sinif, "paywall402", a);
 ok("ödemesiz yoklamalar 402 paywall402");
 for (const a of ["GET /lp-lock + v2 başlık, RPC çökük", "POST /tx-check + v2 başlık, RPC çökük", "GET /token-check + v2, RPC çökük", "GET /base/gas + v2, RPC çökük", "POST /notarize + v2 geçerli hash, RPC çökük"]) { assert.equal(bul(a).durum, 503, a); assert.equal(bul(a).asama, "chain", a); }
 ok("RPC çöküşü: 503 + X-Error-Stage chain, 'nothing was charged' (noter artık 500 vermiyor)");

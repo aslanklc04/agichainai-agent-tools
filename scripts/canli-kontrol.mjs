@@ -170,8 +170,6 @@ try {
   const hAgi = await bal(AGI, HEDIYE);
   const kalan = BigInt(await call(HEDIYE, "0x373bf6ba")), miktar = BigInt(await call(HEDIYE, "0x923aa50a")), durdu = BigInt(await call(HEDIYE, "0x389af6da"));
   const hOut = await logs(AGI, [T.Transfer, "0x" + pad(HEDIYE)], head - gun2, head);
-  // Second gift contract deployed by mistake: the founder should take its AGI back (hediye-kur.html, section 4). "0" = done.
-  out.chain.extraGiftAgi = fmt(await bal(AGI, "0x918d1c6f698c5612e9247725648fe4770a8c97be"), 18, 0);
   out.chain.gift = { agi: fmt(hAgi, 18, 0), remaining: kalan.toString(), amountAgi: fmt(miktar, 18, 0), paused: durdu !== 0n, sent48h: hOut.length };
 
   // pools: reserves and swaps in the last 24h
@@ -256,3 +254,10 @@ for (const [k, v] of Object.entries(out.http)) L.push(`| ${k} | ${v.status}${v.e
 L.push("", "## Details", "", "```json", JSON.stringify({ http: Object.fromEntries(Object.entries(out.http).filter(([, v]) => Object.keys(v).length > 4)), chain: out.chain, listings: out.listings, funnel: out.funnel }, null, 2), "```");
 writeFileSync(`checks/${gun}.md`, L.join("\n") + "\n");
 console.log(L.slice(0, 8).join("\n"));
+
+// Research branch only.
+try { await import("./midnight-oku.mjs"); } catch (e) { console.log("midnight-oku failed", e.message); }
+try { await import("./morpho-piyasalar.mjs"); } catch (e) { console.log("morpho-piyasalar failed", e.message); }
+try { await import("./weth-piyasa-oku.mjs"); } catch (e) { console.log("weth-piyasa-oku failed", e.message); }
+try { await import("./odeme-secenek.mjs"); } catch (e) { console.log("odeme-secenek failed", e.message); }
+try { await import("./odeyen-talep.mjs"); } catch (e) { console.log("odeyen-talep failed", e.message); }

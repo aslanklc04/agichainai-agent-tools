@@ -14,7 +14,6 @@ import {
   decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader,
 } from "@x402/core/http";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
-import { ExactSvmScheme } from "@x402/svm/exact/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -33,7 +32,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.14.4";
+export const SURUM = "1.13.6";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -117,23 +116,6 @@ export function uygulamaKur(ay) {
   const yazar = createWalletClient({ account: hesap, chain: ay.chain, transport: tasima });
   const A = Object.fromEntries(Object.entries(ay.adres).map(([k, v]) => [k, getAddress(v)]));
   const sunucu = new x402ResourceServer(ay.facilitator).register(ay.network, new ExactEvmScheme());
-  // Solana USDC as a second way to pay (most x402 volume is on Solana). Off until SOLANA_PAY_TO is set. Each paid
-  // route then offers Base and Solana; the agent pays on whichever chain it holds USDC. If the facilitator does not
-  // support Solana for us, the Solana option is simply left out and Base works as before.
-  // Not offered on /notarize (the on-chain label holds an EVM payer) or /route (sellers are paid from Base USDC).
-  const SOLANA = "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp";
-  const solanaAlici = ay.solanaPayTo && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ay.solanaPayTo) ? ay.solanaPayTo : null;
-  if (solanaAlici) sunucu.register(SOLANA, new ExactSvmScheme());
-  const evmSartlari = sunucu.buildPaymentRequirements.bind(sunucu);
-  sunucu.buildPaymentRequirements = async (o, ...rest) => {
-    const a = await evmSartlari(o, ...rest);
-    if (!solanaAlici || o.solana === false || typeof o.price !== "string" || o.network !== ay.network) return a;
-    try {
-      const { solana, ...temel } = o;
-      const b = await evmSartlari({ ...temel, network: SOLANA, payTo: solanaAlici }, ...rest);
-      return [...a, ...b.filter((x) => x.extra?.feePayer)];
-    } catch (e) { console.error("SOLANA_REQ_SKIPPED", String(e.message || e).slice(0, 160)); return a; }
-  };
   sunucu.registerExtension(bazaarResourceServerExtension);
   const fiyatUsd = (Number(ay.fiyatHam) / 1e6).toFixed(2);
   let hazir = null;
@@ -474,7 +456,7 @@ export function uygulamaKur(ay) {
       tags: ["notary", "notarize", "timestamp", "proof-of-existence", "sha256"],
       iconUrl: "https://agichainai.com/assets/agi-token-256.png",
     };
-    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: ay.price, network: ay.network, maxTimeoutSeconds: 120, solana: false });
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: ay.price, network: ay.network, maxTimeoutSeconds: 120 });
     const odemeIste = async (hata) => {
       const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar);
       return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) });
@@ -924,13 +906,6 @@ export function uygulamaKur(ay) {
     let govde = {}; try { govde = await c.req.json(); } catch {}
     return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
   });
-  // 1.14.3: x402 clients call /tx-check with GET (101 such calls on 16 Dec) and got 405. GET/HEAD now run the same paid check:
-  // fields come from the query string (?from=&to=&data=&value=); unpaid → 402 with payment terms, invalid input is never charged.
-  app.on(["GET", "HEAD"], "/tx-check", async (c) => {
-    const q = c.req.query(), govde = {};
-    for (const a of ["from", "to", "data", "value"]) if (typeof q[a] === "string" && q[a] !== "") govde[a] = q[a];
-    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
-  });
   // Bonded scam address registry: how to report, and a free evidence check (the arbiter's recommendation).
   app.get("/registry", (c) => json(c, {
     name: "AGIChainAI Scam Registry",
@@ -1177,7 +1152,7 @@ export function uygulamaKur(ay) {
     const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(gorev).ajanFiyati;
     const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled. Same idempotencyKey never charges twice.", mimeType: "application/json", serviceName: "AGIChainAI Router", tags: YON_ORNEK[gorev].etiket, iconUrl: "https://agichainai.com/assets/agi-token-256.png" };
     const bz = yonBazaar[gorev];
-    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300, solana: false });
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300 });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bz); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const girdi = govde?.input ?? govde ?? {};
     if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
@@ -1227,15 +1202,11 @@ export function uygulamaKur(ay) {
     return kayit;
   };
   app.get("/route/selftest", async (c) => json(c, (await yonDepo(c.env?.WATCH_KV).get(OZTEST)) || { durum: "pending" }));
-  // 1.14.2: x402 clients call /route/<task> with GET (19 such calls on 15 Dec, 12 from x402 clients) and got 405, never seeing the price.
-  // GET/HEAD now behave like POST: input comes from the query string (?query= / ?url= / ?symbol=, optional &idempotencyKey=);
-  // unpaid → 402 with payment terms; paid → same delivery-guaranteed flow (charged only if a seller delivers).
+  // GET/HEAD on a route task (crawlers, curious agents) used to get a bare 404 (counted as paidError): answer 405 with the body to POST.
   app.on(["GET", "HEAD"], "/route/:gorev", (c) => {
-    const k = c.req.param("gorev"), o = YON_ORNEK[k];
-    if (!GOREVLER[k] || !o) return c.json({ error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
-    const q = c.req.query(), input = {};
-    for (const a of Object.keys(o.sema)) if (typeof q[a] === "string" && q[a] !== "") input[a] = q[a];
-    return yonIsle(c, k, { input, ...(q.idempotencyKey ? { idempotencyKey: q.idempotencyKey } : {}) });
+    const k = c.req.param("gorev"), g = GOREVLER[k];
+    if (!g) return c.json({ error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
+    return json(c, { error: `/route/${k} takes POST with a JSON body {"input": …} (x402: the unpaid POST returns 402 with the price and payment terms; you are charged only if a seller delivers).`, method: "POST", example: { input: YON_ORNEK[k]?.girdi || {} } }, 405, { Allow: "POST" });
   });
   app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
