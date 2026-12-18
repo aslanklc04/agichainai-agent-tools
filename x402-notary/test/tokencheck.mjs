@@ -32,20 +32,20 @@ let n = 0; const k = async (ad, f) => { await f(); n++; console.log("  ✔ " + a
 await k("normal token, LP yakılmış: SAFE", async () => {
   const t = await kur("token/GuvenliToken.sol/GuvenliToken.json", ["Test", "TST", 1_000_000n]);
   await havuz(t, true);
-  const r = await tokenKontrol(okur, ay, t);
+  const r = await tokenKontrol(okur, ay, t, undefined, null, { yasReferans: null });
   assert.equal(r.simulation.buyOk && r.simulation.sellOk, true, JSON.stringify(r.simulation));
   assert.equal(r.simulation.sellTaxPct, 0); assert.equal(r.simulation.buyTaxPct, 0);
   assert.equal(r.verdict, "SAFE", JSON.stringify(r.risks));
 });
 await k("honeypot: DANGER / HONEYPOT", async () => {
   const t = await kur("test/SimTokenlari.sol/BalTuzagi.json"); const p = await havuz(t, true); await setHavuz(t, p);
-  const r = await tokenKontrol(okur, ay, t);
+  const r = await tokenKontrol(okur, ay, t, undefined, null, { yasReferans: null });
   assert.equal(r.verdict, "DANGER"); assert.ok(r.risks.some((x) => x.code === "HONEYPOT"), JSON.stringify(r.risks));
   assert.match(r.simulation.error, /TRANSFER_BLOCKED/);
 });
 await k("vergili: satış %20 → CAUTION, vergiler ölçülür", async () => {
   const t = await kur("test/SimTokenlari.sol/VergiliToken.json"); const p = await havuz(t, true); await setHavuz(t, p);
-  const r = await tokenKontrol(okur, ay, t);
+  const r = await tokenKontrol(okur, ay, t, undefined, null, { yasReferans: null });
   assert.ok(Math.abs(r.simulation.sellTaxPct - 20) < 0.2, String(r.simulation.sellTaxPct));
   assert.ok(Math.abs(r.simulation.buyTaxPct - 5) < 0.2, String(r.simulation.buyTaxPct));
   assert.ok(r.risks.some((x) => x.code === "SELL_TAX_HIGH"));
@@ -55,7 +55,7 @@ await k("LP sahipte (kilitsiz) + basılabilir token: DANGER, OWNER_CAN_MINT", as
   const t = await kur("test/TestTokenlari.sol/BasitToken.json", ["MNT"]);
   await yaz(t, ["function bas(address,uint256)"], "bas", [sahip.address, parseEther("1000000")]).catch(async () => yaz(t, ["function mint(address,uint256)"], "mint", [sahip.address, parseEther("1000000")]));
   await havuz(t, false);
-  const r = await tokenKontrol(okur, ay, t);
+  const r = await tokenKontrol(okur, ay, t, undefined, null, { yasReferans: null });
   assert.ok(r.risks.some((x) => x.code === "LIQUIDITY_REMOVABLE"), JSON.stringify(r.risks));
   assert.equal(r.verdict, "DANGER");
 });
