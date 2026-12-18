@@ -1,0 +1,45 @@
+# Dolandırıcılık hafızası: her gün Base'deki kanıtlı rug olaylarını, dış kara listeleri ve saldırı kayıtlarını
+# hafiza/ altına yazar; aynı gün kontrolümüzün doğruluğunu ölçer. Salt okuma; hiçbir şey imzalamaz ya da ödemez.
+name: Scam memory
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      geri:
+        description: "Kaç gün geriye doldurulsun (işlenmiş günler atlanır)"
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scam-memory
+  cancel-in-progress: false
+
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    defaults:
+      run:
+        working-directory: x402-notary
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
+      - name: Update memory
+        run: node hafiza/gunluk.mjs "${{ github.event.inputs.geri || '3' }}"
+      - name: Commit
+        if: always()
+        working-directory: .
+        run: |
+          git config user.name "aslanklc04"
+          git config user.email "aslanklc04@gmail.com"
+          git add hafiza/ 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "scam memory: $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
