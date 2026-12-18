@@ -1,11 +1,11 @@
 {
- "at": "2026-12-14T21:37:42.623Z",
- "site": "http://localhost:8765",
+ "at": "2026-12-14T21:38:50.517Z",
+ "site": "https://agichainai.com",
  "sayfalar": {
   "/borrow/": {
    "durum": 200,
    "alanlar": {
-    "piyasa": "Base · cbBTC (cheapest, largest market) Base · ETH (WETH) Ethereum · cbBTC Ethereum · WBTC",
+    "piyasa": "Base · cbBTC (cheapest, largest market) Ethereum · cbBTC Ethereum · WBTC",
     "fiyat": "$46,387",
     "lltv": "86.00%",
     "oFee": "$0 (2%, one time)",
@@ -19,7 +19,7 @@
      "istek": 3,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 221
+     "enYavasMs": 248
     }
    }
   },
@@ -40,10 +40,10 @@
    "basarisizIstekler": [],
    "rpc": {
     "base-rpc.publicnode.com": {
-     "istek": 66,
-     "tamam": 66,
+     "istek": 67,
+     "tamam": 67,
      "hata": 0,
-     "enYavasMs": 259
+     "enYavasMs": 552
     }
    }
   },
@@ -58,10 +58,10 @@
    "basarisizIstekler": [],
    "rpc": {
     "mainnet.base.org": {
-     "istek": 3,
+     "istek": 4,
      "tamam": 3,
      "hata": 0,
-     "enYavasMs": 63
+     "enYavasMs": 178
     }
    }
   }
