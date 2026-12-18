@@ -45,7 +45,7 @@ export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
     const alt = son > 60n * GUN ? son - 60n * GUN : 0n;
     const [eskiVar, ref] = await Promise.all([kod(alt), referans ? okur.getCode({ address: referans, blockNumber: alt }) : "0x01"]);
     // Referans (USDC, 2023'ten beri var) boşsa RPC o bloğun durumunu tutmuyordur: yaş bilinmiyor
-    if (!ref || ref === "0x") return null;
+    if (!ref || ref === "0x") { sonYasHatasi = "reference contract empty at the old block (RPC keeps no historical state)"; return null; }
     if (eskiVar) return { eski: true, yasGun: null, olusturmaBlok: null };
     let lo = alt, hi = son; // lo: kod yok, hi: kod var
     for (let tur = 0; tur < 5 && hi - lo > 900n; tur++) {
@@ -57,8 +57,10 @@ export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
       if (i === -1) lo = noktalar[noktalar.length - 1] ?? lo; else { hi = noktalar[i]; if (i > 0) lo = noktalar[i - 1]; }
     }
     return { eski: false, yasGun: Math.round((Number(son - hi) / 43200) * 100) / 100, olusturmaBlok: hi };
-  } catch { return null; }
+  } catch (e) { sonYasHatasi = String(e.shortMessage || e.message || e).split("\n")[0].slice(0, 160); return null; }
 }
+/** Son yaş okuma hatası (teşhis için; yalnız hata metni, adres içermez) */
+export let sonYasHatasi = null;
 
 /** Token oluşturulduktan sonraki ~16 saatte açılan ETH/WETH çiftli V4 havuzları ve bugünkü likiditeleri. */
 export async function v4HavuzBul(okur, token, olusturmaBlok, simdi) {

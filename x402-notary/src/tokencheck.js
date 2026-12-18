@@ -6,6 +6,7 @@ import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
 import { lpKilitAnalizi } from "./lplock.js";
 import { hafizaDegerlendir } from "./hafiza.js";
 import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js";
+import * as yasModul from "./yas-v4.js";
 
 const SIM_ADRES = "0x5100000000000000000000000000000000005e11";
 const SIM_GONDEREN = "0x5100000000000000000000000000000000c0ffee";
@@ -156,7 +157,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
     owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy },
     liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes },
     ...(hf.memory ? { scamMemory: hf.memory } : {}),
-    age: yas ? { olderThan60Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : null,
+    age: yas ? { olderThan60Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : { unknown: true, reason: yasModul.sonYasHatasi },
     ...(v4 && v4.length ? { v4Pools: v4 } : {}),
     checkedAt: lp.checkedAt,
     method: "Buy → wallet transfer → sell simulated in an eth_call against the deepest V2-style WETH pool (no transaction is sent); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
