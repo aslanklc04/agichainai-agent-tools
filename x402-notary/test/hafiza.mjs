@@ -47,5 +47,5 @@ console.log(`hafiza: ${n}/${n}`);
   assert.ok(!y.eski && y.yasGun > 1.95 && y.yasGun <= 2.01, String(y.yasGun));
   const e = await tokenYasi(sahteOkur(1000n, true), T(5), simdi);
   assert.equal(e.eski, true);
-  console.log("  ✔ token yaşı: arşivsiz RPC → bilinmiyor; 2 günlük token ≈2 gün; 60 günden eski → eski");
+  console.log("  ✔ token yaşı: arşivsiz RPC → bilinmiyor; 2 günlük token ≈2 gün; 30 günden eski → eski");
 }

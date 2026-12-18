@@ -109,7 +109,7 @@ const HOOK_HAFIZA = process.env.HOOK_SAYIM === "1" ? (() => { try { return { oze
 async function kontrolEt(token, blok) {
   const c = istemci(blok);
   const zaman = blok === null ? Math.floor(Date.now() / 1000) : Number(BigInt((await ham("eth_getBlockByNumber", [hx(blok), false])).timestamp));
-  try { const k = await tokenKontrol(c, BASE_LP, token, zaman, HOOK_HAFIZA); const l = k.liquidity && k.liquidity.liquidityUsd; return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: l ? (l.v2Style || 0) + (l.v3 || 0) : 0, lpHukum: k.liquidity ? k.liquidity.verdict : null, yasGun: k.age ? (k.age.olderThan60Days ? ">60" : k.age.days) : null, v4: k.v4Pools ? k.v4Pools.length : 0 }; }
+  try { const k = await tokenKontrol(c, BASE_LP, token, zaman, HOOK_HAFIZA); const l = k.liquidity && k.liquidity.liquidityUsd; return { verdict: k.verdict, score: k.score, kodlar: kodlar(k), simule: !!(k.simulation && k.simulation.simulated), likiditeUsd: l ? (l.v2Style || 0) + (l.v3 || 0) : 0, lpHukum: k.liquidity ? k.liquidity.verdict : null, yasGun: k.age ? (k.age.olderThan30Days ? ">30" : k.age.days) : null, v4: k.v4Pools ? k.v4Pools.length : 0 }; }
   catch (e) { return { verdict: "ERROR", kodlar: [], hata: String(e.shortMessage || e.message).slice(0, 140) }; }
 }
 
