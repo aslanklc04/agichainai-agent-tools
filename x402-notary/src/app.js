@@ -35,7 +35,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.16.0";
+export const SURUM = "1.16.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -113,6 +113,8 @@ export function uygulamaKur(ay) {
     : http(rpcler[0], { retryCount: 3, timeout: 10_000, batch: { wait: 10 } });
   // Aynı anda yapılan okumalar tek RPC isteğinde toplanır (multicall) — hız sınırına takılma azalır.
   const okur = createPublicClient({ chain: ay.chain, transport: tasima, batch: { multicall: { wait: 10 } } });
+  // Geçmiş blok durumu (token yaşı, V4 havuz kaydı) için arşiv tutan genel RPC'ler
+  const arsivOkur = createPublicClient({ chain: ay.chain, transport: fallback((ay.arsivRpc || ["https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://1rpc.io/base"]).map((u) => http(u, { timeout: 8000 }))) });
   // Borrow alerts: Base markets use the main reader; Ethereum markets get their own public RPCs.
   const ethOkur = createPublicClient({ chain: mainnet, transport: fallback(PIYASALAR["eth-cbbtc"].rpc.map((u) => http(u, { timeout: 8000 }))), batch: { multicall: { wait: 10 } } });
   const borcOkur = (piyasa) => (PIYASALAR[piyasa]?.ag === "ethereum" ? ethOkur : okur);
@@ -681,7 +683,7 @@ export function uygulamaKur(ay) {
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
     let analiz;
-    try { analiz = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle()); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
+    try { analiz = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur }); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("TOKENCHECK_FAILED", String(e.shortMessage || e.message || e));
@@ -720,8 +722,8 @@ export function uygulamaKur(ay) {
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
     if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /token-check ($${TC_USD}) or hold AGI for free access` }, 429);
     try {
-      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle());
-      return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
+      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur });
+      return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, age: a.age, v4Pools: (a.v4Pools || []).map((p) => ({ quote: p.quote, hooks: p.hooks })), scamMemory: a.scamMemory ? { updatedAt: a.scamMemory.updatedAt, sameBytecodeRugs: a.scamMemory.sameBytecodeRugs } : null, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       return json(c, { error: "Could not read the chain right now." }, 503);

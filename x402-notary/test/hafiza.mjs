@@ -36,3 +36,16 @@ console.log(`hafiza: ${n}/${n}`);
   console.log("  ✔ hook sınıfı: hooksuz, tohum launchpad, sayımla öğrenilen launchpad, rug oranı yüksek ya da az örnekli hook");
 }
 { const r = hafizaDegerlendir({ ozet: { hooklar: {} } }, "0x1234", { token: T(5), owner: T(6) }); assert.equal(r.risks.length, 0); console.log("  ✔ yalnız hook istatistiği olan hafıza (kara liste yok) hata vermez"); }
+// Token yaşı: arşiv tutmayan RPC'de "bilinmiyor", arşivde ikili arama
+{
+  const { tokenYasi } = await import("../src/yas-v4.js");
+  const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+  const sahteOkur = (olusturma, arsiv) => ({ getCode: async ({ address, blockNumber }) => (address === USDC ? (arsiv ? "0x60" : "0x") : blockNumber >= olusturma ? "0x60" : "0x") });
+  const simdi = 40_000_000n;
+  assert.equal(await tokenYasi(sahteOkur(simdi - 86400n, false), T(5), simdi), null);
+  const y = await tokenYasi(sahteOkur(simdi - 86400n, true), T(5), simdi);
+  assert.ok(!y.eski && y.yasGun > 1.95 && y.yasGun <= 2.01, String(y.yasGun));
+  const e = await tokenYasi(sahteOkur(1000n, true), T(5), simdi);
+  assert.equal(e.eski, true);
+  console.log("  ✔ token yaşı: arşivsiz RPC → bilinmiyor; 2 günlük token ≈2 gün; 60 günden eski → eski");
+}

@@ -9,6 +9,7 @@ export const V4 = {
   stateView: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71",
 };
 const WETH = "0x4200000000000000000000000000000000000006";
+const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const SIFIR = "0x0000000000000000000000000000000000000000";
 const INIT = keccak256(toHex("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)"));
 const SV_ABI = parseAbi(["function getLiquidity(bytes32 poolId) view returns (uint128 liquidity)"]);
@@ -35,10 +36,16 @@ export function hookSinifi(hook, istatistik = null) {
  * Tokenın oluşturulduğu blok (±~30 dk) ikili aramayla: geçmiş bloklarda eth_getCode. 60 günden eskiyse eski: true.
  * Arşiv okuması yapamayan RPC'de null döner (yaş bilinmiyor).
  */
-export async function tokenYasi(okur, token, simdi = null) {
+export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
   try {
     const son = simdi ?? (await okur.getBlockNumber());
-    const var_ = async (b) => { const k = await okur.getCode({ address: token, blockNumber: b }); return !!k && k !== "0x"; };
+    // Her yoklamada USDC'nin (2023'ten beri var) kodu da okunur: boş dönerse RPC o bloğun durumunu tutmuyordur
+    // (arşiv değil) ve yaş "bilinmiyor" sayılır; aksi halde eski bir token yanlışlıkla "yeni" görünürdü.
+    const var_ = async (b) => {
+      const [k, ref] = await Promise.all([okur.getCode({ address: token, blockNumber: b }), referans ? okur.getCode({ address: referans, blockNumber: b }) : "0x01"]);
+      if (!ref || ref === "0x") throw new Error("RPC has no historical state");
+      return !!k && k !== "0x";
+    };
     const alt = son > 60n * GUN ? son - 60n * GUN : 0n;
     if (await var_(alt)) return { eski: true, yasGun: null, olusturmaBlok: null };
     let lo = alt, hi = son; // lo: kod yok, hi: kod var
