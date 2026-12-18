@@ -260,4 +260,4 @@ try { await import("./midnight-oku.mjs"); } catch (e) { console.log("midnight-ok
 try { await import("./morpho-piyasalar.mjs"); } catch (e) { console.log("morpho-piyasalar failed", e.message); }
 try { await import("./weth-piyasa-oku.mjs"); } catch (e) { console.log("weth-piyasa-oku failed", e.message); }
 try { await import("./odeme-secenek.mjs"); } catch (e) { console.log("odeme-secenek failed", e.message); }
-try { await import("./ajan-profil.mjs"); } catch (e) { console.log("ajan-profil failed", e.message); }
+try { await import("./ajan-talep.mjs"); } catch (e) { console.log("ajan-talep failed", e.message); }
