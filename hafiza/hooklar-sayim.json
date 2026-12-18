@@ -1,0 +1,102 @@
+{
+ "guncelleme": "2026-12-18T15:37:51.127Z",
+ "pencereGun": [
+  30,
+  8
+ ],
+ "kaynakRug": 411,
+ "hooklar": {
+  "0xbdf938149ac6a781f94faa0ed45e6a0e984c6544": {
+   "havuz": 15970,
+   "rug": 0
+  },
+  "0x0000000000000000000000000000000000000000": {
+   "havuz": 2457,
+   "rug": 258
+  },
+  "0xf8df392d399af9c1235b02e5df8c56fedb7978cc": {
+   "havuz": 2430,
+   "rug": 0
+  },
+  "0x0469a4bd3724dc86c9542f4694c976da13c450c0": {
+   "havuz": 2315,
+   "rug": 0
+  },
+  "0x5e320ea6278107968c119942e57d876c5f922acc": {
+   "havuz": 1804,
+   "rug": 0
+  },
+  "0xb429d62f8f3bffb98cdb9569533ea23bf0ba28cc": {
+   "havuz": 1691,
+   "rug": 0
+  },
+  "0x0d9ddcc907658e3c61318d0f979f978e600aa880": {
+   "havuz": 289,
+   "rug": 0
+  },
+  "0x9c7155d7216454d9d894f792c8b5c564f2c66acc": {
+   "havuz": 249,
+   "rug": 0
+  },
+  "0xa160d8443180173605ad8f0aacbfd235c54d2888": {
+   "havuz": 91,
+   "rug": 0
+  },
+  "0xa1a5248da88ca5668487f7583f53fff0fc052888": {
+   "havuz": 89,
+   "rug": 0
+  },
+  "0xa136a61364d2b2f728799366ecabd95ec82a2888": {
+   "havuz": 63,
+   "rug": 0
+  },
+  "0x1f91c998e7c2f4b690d75bdbf6502bdcd6e02acc": {
+   "havuz": 47,
+   "rug": 0
+  },
+  "0xa2967710f6bd5c39a82beea75556a57160e82888": {
+   "havuz": 36,
+   "rug": 0
+  },
+  "0x588c683ecc450f8b2aadb13d7f63792b840425dc": {
+   "havuz": 31,
+   "rug": 0
+  },
+  "0x93a77d84b915f4ddc277584e3f65d4255a072888": {
+   "havuz": 27,
+   "rug": 0
+  },
+  "0x9811f10cd549c754fa9e5785989c422a762c28cc": {
+   "havuz": 22,
+   "rug": 0
+  },
+  "0xa12a1493876ae0a617f1e672f94f7885ee862888": {
+   "havuz": 18,
+   "rug": 0
+  },
+  "0xbb7784a4d481184283ed89619a3e3ed143e1adc0": {
+   "havuz": 17,
+   "rug": 0
+  },
+  "0x3e6b46810b1fd5085086fd1417e8adb02f34a044": {
+   "havuz": 17,
+   "rug": 0
+  },
+  "0x6b9d4fafb166548e20c2d0d1fb180098a8808088": {
+   "havuz": 9,
+   "rug": 0
+  },
+  "0x9ab821df794d93f985bba88691684ec4234b65cf": {
+   "havuz": 9,
+   "rug": 0
+  },
+  "0xab4336dc7e479a2fdaa63be5cbfc97fec77e60cc": {
+   "havuz": 6,
+   "rug": 0
+  },
+  "0x6bed2bd016356fbdd9942b545e2f5e9d01ab00cc": {
+   "havuz": 5,
+   "rug": 0
+  }
+ }
+}
