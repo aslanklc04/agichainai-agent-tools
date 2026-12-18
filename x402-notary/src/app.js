@@ -35,7 +35,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.16.3";
+export const SURUM = "1.16.4";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -715,6 +715,19 @@ export function uygulamaKur(ay) {
   app.get("/token-check", (c) => tcIsle(c, String(c.req.query("token") || "")));
   app.post("/token-check", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return tcIsle(c, String((g && g.token) || c.req.query("token") || "")); });
   // Ücretsiz önizleme: hüküm, puan ve risk kodları (ayrıntısız), IP başına günlük sınır.
+  // Teşhis: arşiv RPC'leri geçmiş blok okuyabiliyor mu (adres/kişisel veri yok)
+  app.get("/diag/archive", async (c) => {
+    const urller = ay.arsivRpc || ["https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://1rpc.io/base", "https://base.drpc.org", "https://mainnet.base.org"];
+    const son = await okur.getBlockNumber();
+    const eski = "0x" + (son - 2_000_000n).toString(16);
+    const govde = (id) => ({ jsonrpc: "2.0", id, method: "eth_getCode", params: [ay.lp.usdc, eski] });
+    const sonuc = await Promise.all(urller.map(async (u) => {
+      const tek = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde(1)), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => (j.result ? "ok len " + j.result.length : JSON.stringify(j.error).slice(0, 120))).catch((e) => "fetch " + e.message);
+      const toplu = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([govde(1), govde(2)]), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => (Array.isArray(j) ? j.map((x) => (x.result ? "ok" : JSON.stringify(x.error).slice(0, 80))).join("|") : JSON.stringify(j).slice(0, 120))).catch((e) => "fetch " + e.message);
+      return { rpc: u.replace(/\/\/([^/]+)\/.*$/, "//$1"), tek, toplu };
+    }));
+    return json(c, { blok: String(son), sonuc });
+  });
   app.get("/token-check/lite", async (c) => {
     const token = String(c.req.query("token") || "");
     if (!/^0x[0-9a-fA-F]{40}$/.test(token)) return json(c, { error: "add ?token=0x… (ERC-20 address on Base)" }, 400);
