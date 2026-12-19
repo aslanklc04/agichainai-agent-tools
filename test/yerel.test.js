@@ -148,7 +148,7 @@ test("MCP server lists and calls tools", async () => {
   const client = new Client({ name: "t", version: "1" });
   await client.connect(b);
   const list = await client.listTools();
-  assert.equal(list.tools.length, 23); // 21 + agi_borrow_quote, agi_borrow_health (0.9.0)
+  assert.equal(list.tools.length, 25); // 23 + agi_agent_check, agi_agent_check_lite (0.10.0)
   const r = await client.callTool({ name: "agi_market_info", arguments: {} });
   assert.ok(JSON.parse(r.content[0].text).priceEth > 0);
   const e = await client.callTool({ name: "agi_buy", arguments: { ethAmount: "0.001" } });

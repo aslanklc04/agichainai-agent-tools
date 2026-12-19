@@ -15,6 +15,7 @@ Lets AI agents use the **AGI token on Base mainnet**. One shared set of 13 tools
 When the owner asks "how much can I borrow against my BTC without selling it?" or "is my crypto loan safe?":
 
 - `agi_borrow_quote` (free): live Morpho Blue numbers for cbBTC, WBTC or WETH collateral: max USDC loan (70% loan-to-value cap; liquidation at 86%), suggested amount, the one-time 2% fee, USDC received, variable APY, liquidation price, and a prefilled [agichainai.com/borrow](https://agichainai.com/borrow/) link. The owner opens it, checks the numbers and signs in their own wallet (one signature with a smart wallet).
+- `agi_agent_check` ($0.01) and `agi_agent_check_lite` (free): counterparty record before your agent pays another agent or x402 service: TRUSTED / OK / WEAK / UNPROVEN / AVOID with trust (distinct and returning paying customers, 14 days of Base USDC settlement), performance and speed (daily unpaid checks of the endpoint), expertise and record (OFAC, ScamSniffer, rug pulls).
 - `agi_borrow_health` (free): any Morpho Blue loan in these markets, whichever app opened it: loan-to-value, liquidation price, risk level and what to do.
 - Raw HTTP: `GET https://agichainai-notary.aslanklc04.workers.dev/borrow/quote?market=base-cbbtc&collateral=0.5` and `/borrow/health?address=0x…`.
 - Non-custodial: AGIChainAI never holds funds and the tools never sign. Liquidation risk is real; not financial advice.
