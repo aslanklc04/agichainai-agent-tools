@@ -1,0 +1,48 @@
+{
+ "tablo": [
+  {
+   "karar": "TRUSTED",
+   "n": 0,
+   "aktif": null,
+   "uc": null,
+   "geriGelen": null,
+   "medMusteri": null,
+   "toplamUsd": 0
+  },
+  {
+   "karar": "OK",
+   "n": 42,
+   "aktif": 100,
+   "uc": 100,
+   "geriGelen": 95.2,
+   "medMusteri": 21,
+   "toplamUsd": 74696
+  },
+  {
+   "karar": "WEAK",
+   "n": 244,
+   "aktif": 77.9,
+   "uc": 34,
+   "geriGelen": 46.7,
+   "medMusteri": 2,
+   "toplamUsd": 73098909
+  },
+  {
+   "karar": "UNPROVEN",
+   "n": 2011,
+   "aktif": 16.4,
+   "uc": 1.7,
+   "geriGelen": 3.5,
+   "medMusteri": 0,
+   "toplamUsd": 836
+  }
+ ],
+ "olcut": {
+  "G1": false,
+  "G2": false,
+  "G3": true,
+  "G4": true
+ },
+ "satici": 2297,
+ "hata": 0
+}
