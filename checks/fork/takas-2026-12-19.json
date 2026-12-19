@@ -1,15 +1,15 @@
 {
- "at": "2026-12-19T21:19:24.957Z",
+ "at": "2026-12-19T21:20:42.540Z",
  "testler": [
   {
    "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
    "ok": true,
-   "not": "karar ALLOW (Token Check CAUTION); 38183696465382655531 AERO-wei geldi (asgari 37424509056348131163); ücret alıcısına 0.00001 ETH"
+   "not": "karar ALLOW (Token Check CAUTION); 38118673113995934960 AERO-wei geldi (asgari 37380221615630130871); ücret alıcısına 0.00001 ETH"
   },
   {
    "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
    "ok": true,
-   "not": "0.009974885289614915 ETH geri geldi (asgari 0.009775391497927838); ücret 0.000009984874157757 ETH (oran 0.100%)"
+   "not": "0.009966255370386227 ETH geri geldi (asgari 0.009766934662404577); ücret 0.000009976236095692 ETH (oran 0.100%)"
   },
   {
    "ad": "dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez",
@@ -18,18 +18,18 @@
   },
   {
    "ad": "OpenOcean yolu: 0,01 ETH'lik alım (KyberSwap'a erişilemediğinde kullanılan sağlayıcı)",
-   "ok": false,
-   "hata": "Swap route unavailable (OpenOcean): HTTP 403"
+   "ok": true,
+   "not": "38007480992835111547 AERO-wei geldi (asgari 37247331372978409316); ücret alıcısına 0.000008 ETH"
   },
   {
    "ad": "Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)",
    "ok": true,
-   "not": "alım: 38181418101372776447 AERO-wei (ücret alıcısı ETH +0, AERO +32486692078245104); satış: 0.009975682920277337 ETH geri (ücret alıcısı ETH +0.000008487819570008, AERO toplam +32486692078245104)"
+   "not": "alım: 38112193942485805316 AERO-wei (ücret alıcısı ETH +0, AERO +32427792643756690); satış: 0.009965449752641418 ETH geri (ücret alıcısı ETH +0.000008479113118394, AERO toplam +32427792643756690)"
   },
   {
    "ad": "USDC ile alım ve USDC karşılığında satış (Velora)",
    "ok": true,
-   "not": "10 USDC → 24517798363331988074 AERO-wei → 9.970895 USDC geri"
+   "not": "10 USDC → 24439948082902851876 AERO-wei → 9.959208 USDC geri"
   }
  ]
 }
