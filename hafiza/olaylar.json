@@ -1,8 +1,63 @@
 {
- "guncelleme": "2026-12-18T16:23:32.834Z",
+ "guncelleme": "2026-12-19T07:24:43.638Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-18",
+   "ad": "TokenWorks",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Arbitrary External Call",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-18",
+   "ad": "stBNB",
+   "tutarUsd": 43166,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Unbacked Mint",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-18",
+   "ad": "Auric Network",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Improper Access Control",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-17",
+   "ad": "BFZ",
+   "tutarUsd": 127300,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-17",
+   "ad": "Flex",
+   "tutarUsd": 1180.53,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-17",
    "ad": "Drift Trade",
