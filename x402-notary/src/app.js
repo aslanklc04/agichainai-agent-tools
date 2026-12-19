@@ -1,4 +1,5 @@
 import { isAddress } from "viem";
+import { pozisyonBayraklari, tokenRiskiVar } from "./cikis-bayrak.js";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
 import { hafizaYukle } from "./hafiza.js";
@@ -1054,14 +1055,10 @@ export function uygulamaKur(ay) {
   const xRapor = (cuzdan, r) => {
     const held = r.olcum.positions.filter((p) => p.held).map((p) => {
       // Token riski (dolandırıcılık işaretleri) ile pozisyon büyüklüğünden doğan sığ likidite ayrı tutulur.
-      const flags = [];
-      if (p.sellable === false) flags.push("SELL_BLOCKED");
-      if ((p.sellTaxPct ?? 0) > 10) flags.push("HIGH_SELL_TAX");
-      if (p.rugRisk === "HIGH" || p.rugRisk === "NO_LIQUIDITY") flags.push("LIQUIDITY_REMOVABLE");
-      if (p.sellable && (p.exitLossPct ?? 0) > 20) flags.push("LOW_EXIT_LIQUIDITY");
-      return { ...p, flags };
+      // NO_LIQUIDITY (V2/V3/Aerodrome havuzu yok) artık token riski değil: Token Check v2 ile tutarlı (src/cikis-bayrak.js)
+      return { ...p, flags: pozisyonBayraklari(p) };
     });
-    const tokenRiski = (p) => p.flags.some((f) => f !== "LOW_EXIT_LIQUIDITY");
+    const tokenRiski = (p) => tokenRiskiVar(p.flags);
     return {
       wallet: getAddress(cuzdan),
       summary: { positions: held.length, sellable: held.filter((p) => p.sellable).length, blocked: held.filter((p) => p.sellable === false).length, tokenRisk: held.filter(tokenRiski).length, lowExitLiquidity: held.filter((p) => p.flags.includes("LOW_EXIT_LIQUIDITY")).length, exitValueEth: Math.round(held.reduce((a, p) => a + (p.exitValueEth || 0), 0) * 1e8) / 1e8, exitValueUsd: r.olcum.ethUsd ? Math.round(held.reduce((a, p) => a + (p.exitValueEth || 0), 0) * r.olcum.ethUsd * 100) / 100 : null },
