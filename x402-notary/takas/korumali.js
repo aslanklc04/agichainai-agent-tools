@@ -27,9 +27,16 @@ export function karar(kontrol, { kabulRisk = false } = {}) {
 }
 
 async function kyber(yol, init = {}, fetchFn = fetch) {
+  // 403/429: KyberSwap'ın hız sınırı; kısa beklemeyle iki kez daha dene
+  for (let d = 0; ; d++) {
+    try { return await kyberTek(yol, init, fetchFn); }
+    catch (e) { if (d >= 2 || !/Forbidden|429|403|rate/i.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 1500 * (d + 1))); }
+  }
+}
+async function kyberTek(yol, init = {}, fetchFn = fetch) {
   const r = await fetchFn(KYBER + yol, { ...init, headers: { "x-client-id": ISTEMCI, accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers || {}) }, signal: AbortSignal.timeout(10000) });
   const j = await r.json().catch(() => null);
-  if (!r.ok || !j || j.code !== 0) { const e = new Error("Swap route unavailable: " + ((j && (j.message || j.msg)) || "HTTP " + r.status)); e.rota = true; throw e; }
+  if (!r.ok || !j || j.code !== 0) { const e = new Error("Swap route unavailable: " + ((j && (j.message || j.msg)) || "HTTP " + r.status) + (r.status ? ` (HTTP ${r.status}${j && j.code ? ", code " + j.code : ""})` : "")); e.rota = true; throw e; }
   return j.data;
 }
 
