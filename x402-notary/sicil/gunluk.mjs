@@ -1,7 +1,8 @@
 // Ajan sicili — günlük güncelleme (GitHub Actions; salt okuma: hiçbir şey imzalamaz, ödemez, kimseye yazmaz).
 //
 // Hangi veri? Yalnız taklidi pahalı olanlar ağır basar:
-//  - YERLEŞİK ÖDEME (zincir): Coinbase Bazaar'daki her x402 satıcısının (payTo) son 14 günde Base'de aldığı USDC:
+//  - YERLEŞİK ÖDEME (zincir): Coinbase Bazaar'daki her x402 satıcısının (payTo) son 14 günde Base'de aldığı USDC
+//    (yalnız ≤100 $ transferler; büyük transferler hizmet ödemesi sayılmaz):
 //    farklı ödeyen, GERİ GELEN müşteri (≥2 farklı günde ödeyen), gelir, yoğunlaşma (en büyük ödeyenin payı).
 //    Çok sayıda satıcıya ödeme yapan tarayıcı/endeksleyici cüzdanlar (≥50 satıcı) "müşteri" sayılmaz.
 //  - ÖLÇÜM (bizim): her satıcının bir uç noktasını ödemesiz yoklarız: 402 dönüyor mu, ödeme şartları okunuyor mu,
@@ -116,6 +117,8 @@ export async function odemeHam(saticilar, { gun = GUN_SAY, sureDk = 32 } = {}) {
       const kime = "0x" + l.topics[2].slice(26), kimden = "0x" + l.topics[1].slice(26);
       if (kimden === kime) continue;
       const m = kayit.get(kime); if (!m) continue;
+      // x402 hizmet ödemeleri küçüktür; 100 $ üstü transferler (borsa, hazine, maaş vb.) hizmet geliri sayılmaz
+      if (parseInt(l.data, 16) > 100e6) continue;
       const g = Math.floor((parseInt(l.blockNumber, 16) - bas) / 43200);
       const o = m.get(kimden) || new Map(); o.set(g, (o.get(g) || 0) + parseInt(l.data, 16) / 1e6); m.set(kimden, o);
     }
