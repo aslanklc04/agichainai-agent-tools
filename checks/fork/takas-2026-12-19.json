@@ -1,15 +1,15 @@
 {
- "at": "2026-12-19T20:09:08.798Z",
+ "at": "2026-12-19T20:10:30.483Z",
  "testler": [
   {
    "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
    "ok": true,
-   "not": "karar ALLOW (Token Check CAUTION); 38786196708689182720 AERO-wei geldi (asgari 38010472774515399064); ücret alıcısına 0.00001 ETH"
+   "not": "karar ALLOW (Token Check CAUTION); 38800080725230317674 AERO-wei geldi (asgari 38028181091296589741); ücret alıcısına 0.00001 ETH"
   },
   {
    "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
    "ok": true,
-   "not": "0.009975435142626221 ETH geri geldi (asgari 0.009775931309091279); ücret 0.000009985425536854 ETH (oran 0.100%)"
+   "not": "0.009977091169401775 ETH geri geldi (asgari 0.009777554751949485); ücret 0.000009987083769432 ETH (oran 0.100%)"
   },
   {
    "ad": "dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez",
@@ -24,7 +24,7 @@
   {
    "ad": "Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)",
    "ok": true,
-   "not": "alım: 38763568731838121275 AERO-wei (ücret alıcısı ETH +0, AERO +0); satış: 0.009968952995527 ETH geri (ücret alıcısı ETH +0); ücret Velora'nın ücret alanında birikiyorsa doğrudan cüzdana düşmeyebilir"
+   "not": "alım: 38575834410441854172 AERO-wei (ücret alıcısı ETH +0, AERO +32822281530405981); satış: 0.009919635959954176 ETH geri (ücret alıcısı ETH +0.000008440132168709, AERO toplam +32822281530405981)"
   }
  ]
 }
