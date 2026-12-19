@@ -38,7 +38,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.18.1";
+export const SURUM = "1.18.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -415,7 +415,7 @@ export function uygulamaKur(ay) {
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
       `- GET /agent-check?q=<0x address | domain | URL> -> counterparty record before your agent pays another agent or x402 service: TRUSTED / OK / WEAK / UNPROVEN / AVOID, trust (distinct and returning paying customers, 14 days of Base USDC settlement, indexers excluded), performance and speed (our daily unpaid checks of the endpoint), expertise, record (OFAC, ScamSniffer, rug pulls). Full check adds a live probe. UNPROVEN means no paid history yet, not fraud. $${AC_USD}`,
       "- GET /agent-check/lite?q=... -> verdict, score and key numbers. Free, daily limit.",
-      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=<wei>&taker=0x… -> guarded swap on Base: runs the token check first; DANGER returns no transaction at all; otherwise returns an unsigned, best-route (KyberSwap) transaction with slippage limit for your wallet to sign. Fee ${TAKAS_KURAL.ucretBps / 100}%, taken inside the swap by the aggregator (KyberSwap, or OpenOcean as fallback) and shown in the response. Free to call; non-custodial.`,
+      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=<wei>&taker=0x… -> guarded swap on Base: runs the token check first; DANGER returns no transaction at all; otherwise returns an unsigned, best-route (KyberSwap) transaction with slippage limit for your wallet to sign. Fee ${TAKAS_KURAL.ucretBps / 100}%, taken inside the swap by the aggregator router (Velora/ParaSwap; KyberSwap and OpenOcean as fallbacks) and shown in the response. Free to call; non-custodial.`,
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
       `- GET /lp-lock?token=0x... -> burned / locked / removable LP share per pool. ${d(LP_USD)}`,
@@ -842,21 +842,6 @@ export function uygulamaKur(ay) {
   });
   // ───────── Korumalı Takas: önce Token Check v2, sonra imzaya hazır KyberSwap işlemi (tehlikelide işlem yok) ─────────
   const TAKAS_UCRET_ALICI = ay.swapFeeReceiver || "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
-  // Geçici teşhis: hangi takas toplayıcıları Worker'dan gelen isteğe cevap veriyor (salt okuma fiyat sorguları)
-  app.get("/diag/aggregators", async (c) => {
-    const ETH = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE", AERO = "0x940181a94A35A4569E4529A3CDfB74e38FD98631", W = "0x4200000000000000000000000000000000000006";
-    const dene = async (ad, url, init) => { const t = Date.now(); try { const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) }); const g = (await r.text()).slice(0, 140); return { ad, status: r.status, ms: Date.now() - t, govde: g }; } catch (e) { return { ad, hata: e.message }; } };
-    const sonuc = await Promise.all([
-      dene("kyberswap", `https://aggregator-api.kyberswap.com/base/api/v1/routes?tokenIn=${ETH}&tokenOut=${AERO}&amountIn=10000000000000000`, { headers: { "x-client-id": "agichainai-guarded-swap" } }),
-      dene("openocean", `https://open-api.openocean.finance/v4/base/quote?inTokenAddress=${ETH}&outTokenAddress=${AERO}&amountDecimals=10000000000000000&gasPriceDecimals=10000000`),
-      dene("velora", `https://api.paraswap.io/prices?srcToken=${ETH}&destToken=${AERO}&amount=10000000000000000&srcDecimals=18&destDecimals=18&side=SELL&network=8453&version=6.2`),
-      dene("odos", "https://api.odos.xyz/sor/quote/v2", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chainId: 8453, inputTokens: [{ tokenAddress: "0x0000000000000000000000000000000000000000", amount: "10000000000000000" }], outputTokens: [{ tokenAddress: AERO, proportion: 1 }], userAddr: "0x000000000000000000000000000000000a11ce01", slippageLimitPercent: 1 }) }),
-      dene("lifi", `https://li.quest/v1/quote?fromChain=8453&toChain=8453&fromToken=${W}&toToken=${AERO}&fromAmount=10000000000000000&fromAddress=0x000000000000000000000000000000000a11ce01`),
-      dene("0x", `https://api.0x.org/swap/allowance-holder/price?chainId=8453&sellToken=${ETH}&buyToken=${AERO}&sellAmount=10000000000000000`, { headers: { "0x-version": "v2" } }),
-      dene("1inch", `https://api.1inch.dev/swap/v6.0/8453/quote?src=${ETH}&dst=${AERO}&amount=10000000000000000`),
-    ]);
-    return json(c, sonuc);
-  });
   app.get("/swap/guarded", async (c) => {
     const q = (k) => c.req.query(k);
     const ip = c.req.header("CF-Connecting-IP") || "";
