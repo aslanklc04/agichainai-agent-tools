@@ -1,0 +1,39 @@
+# Korumalı Takas testleri: gerçek Base durumunun yerel kopyası (anvil) ve gerçek KyberSwap rotaları.
+# Anahtar yok, imza yok; hiçbir işlem gerçek ağa gitmez. Sonuç checks/fork/takas-<tarih>.json olarak dala yazılır.
+name: Swap fork test
+on:
+  push:
+    branches: ["rd/**"]
+    paths: ["x402-notary/takas/**", "x402-notary/test/takas-catal.mjs", ".github/workflows/swap-fork-test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: swapfork-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm ci --no-audit --no-fund
+        working-directory: x402-notary
+      - name: Start the fork and test
+        working-directory: x402-notary
+        run: |
+          mkdir -p ../checks/fork
+          anvil --fork-url https://base-rpc.publicnode.com --fork-retry-backoff 1000 --retries 10 --compute-units-per-second 100 --hardfork osaka --port 8545 > anvil.log 2>&1 &
+          for i in $(seq 1 40); do curl -s -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
+          node test/korumali-takas.mjs
+          export CIKTI=../checks/fork/takas-$(date -u +%F).json
+          node test/takas-catal.mjs || { tail -40 anvil.log; echo FAIL > /tmp/fail; }
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checks/fork || true
+          git diff --cached --quiet || { git commit -q -m "swap fork test: $(date -u +%F)"; git pull --rebase -q; git push -q; }
+          test ! -f /tmp/fail

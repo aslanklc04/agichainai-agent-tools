@@ -1,0 +1,84 @@
+// Korumalı Takas (guarded swap): ajan "şu tokenı al/sat" der; önce Token Check v2 çalışır, karar verilir, karar
+// izin veriyorsa en iyi rota (KyberSwap toplayıcısı) ile imzaya hazır işlem döner. Tehlikeli tokenda işlem HİÇ ÜRETİLMEZ.
+// Saklamasız: biz hiçbir şey imzalamayız ya da göndermeyiz; işlemi ajanın kendi cüzdanı imzalar.
+// Ücret: KyberSwap'ın yerleşik entegratör ücreti (bps), ETH cinsinden, işlem içinde ve yanıtta açıkça yazılı.
+import { getAddress, encodeFunctionData, parseAbi } from "viem";
+
+export const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+const KYBER = "https://aggregator-api.kyberswap.com/base/api/v1";
+const ISTEMCI = "agichainai-guarded-swap";
+const ERC20 = parseAbi(["function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function decimals() view returns (uint8)"]);
+
+export const KURAL = {
+  ucretBps: 10, // %0,1
+  varsayilanKaymaBps: 100, // %1
+  azamiKaymaBps: 1000,
+  azamiFiyatEtkisi: 0.05, // %5 üstü: işaretle
+};
+
+/** Token Check sonucundan karar. */
+export function karar(kontrol, { kabulRisk = false } = {}) {
+  const kodlar = new Set((kontrol.risks || []).map((r) => r.code));
+  if (kontrol.verdict === "DANGER") return { decision: "BLOCK", reason: "Token check verdict DANGER: " + (kontrol.risks || []).filter((r) => r.level === "danger").map((r) => r.code).join(", "), buildTx: false };
+  if (kontrol.verdict === "SAFE" || kontrol.verdict === "CAUTION") return { decision: "ALLOW", reason: kontrol.verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly." : "No danger found; review the caution items.", buildTx: true };
+  // UNVERIFIED: satış simüle edilemedi
+  if (kodlar.has("V4_LAUNCHPAD_POOL")) return { decision: "ALLOW", reason: "Liquidity sits in a launchpad contract (cannot be pulled by the creator); sell was not simulated.", buildTx: true };
+  return { decision: "FLAG", reason: "Could not verify that this token can be sold. Pass acceptRisk=true to get the transaction anyway.", buildTx: !!kabulRisk };
+}
+
+async function kyber(yol, init = {}, fetchFn = fetch) {
+  // 403/429: KyberSwap'ın hız sınırı; kısa beklemeyle iki kez daha dene
+  for (let d = 0; ; d++) {
+    try { return await kyberTek(yol, init, fetchFn); }
+    catch (e) { if (d >= 2 || !/Forbidden|429|403|rate/i.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 1500 * (d + 1))); }
+  }
+}
+async function kyberTek(yol, init = {}, fetchFn = fetch) {
+  const r = await fetchFn(KYBER + yol, { ...init, headers: { "x-client-id": ISTEMCI, accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers || {}) }, signal: AbortSignal.timeout(10000) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.code !== 0) { const e = new Error("Swap route unavailable: " + ((j && (j.message || j.msg)) || "HTTP " + r.status) + (r.status ? ` (HTTP ${r.status}${j && j.code ? ", code " + j.code : ""})` : "")); e.rota = true; throw e; }
+  return j.data;
+}
+
+/**
+ * @param p { token, side: "buy"|"sell", amount (wei, string), taker, slippageBps?, acceptRisk?, feeReceiver }
+ * @param kontrolEt async (token) => Token Check v2 sonucu
+ */
+export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
+  const token = getAddress(p.token), taker = getAddress(p.taker);
+  const yon = p.side === "sell" ? "sell" : "buy";
+  const miktar = BigInt(p.amount);
+  if (miktar <= 0n) throw Object.assign(new Error("amount must be a positive integer in wei"), { kullanici: true });
+  const kayma = Math.min(KURAL.azamiKaymaBps, Math.max(1, Number(p.slippageBps || KURAL.varsayilanKaymaBps)));
+  const kontrol = await kontrolEt(token);
+  const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
+  const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
+  const temel = { decision: k.decision, reason: k.reason, side: yon, token, tokenCheck: ozet, fee: { bps: KURAL.ucretBps, paidIn: "ETH", receiver: p.feeReceiver } };
+  if (!k.buildTx) return { ...temel, transaction: null };
+
+  const tokenIn = yon === "buy" ? NATIVE : token, tokenOut = yon === "buy" ? token : NATIVE;
+  const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: miktar.toString(), feeAmount: String(KURAL.ucretBps), isInBps: "true", chargeFeeBy: yon === "buy" ? "currency_in" : "currency_out", feeReceiver: p.feeReceiver, gasInclude: "true", ...(p.excludeRFQ ? { excludeRFQSources: "true" } : {}) });
+  const rota = await kyber("/routes?" + q, {}, fetchFn);
+  const rs = rota.routeSummary;
+  const etki = rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null;
+  const insa = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
+  const router = getAddress(insa.routerAddress);
+  let onay = null;
+  if (yon === "sell") {
+    const izin = await okur.readContract({ address: token, abi: ERC20, functionName: "allowance", args: [taker, router] });
+    if (izin < miktar) onay = { to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [router, miktar] }), value: "0", note: `Approve the KyberSwap router to spend exactly ${miktar} of this token (not unlimited). Send this first.` };
+  }
+  const minCikis = (BigInt(insa.amountOut) * BigInt(10000 - kayma)) / 10000n;
+  const uyarilar = [];
+  if (etki !== null && etki > KURAL.azamiFiyatEtkisi) uyarilar.push(`Price impact plus fee about ${(etki * 100).toFixed(1)}%: the pool is thin for this size.`);
+  return {
+    ...temel,
+    decision: uyarilar.length && k.decision === "ALLOW" ? "ALLOW_WITH_WARNING" : k.decision,
+    warnings: uyarilar,
+    quote: { amountIn: insa.amountIn, amountOut: insa.amountOut, minAmountOut: minCikis.toString(), slippageBps: kayma, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, priceImpactPlusFee: etki, gasUsd: insa.gasUsd ?? rs.gasUsd ?? null, route: "KyberSwap aggregator" },
+    approval: onay,
+    transaction: { to: router, data: insa.data, value: String(insa.transactionValue ?? (yon === "buy" ? miktar : 0n)), from: taker, gas: insa.gas ? String(Math.ceil(Number(insa.gas) * 1.3)) : null },
+    expiresInSeconds: 60,
+    note: "Unsigned. Sign and send from the taker wallet. Refetch if older than ~60 s. The fee is taken inside the swap by the KyberSwap router and shown above; nothing else is charged.",
+  };
+}
