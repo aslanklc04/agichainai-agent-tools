@@ -79,6 +79,24 @@ await k("OpenOcean yolu: 0,01 ETH'lik alım (KyberSwap'a erişilemediğinde kull
   assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`);
   return `${gelen} AERO-wei geldi (asgari ${r.quote.minAmountOut}); ücret alıcısına ${formatEther(ucret)} ETH`;
 });
+await k("Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)", async () => {
+  const r = await korumaliTakas({ token: AERO, side: "buy", amount: String(10n ** 16n), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "velora" }, { okur, kontrolEt });
+  assert.equal(r.quote.route, "Velora (ParaSwap) aggregator");
+  const once = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] });
+  const u0 = await eth(UCRET_ALICI), a0 = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [UCRET_ALICI] });
+  await gonder(r.transaction);
+  const gelen = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] })) - once;
+  const ucretEth = (await eth(UCRET_ALICI)) - u0, ucretAero = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [UCRET_ALICI] })) - a0;
+  assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`);
+  const s = await korumaliTakas({ token: AERO, side: "sell", amount: gelen.toString(), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "velora" }, { okur, kontrolEt });
+  if (s.approval) await gonder(s.approval);
+  const e0 = await eth(TAKER), u1 = await eth(UCRET_ALICI);
+  const rc = await gonder(s.transaction);
+  const geri = (await eth(TAKER)) - e0 + rc.gasUsed * rc.effectiveGasPrice;
+  const ucret2 = (await eth(UCRET_ALICI)) - u1;
+  assert.ok(geri >= BigInt(s.quote.minAmountOut), `geri ${geri} < asgari ${s.quote.minAmountOut}`);
+  return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}); ücret Velora'nın ücret alanında birikiyorsa doğrudan cüzdana düşmeyebilir`;
+});
 if (process.env.CIKTI) writeFileSync(process.env.CIKTI, JSON.stringify(sonuc, null, 1));
 console.log(hata ? `takas-catal: ${hata} hata` : `takas-catal: ${sonuc.testler.length}/${sonuc.testler.length}`);
 process.exit(hata ? 1 : 0);
