@@ -45,7 +45,22 @@ ok("karar tablosu: DANGER→BLOCK, SAFE/CAUTION→ALLOW, V4 launchpad→ALLOW, d
   const u = new URL(ist.find((x) => x.includes("openocean")));
   assert.equal(r.quote.route, "OpenOcean aggregator"); assert.equal(r.transaction.to, ROUTER); assert.equal(r.quote.minAmountOut, "4950");
   assert.equal(u.searchParams.get("referrer"), FEE); assert.equal(u.searchParams.get("referrerFee"), "0.1"); assert.equal(u.searchParams.get("slippage"), "1"); assert.equal(u.searchParams.get("account").toLowerCase(), TAKER.toLowerCase());
-  assert.ok(Math.abs(r.quote.priceImpactPlusFee - 0.003) < 1e-9); assert.equal(r.fee.paidIn, "ETH");
+  assert.ok(Math.abs(r.quote.priceImpactPlusFee - 0.003) < 1e-9); assert.equal(r.fee.paidIn, "the asset you send");
   ok("KyberSwap erişilemezse OpenOcean: ücret alıcısı referrer, %0,1, kayma %1, asgari çıkış sağlayıcıdan");
 }
+{
+  istekler = [];
+  const r = await korumaliTakas({ token: TOKEN, side: "buy", with: "usdc", amount: "50000000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(0n), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() });
+  const u = new URL(istekler[0].url);
+  assert.equal(u.searchParams.get("tokenIn"), "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"); assert.equal(u.searchParams.get("tokenOut"), TOKEN);
+  assert.ok(r.approval && r.approval.to === "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"); assert.equal(r.transaction.value, "0"); assert.equal(r.with, "USDC");
+  ok("USDC ile alım: USDC→token, önce USDC için tam miktar onayı, ETH gönderilmez");
+}
+{
+  istekler = [];
+  await korumaliTakas({ token: TOKEN, side: "sell", with: "cbBTC", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(10n ** 30n), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() });
+  assert.equal(new URL(istekler[0].url).searchParams.get("tokenOut"), "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf");
+  ok("cbBTC karşılığında satış");
+}
+{ await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", with: "DOGE", amount: "1", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /with must be/); ok("desteklenmeyen karşılık varlığı reddedilir"); }
 console.log(`korumali-takas: ${n}/${n}`);

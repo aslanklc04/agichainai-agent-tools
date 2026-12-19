@@ -5,6 +5,13 @@
 import { getAddress, encodeFunctionData, parseAbi } from "viem";
 
 export const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+// Ödeme/karşılık varlığı (Base). USDT Base'de köprülenmiş sürümdür (Tether'in doğrudan çıkardığı değil).
+export const KARSILIK = {
+  ETH: { adres: NATIVE, ondalik: 18 },
+  USDC: { adres: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", ondalik: 6 },
+  USDT: { adres: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", ondalik: 6 },
+  CBBTC: { adres: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", ondalik: 8 },
+};
 const KYBER = "https://aggregator-api.kyberswap.com/base/api/v1";
 const ISTEMCI = "agichainai-guarded-swap";
 const ERC20 = parseAbi(["function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function decimals() view returns (uint8)"]);
@@ -50,13 +57,17 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const miktar = BigInt(p.amount);
   if (miktar <= 0n) throw Object.assign(new Error("amount must be a positive integer in wei"), { kullanici: true });
   const kayma = Math.min(KURAL.azamiKaymaBps, Math.max(1, Number(p.slippageBps || KURAL.varsayilanKaymaBps)));
+  const kv = String(p.with || "ETH").toUpperCase();
+  const karsilik = KARSILIK[kv];
+  if (!karsilik) throw Object.assign(new Error("with must be one of ETH, USDC, USDT, cbBTC"), { kullanici: true });
+  if (karsilik.adres.toLowerCase() === token.toLowerCase()) throw Object.assign(new Error("token and the asset you pay/receive with are the same"), { kullanici: true });
   const kontrol = await kontrolEt(token);
   const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
   const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
-  const temel = { decision: k.decision, reason: k.reason, side: yon, token, tokenCheck: ozet, fee: { bps: KURAL.ucretBps, receiver: p.feeReceiver } };
+  const temel = { decision: k.decision, reason: k.reason, side: yon, token, with: String(p.with || "ETH").toUpperCase(), tokenCheck: ozet, fee: { bps: KURAL.ucretBps, receiver: p.feeReceiver } };
   if (!k.buildTx) return { ...temel, transaction: null };
 
-  const tokenIn = yon === "buy" ? NATIVE : token, tokenOut = yon === "buy" ? token : NATIVE;
+  const tokenIn = yon === "buy" ? karsilik.adres : token, tokenOut = yon === "buy" ? token : karsilik.adres;
   // Sağlayıcı sırası: KyberSwap → Velora (ParaSwap) → OpenOcean. KyberSwap ve OpenOcean Cloudflare Worker trafiğini
   // 403 ile reddediyor (19 Ara ölçümü); canlıda Velora kullanılır (ücretin %85'i bize, doğrudan cüzdana: isDirectFeeTransfer). Hangisi kullanıldıysa yanıtta yazılır.
   const saglayicilar = ["kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["kyberswap", "velora", "openocean"];
@@ -76,9 +87,10 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const etki = r.etki;
   const router = getAddress(r.to);
   let onay = null;
-  if (yon === "sell") {
-    const izin = await okur.readContract({ address: token, abi: ERC20, functionName: "allowance", args: [taker, router] });
-    if (izin < miktar) onay = { to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [router, miktar] }), value: "0", note: `Approve the KyberSwap router to spend exactly ${miktar} of this token (not unlimited). Send this first.` };
+  if (tokenIn !== NATIVE) {
+    // Giren varlık ERC-20 ise (satılan token ya da USDC/USDT/cbBTC ile alım) yönlendiriciye tam miktar onayı
+    const izin = await okur.readContract({ address: tokenIn, abi: ERC20, functionName: "allowance", args: [taker, router] });
+    if (izin < miktar) onay = { to: tokenIn, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [router, miktar] }), value: "0", note: `Approve the swap router to spend exactly ${miktar} of ${tokenIn} (not unlimited). Send this first.` };
   }
   const minCikis = r.minOut != null ? BigInt(r.minOut) : (BigInt(insa.amountOut) * BigInt(10000 - kayma)) / 10000n;
   const uyarilar = [];
@@ -101,7 +113,7 @@ async function kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetc
   const rota = await kyber("/routes?" + q, {}, fetchFn);
   const rs = rota.routeSummary;
   const b = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
-  return { ad: "KyberSwap aggregator", to: b.routerAddress, data: b.data, value: String(b.transactionValue ?? (yon === "buy" ? miktar : 0n)), amountIn: b.amountIn, amountOut: b.amountOut, minOut: null, gas: b.gas, gasUsd: b.gasUsd ?? rs.gasUsd ?? null, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, etki: rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null, ucretCinsi: "ETH", ucretNotu: "Taken in ETH inside the swap by the KyberSwap router." };
+  return { ad: "KyberSwap aggregator", to: b.routerAddress, data: b.data, value: String(b.transactionValue ?? (tokenIn === NATIVE ? miktar : 0n)), amountIn: b.amountIn, amountOut: b.amountOut, minOut: null, gas: b.gas, gasUsd: b.gasUsd ?? rs.gasUsd ?? null, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, etki: rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null, ucretCinsi: "the ETH/stablecoin side of the trade", ucretNotu: "Taken inside the swap by the KyberSwap router." };
 }
 
 const OO = "https://open-api.openocean.finance/v4/base/swap";
@@ -117,7 +129,7 @@ async function openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur,
   }
   const v = j && j.data;
   if (!v || !v.to || !v.data || (j.code !== undefined && j.code !== 200)) { const e = new Error("Swap route unavailable (OpenOcean): " + ((j && (j.message || j.error)) || "HTTP " + durum)); e.rota = true; throw e; }
-  return { ad: "OpenOcean aggregator", to: v.to, data: v.data, value: String(v.value ?? "0"), amountIn: String(v.inAmount ?? miktar), amountOut: String(v.outAmount), minOut: v.minOutAmount != null ? String(v.minOutAmount) : null, gas: v.estimatedGas != null ? String(v.estimatedGas) : null, gasUsd: null, amountInUsd: null, amountOutUsd: null, etki: v.price_impact != null ? Math.max(0, -Number(String(v.price_impact).replace("%", "")) / 100) : null, ucretCinsi: tokenIn === NATIVE ? "ETH" : "the token you sell", ucretNotu: "Taken from the input amount inside the swap by the OpenOcean router; OpenOcean keeps 20% of this fee." };
+  return { ad: "OpenOcean aggregator", to: v.to, data: v.data, value: String(v.value ?? "0"), amountIn: String(v.inAmount ?? miktar), amountOut: String(v.outAmount), minOut: v.minOutAmount != null ? String(v.minOutAmount) : null, gas: v.estimatedGas != null ? String(v.estimatedGas) : null, gasUsd: null, amountInUsd: null, amountOutUsd: null, etki: v.price_impact != null ? Math.max(0, -Number(String(v.price_impact).replace("%", "")) / 100) : null, ucretCinsi: "the asset you send", ucretNotu: "Taken from the input amount inside the swap by the OpenOcean router; OpenOcean keeps 20% of this fee." };
 }
 
 const VELORA = "https://api.paraswap.io";

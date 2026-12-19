@@ -38,7 +38,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.18.2";
+export const SURUM = "1.19.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -415,7 +415,7 @@ export function uygulamaKur(ay) {
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
       `- GET /agent-check?q=<0x address | domain | URL> -> counterparty record before your agent pays another agent or x402 service: TRUSTED / OK / WEAK / UNPROVEN / AVOID, trust (distinct and returning paying customers, 14 days of Base USDC settlement, indexers excluded), performance and speed (our daily unpaid checks of the endpoint), expertise, record (OFAC, ScamSniffer, rug pulls). Full check adds a live probe. UNPROVEN means no paid history yet, not fraud. $${AC_USD}`,
       "- GET /agent-check/lite?q=... -> verdict, score and key numbers. Free, daily limit.",
-      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=<wei>&taker=0x… -> guarded swap on Base: runs the token check first; DANGER returns no transaction at all; otherwise returns an unsigned, best-route (KyberSwap) transaction with slippage limit for your wallet to sign. Fee ${TAKAS_KURAL.ucretBps / 100}%, taken inside the swap by the aggregator router (Velora/ParaSwap; KyberSwap and OpenOcean as fallbacks) and shown in the response. Free to call; non-custodial.`,
+      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=<smallest units>&taker=0x…[&with=ETH|USDC|USDT|cbBTC] -> guarded swap on Base, paying or receiving ETH, USDC, USDT (bridged) or cbBTC: runs the token check first; DANGER returns no transaction at all; otherwise returns an unsigned, best-route (KyberSwap) transaction with slippage limit for your wallet to sign. Fee ${TAKAS_KURAL.ucretBps / 100}%, taken inside the swap by the aggregator router (Velora/ParaSwap; KyberSwap and OpenOcean as fallbacks) and shown in the response. Free to call; non-custodial.`,
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
       `- GET /lp-lock?token=0x... -> burned / locked / removable LP share per pool. ${d(LP_USD)}`,
@@ -849,11 +849,11 @@ export function uygulamaKur(ay) {
     if (!s.ok) return json(c, { error: "daily limit reached for this IP" }, 429);
     const token = String(q("token") || ""), taker = String(q("taker") || "");
     if (!/^0x[0-9a-fA-F]{40}$/.test(token) || !/^0x[0-9a-fA-F]{40}$/.test(taker) || !/^[0-9]{1,40}$/.test(String(q("amount") || ""))) {
-      return json(c, { error: "need ?token=0x…&side=buy|sell&amount=<wei: ETH for buy, token units for sell>&taker=0x…[&slippageBps=100][&acceptRisk=true]", example: ay.publicUrl + "/swap/guarded?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631&side=buy&amount=10000000000000000&taker=0xYourWallet" }, 400);
+      return json(c, { error: "need ?token=0x…&side=buy|sell&amount=<smallest units of what you send: ETH/USDC/USDT/cbBTC when buying, the token when selling>&taker=0x…[&with=ETH|USDC|USDT|cbBTC][&slippageBps=100][&acceptRisk=true]", example: ay.publicUrl + "/swap/guarded?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631&side=buy&amount=10000000000000000&taker=0xYourWallet" }, 400);
     }
     try {
       const [hafiza] = await Promise.all([hafizaYukle()]);
-      const r = await korumaliTakas({ token, side: q("side"), amount: q("amount"), taker, slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), provider: q("provider"), feeReceiver: TAKAS_UCRET_ALICI }, { okur, kontrolEt: (t) => tokenKontrol(okur, ay.lp, t, undefined, hafiza, { arsiv: arsivOkur }) });
+      const r = await korumaliTakas({ token, side: q("side"), amount: q("amount"), taker, slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), provider: q("provider"), with: q("with"), feeReceiver: TAKAS_UCRET_ALICI }, { okur, kontrolEt: (t) => tokenKontrol(okur, ay.lp, t, undefined, hafiza, { arsiv: arsivOkur }) });
       return json(c, r);
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);

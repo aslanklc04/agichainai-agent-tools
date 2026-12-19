@@ -100,6 +100,29 @@ await k("Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan s
   assert.ok(ucret2 > 0n || ucretAero2 > ucretAero, "satışta ücret alıcısına hiçbir şey gelmedi");
   return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}, AERO toplam +${ucretAero2})`;
 });
+await k("USDC ile alım ve USDC karşılığında satış (Velora)", async () => {
+  // Test hesabına USDC: Morpho Blue'nun çataldaki bakiyesinden taklitle aktarım
+  const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", MORPHO = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb";
+  await rpc("anvil_impersonateAccount", [MORPHO]); await rpc("anvil_setBalance", [MORPHO, "0x" + (10n ** 18n).toString(16)]);
+  const TR = parseAbi(["function transfer(address,uint256) returns (bool)"]);
+  const { encodeFunctionData } = await import("viem");
+  const h = await rpc("eth_sendTransaction", [{ from: MORPHO, to: USDC, data: encodeFunctionData({ abi: TR, functionName: "transfer", args: [TAKER, 20_000_000n] }) }]);
+  await okur.waitForTransactionReceipt({ hash: h });
+  const r = await korumaliTakas({ token: AERO, side: "buy", with: "USDC", amount: "10000000", taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "velora" }, { okur, kontrolEt });
+  assert.ok(r.approval, "USDC onayı bekleniyordu");
+  await gonder(r.approval);
+  const a0 = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] });
+  await gonder(r.transaction);
+  const gelen = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] })) - a0;
+  assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`);
+  const s = await korumaliTakas({ token: AERO, side: "sell", with: "USDC", amount: gelen.toString(), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "velora" }, { okur, kontrolEt });
+  if (s.approval) await gonder(s.approval);
+  const u0 = await okur.readContract({ address: USDC, abi: ERC20, functionName: "balanceOf", args: [TAKER] });
+  await gonder(s.transaction);
+  const geri = (await okur.readContract({ address: USDC, abi: ERC20, functionName: "balanceOf", args: [TAKER] })) - u0;
+  assert.ok(geri >= BigInt(s.quote.minAmountOut), `geri ${geri} < asgari ${s.quote.minAmountOut}`);
+  return `10 USDC → ${gelen} AERO-wei → ${Number(geri) / 1e6} USDC geri`;
+});
 if (process.env.CIKTI) writeFileSync(process.env.CIKTI, JSON.stringify(sonuc, null, 1));
 console.log(hata ? `takas-catal: ${hata} hata` : `takas-catal: ${sonuc.testler.length}/${sonuc.testler.length}`);
 process.exit(hata ? 1 : 0);
