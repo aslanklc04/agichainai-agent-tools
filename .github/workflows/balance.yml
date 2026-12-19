@@ -1,0 +1,15 @@
+# Kurucu cüzdanlarının bakiyesini okur (salt okuma; hiçbir şey imzalamaz ya da göndermez).
+name: Balance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bakiye:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: node scripts/bakiye.mjs
