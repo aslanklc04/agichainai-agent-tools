@@ -84,12 +84,18 @@ async function paralel(dizi, n, f) {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < dizi.length) { const k = i++; try { await f(dizi[k]); } catch (e) { dizi[k].hata = String(e.shortMessage || e.message).slice(0, 140); } } }));
 }
+// Canlı Worker gibi launchpad hook'larını tanımak için 30 günlük hook sayımı (geri-test-b2 ile aynı; bayt kodu hafızası
+// burada verilmez, o ayrı satırlarda ölçülür)
+const HOOK_HAFIZA = (() => { try { return { ozet: { hooklar: JSON.parse(readFileSync(new URL("../../hafiza/hooklar-sayim.json", import.meta.url), "utf8")).hooklar } }; } catch { return null; } })();
 function istemci(blok) {
   const h = hx(blok);
   const sabitle = (method, p) => {
     p = [...(p || [])];
-    if (method === "eth_call" || method === "eth_getCode" || method === "eth_getBalance") p[1] = h;
-    else if (method === "eth_getStorageAt") p[2] = h;
+    // Yalnız "latest" sabitlenir (19 Ara düzeltmesi): önceden açık blok numaralı okumalar da b1'e sabitleniyordu; token yaşı
+    // araması 30 gün önceki kodu b1'de okuyup her tokenı "30 günden eski" sanıyordu → V4 araması atlanıyor, sonuç UNVERIFIED.
+    const son = (i) => p[i] === undefined || p[i] === "latest" || p[i] === "pending";
+    if ((method === "eth_call" || method === "eth_getCode" || method === "eth_getBalance") && son(1)) p[1] = h;
+    else if (method === "eth_getStorageAt" && son(2)) p[2] = h;
     else if (method === "eth_getBlockByNumber" && (p[0] === "latest" || p[0] === "pending")) p[0] = h;
     else if (method === "eth_blockNumber") return { sabit: h };
     return { p };
@@ -215,7 +221,7 @@ async function gunTara(gunNo, simdi, onceki) {
         h.fiyat = h.dN ? Number(h.dN.weth) / Number(h.e1.weth) : 1;
       }
       const blk = await ham("eth_getBlockByNumber", [hx(h.b1), false]);
-      const k = await tokenKontrol(istemci(h.b1), BASE_LP, h.token, Number(BigInt(blk.timestamp))).catch((e) => ({ verdict: "ERROR", risks: [] }));
+      const k = await tokenKontrol(istemci(h.b1), BASE_LP, h.token, Number(BigInt(blk.timestamp)), HOOK_HAFIZA).catch((e) => ({ verdict: "ERROR", risks: [] }));
       h.verdict = k.verdict; h.kodlar = (k.risks || []).filter((x) => x.level !== "info").map((x) => x.code);
       h.karma1 = kodKarma(await ham("eth_getCode", [h.token, hx(h.b1)]));
     });
