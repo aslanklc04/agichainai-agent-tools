@@ -53,32 +53,64 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const kontrol = await kontrolEt(token);
   const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
   const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
-  const temel = { decision: k.decision, reason: k.reason, side: yon, token, tokenCheck: ozet, fee: { bps: KURAL.ucretBps, paidIn: "ETH", receiver: p.feeReceiver } };
+  const temel = { decision: k.decision, reason: k.reason, side: yon, token, tokenCheck: ozet, fee: { bps: KURAL.ucretBps, receiver: p.feeReceiver } };
   if (!k.buildTx) return { ...temel, transaction: null };
 
   const tokenIn = yon === "buy" ? NATIVE : token, tokenOut = yon === "buy" ? token : NATIVE;
-  const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: miktar.toString(), feeAmount: String(KURAL.ucretBps), isInBps: "true", chargeFeeBy: yon === "buy" ? "currency_in" : "currency_out", feeReceiver: p.feeReceiver, gasInclude: "true", ...(p.excludeRFQ ? { excludeRFQSources: "true" } : {}) });
-  const rota = await kyber("/routes?" + q, {}, fetchFn);
-  const rs = rota.routeSummary;
-  const etki = rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null;
-  const insa = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
-  const router = getAddress(insa.routerAddress);
+  // Sağlayıcı: önce KyberSwap (ücret ETH cinsinden); erişilemezse OpenOcean (ücret giren token cinsinden,
+  // OpenOcean ücretin %20'sini alır). Hangisi kullanıldıysa yanıtta yazılır.
+  const saglayicilar = p.provider === "openocean" ? ["openocean"] : p.provider === "kyberswap" ? ["kyberswap"] : ["kyberswap", "openocean"];
+  let r = null, sonHata = null;
+  for (const sg of saglayicilar) {
+    try { r = sg === "kyberswap" ? await kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) : await openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }); break; }
+    catch (e) { sonHata = e; if (!e.rota) throw e; }
+  }
+  if (!r) throw sonHata;
+  const insa = { amountIn: r.amountIn, amountOut: r.amountOut, data: r.data, transactionValue: r.value, gas: r.gas, gasUsd: r.gasUsd };
+  const rs = { amountInUsd: r.amountInUsd, amountOutUsd: r.amountOutUsd, gasUsd: r.gasUsd };
+  const etki = r.etki;
+  const router = getAddress(r.to);
   let onay = null;
   if (yon === "sell") {
     const izin = await okur.readContract({ address: token, abi: ERC20, functionName: "allowance", args: [taker, router] });
     if (izin < miktar) onay = { to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [router, miktar] }), value: "0", note: `Approve the KyberSwap router to spend exactly ${miktar} of this token (not unlimited). Send this first.` };
   }
-  const minCikis = (BigInt(insa.amountOut) * BigInt(10000 - kayma)) / 10000n;
+  const minCikis = r.minOut != null ? BigInt(r.minOut) : (BigInt(insa.amountOut) * BigInt(10000 - kayma)) / 10000n;
   const uyarilar = [];
   if (etki !== null && etki > KURAL.azamiFiyatEtkisi) uyarilar.push(`Price impact plus fee about ${(etki * 100).toFixed(1)}%: the pool is thin for this size.`);
   return {
     ...temel,
+    fee: { ...temel.fee, paidIn: r.ucretCinsi, note: r.ucretNotu },
     decision: uyarilar.length && k.decision === "ALLOW" ? "ALLOW_WITH_WARNING" : k.decision,
     warnings: uyarilar,
-    quote: { amountIn: insa.amountIn, amountOut: insa.amountOut, minAmountOut: minCikis.toString(), slippageBps: kayma, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, priceImpactPlusFee: etki, gasUsd: insa.gasUsd ?? rs.gasUsd ?? null, route: "KyberSwap aggregator" },
+    quote: { amountIn: insa.amountIn, amountOut: insa.amountOut, minAmountOut: minCikis.toString(), slippageBps: kayma, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, priceImpactPlusFee: etki, gasUsd: insa.gasUsd ?? rs.gasUsd ?? null, route: r.ad },
     approval: onay,
     transaction: { to: router, data: insa.data, value: String(insa.transactionValue ?? (yon === "buy" ? miktar : 0n)), from: taker, gas: insa.gas ? String(Math.ceil(Number(insa.gas) * 1.3)) : null },
     expiresInSeconds: 60,
-    note: "Unsigned. Sign and send from the taker wallet. Refetch if older than ~60 s. The fee is taken inside the swap by the KyberSwap router and shown above; nothing else is charged.",
+    note: "Unsigned. Sign and send from the taker wallet. Refetch if older than ~60 s. The fee is taken inside the swap by the aggregator router and shown above; nothing else is charged by us.",
   };
+}
+
+async function kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) {
+  const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: miktar.toString(), feeAmount: String(KURAL.ucretBps), isInBps: "true", chargeFeeBy: yon === "buy" ? "currency_in" : "currency_out", feeReceiver: p.feeReceiver, gasInclude: "true", ...(p.excludeRFQ ? { excludeRFQSources: "true" } : {}) });
+  const rota = await kyber("/routes?" + q, {}, fetchFn);
+  const rs = rota.routeSummary;
+  const b = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
+  return { ad: "KyberSwap aggregator", to: b.routerAddress, data: b.data, value: String(b.transactionValue ?? (yon === "buy" ? miktar : 0n)), amountIn: b.amountIn, amountOut: b.amountOut, minOut: null, gas: b.gas, gasUsd: b.gasUsd ?? rs.gasUsd ?? null, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, etki: rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null, ucretCinsi: "ETH", ucretNotu: "Taken in ETH inside the swap by the KyberSwap router." };
+}
+
+const OO = "https://open-api.openocean.finance/v4/base/swap";
+async function openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }) {
+  const gaz = await okur.getGasPrice();
+  const q = new URLSearchParams({ inTokenAddress: tokenIn, outTokenAddress: tokenOut, amountDecimals: miktar.toString(), gasPriceDecimals: gaz.toString(), slippage: String(kayma / 100), account: taker, referrer: p.feeReceiver, referrerFee: String(KURAL.ucretBps / 100) });
+  let j = null, durum = 0;
+  for (let d = 0; d < 3; d++) {
+    const r = await fetchFn(OO + "?" + q, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    durum = r.status; j = await r.json().catch(() => null);
+    if (r.status !== 429) break;
+    await new Promise((x) => setTimeout(x, 1200 * (d + 1)));
+  }
+  const v = j && j.data;
+  if (!v || !v.to || !v.data || (j.code !== undefined && j.code !== 200)) { const e = new Error("Swap route unavailable (OpenOcean): " + ((j && (j.message || j.error)) || "HTTP " + durum)); e.rota = true; throw e; }
+  return { ad: "OpenOcean aggregator", to: v.to, data: v.data, value: String(v.value ?? "0"), amountIn: String(v.inAmount ?? miktar), amountOut: String(v.outAmount), minOut: v.minOutAmount != null ? String(v.minOutAmount) : null, gas: v.estimatedGas != null ? String(v.estimatedGas) : null, gasUsd: null, amountInUsd: null, amountOutUsd: null, etki: v.price_impact != null ? Math.max(0, -Number(String(v.price_impact).replace("%", "")) / 100) : null, ucretCinsi: tokenIn === NATIVE ? "ETH" : "the token you sell", ucretNotu: "Taken from the input amount inside the swap by the OpenOcean router; OpenOcean keeps 20% of this fee." };
 }
