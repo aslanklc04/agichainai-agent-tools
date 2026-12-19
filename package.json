@@ -1,6 +1,6 @@
 {
   "name": "agichainai-agent-tools",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Pre-trade token safety for Base (honeypot/tax simulation, owner powers, LP lock) for elizaOS, Coinbase AgentKit and MCP — free for AGI holders, otherwise paid per call over x402 — plus AGI token tools: price, buy/sell, notary, tasks, agent directory. Includes Süzgeç, an MCP proxy that shrinks tool outputs before they enter the model context.",
   "main": "src/core.js",
   "scripts": {
