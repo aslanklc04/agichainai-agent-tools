@@ -1,0 +1,20 @@
+{
+ "at": "2026-12-19T19:12:04.490Z",
+ "testler": [
+  {
+   "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
+   "ok": true,
+   "not": "karar ALLOW (Token Check CAUTION); 38762872515733667840 AERO-wei geldi (asgari 37987615065418994482); ücret alıcısına 0.00001 ETH"
+  },
+  {
+   "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
+   "ok": false,
+   "hata": "Swap route unavailable: Forbidden"
+  },
+  {
+   "ad": "dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez",
+   "ok": true,
+   "not": "BLOCK (LIQUIDITY_REMOVABLE, LIQUIDITY_PULLED_AFTER_BUYS, KNOWN_RUG_TEMPLATE)"
+  }
+ ]
+}
