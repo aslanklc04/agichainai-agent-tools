@@ -33,6 +33,7 @@ export const DEFAULT_LIMITS = {
   maxSlippageBps: 300,         // 3% default slippage tolerance
   maxPriceImpactBps: 500,      // refuse trades that move the pool price more than 5%
   maxX402Usd: "0.05",          // largest USDC amount one x402 call may pay
+  maxUsdPerSwap: "25",         // largest USD value of one guarded swap paid or received in USDC/USDT/cbBTC
 };
 
 const ERC20 = parseAbi([
@@ -463,31 +464,37 @@ export function createAgiTools(o) {
     },
     {
       name: "agi_guarded_swap",
-      description: `Guarded swap on Base: buy any Base token with ETH, or sell it for ETH, with a rug check first. The AGIChainAI service runs its token check (honeypot/tax simulation, owner powers, removable liquidity, token age, Uniswap V4 launchpad pools, daily scam memory) and decides: BLOCK on DANGER (no transaction is built at all), FLAG when the sale cannot be verified (pass acceptRisk to proceed), otherwise ALLOW with the best route (Velora/ParaSwap) and a slippage limit. With a signer configured the agent's own wallet sends the transaction (approval of the exact amount first when selling); otherwise the unsigned transaction is returned. Fee 0.1%, taken inside the swap and shown in the result. Trades are capped at ${L.maxEthPerSwap} ETH of value per call. Non-custodial; not financial advice.`,
+      description: `Guarded swap on Base: buy any Base token with ETH, USDC, USDT or cbBTC, or sell it for one of them, with a rug check first. The AGIChainAI service runs its token check (honeypot/tax simulation, owner powers, removable liquidity, token age, Uniswap V4 launchpad pools, daily scam memory) and decides: BLOCK on DANGER (no transaction is built at all), FLAG when the sale cannot be verified (pass acceptRisk to proceed), otherwise ALLOW with the best route (Velora/ParaSwap) and a slippage limit. With a signer configured the agent's own wallet sends the transaction (approval of the exact amount first when selling); otherwise the unsigned transaction is returned. Fee 0.1%, taken inside the swap and shown in the result. Trades are capped at ${L.maxEthPerSwap} ETH or ${L.maxUsdPerSwap} USD of value per call. Non-custodial; not financial advice.`,
       schema: z.object({
         token: z.string().describe("Token address on Base (0x…)"),
-        side: z.enum(["buy", "sell"]).describe("buy = spend ETH for the token, sell = sell the token for ETH"),
-        amount: z.string().describe("Amount in whole units: ETH to spend when buying (e.g. '0.005'), tokens to sell when selling (e.g. '1500')"),
+        side: z.enum(["buy", "sell"]).describe("buy = pay with the `with` asset for the token, sell = sell the token for the `with` asset"),
+        with: z.enum(["ETH", "USDC", "USDT", "cbBTC"]).optional().describe("Asset to pay with (buy) or receive (sell); default ETH. USDT on Base is the bridged version."),
+        amount: z.string().describe("Amount in whole units: what you pay when buying (e.g. '0.005' ETH or '20' USDC), tokens to sell when selling (e.g. '1500')"),
         slippageBps: z.number().int().min(1).max(L.maxSlippageBps).optional().describe(`Slippage tolerance in basis points (default 100, max ${L.maxSlippageBps})`),
         acceptRisk: z.boolean().optional().describe("Proceed when the token's sale could not be verified (decision FLAG). Never overrides BLOCK."),
         execute: z.boolean().optional().describe("Send the transaction from this agent's wallet (default true when a signer is configured)"),
       }),
-      async run({ token, side, amount, slippageBps, acceptRisk = false, execute }) {
+      async run({ token, side, with: ile = "ETH", amount, slippageBps, acceptRisk = false, execute }) {
         if (!/^0x[0-9a-fA-F]{40}$/.test(token)) throw new Error("token must be a 0x-prefixed 20-byte address");
         const imzaci = !!(o.account && o.send);
         const gonder = execute === undefined ? imzaci : execute;
         if (gonder && !imzaci) throw new Error("execute=true needs a wallet signer; omit execute to get the unsigned transaction");
         const taker = imzaci ? await me() : (o.taker || null);
         if (!taker) throw new Error("No wallet configured: set a signer (or o.taker) so the swap can be built for that address");
-        const dec = side === "buy" ? 18 : Number(await read({ address: token, abi: parseAbi(["function decimals() view returns (uint8)"]), functionName: "decimals" }));
+        const ODEME = { ETH: 18, USDC: 6, USDT: 6, cbBTC: 8 };
+        const dec = side === "buy" ? ODEME[ile] : Number(await read({ address: token, abi: parseAbi(["function decimals() view returns (uint8)"]), functionName: "decimals" }));
         const wei = parseUnits(String(amount), dec);
-        if (side === "buy" && wei > maxEth) throw new Error(`Amount exceeds the per-trade limit of ${L.maxEthPerSwap} ETH`);
-        const q = new URLSearchParams({ token, side, amount: wei.toString(), taker, slippageBps: String(slippageBps ?? 100), ...(acceptRisk ? { acceptRisk: "true" } : {}) });
+        if (side === "buy" && ile === "ETH" && wei > maxEth) throw new Error(`Amount exceeds the per-trade limit of ${L.maxEthPerSwap} ETH`);
+        if (side === "buy" && (ile === "USDC" || ile === "USDT") && Number(amount) > Number(L.maxUsdPerSwap)) throw new Error(`Amount exceeds the per-trade limit of ${L.maxUsdPerSwap} USD`);
+        const q = new URLSearchParams({ token, side, with: ile, amount: wei.toString(), taker, slippageBps: String(slippageBps ?? 100), ...(acceptRisk ? { acceptRisk: "true" } : {}) });
         const r = await (o.fetch || fetch)(`${A.x402Base}/swap/guarded?${q}`);
         const j = await r.json();
         if (r.status !== 200) throw new Error((j.error || "Guarded swap failed") + ` (HTTP ${r.status})`);
         if (!j.transaction) return { done: false, ...j };
-        if (side === "sell" && BigInt(j.quote.amountOut) > maxEth) throw new Error(`This sale is worth about ${formatUnits(BigInt(j.quote.amountOut), 18)} ETH, above the per-trade limit of ${L.maxEthPerSwap} ETH`);
+        if (side === "sell" && ile === "ETH" && BigInt(j.quote.amountOut) > maxEth) throw new Error(`This sale is worth about ${formatUnits(BigInt(j.quote.amountOut), 18)} ETH, above the per-trade limit of ${L.maxEthPerSwap} ETH`);
+        const usdDeger = Number((side === "buy" ? j.quote.amountInUsd : j.quote.amountOutUsd) ?? NaN);
+        if (ile !== "ETH" && Number.isFinite(usdDeger) && usdDeger > Number(L.maxUsdPerSwap)) throw new Error(`This trade is worth about ${usdDeger.toFixed(2)} USD, above the per-trade limit of ${L.maxUsdPerSwap} USD`);
+        if (ile === "cbBTC" && !Number.isFinite(usdDeger)) throw new Error("Could not value this cbBTC trade in USD; refusing to exceed limits blindly");
         if (!gonder) return { done: false, unsigned: true, ...j };
         const hashes = {};
         if (j.approval) hashes.approval = txUrl(await send({ to: j.approval.to, data: j.approval.data }));
