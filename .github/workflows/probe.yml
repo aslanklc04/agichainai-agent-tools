@@ -1,0 +1,22 @@
+# Tek bir herkese açık adresi GET ile okur ve durum kodunu + gövdeyi yazdırır (teşhis için; salt okuma).
+name: Probe
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "https:// ile başlayan adres"
+        required: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: GET
+        env:
+          URL: ${{ github.event.inputs.url }}
+        run: |
+          case "$URL" in https://*) ;; *) echo "only https"; exit 1;; esac
+          curl -s -m 60 -o body.txt -w 'HTTP %{http_code} in %{time_total}s\n' "$URL"
+          head -c 4000 body.txt; echo
