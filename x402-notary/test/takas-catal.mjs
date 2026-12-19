@@ -68,6 +68,17 @@ await k("dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez", asy
   assert.equal(r.transaction, null);
   return `BLOCK (${r.tokenCheck.risks.map((x) => x.code).join(", ")})`;
 });
+await k("OpenOcean yolu: 0,01 ETH'lik alım (KyberSwap'a erişilemediğinde kullanılan sağlayıcı)", async () => {
+  const r = await korumaliTakas({ token: AERO, side: "buy", amount: String(10n ** 16n), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "openocean" }, { okur, kontrolEt });
+  assert.equal(r.quote.route, "OpenOcean aggregator");
+  const once = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] });
+  const u0 = await eth(UCRET_ALICI);
+  await gonder(r.transaction);
+  const gelen = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] })) - once;
+  const ucret = (await eth(UCRET_ALICI)) - u0;
+  assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`);
+  return `${gelen} AERO-wei geldi (asgari ${r.quote.minAmountOut}); ücret alıcısına ${formatEther(ucret)} ETH`;
+});
 if (process.env.CIKTI) writeFileSync(process.env.CIKTI, JSON.stringify(sonuc, null, 1));
 console.log(hata ? `takas-catal: ${hata} hata` : `takas-catal: ${sonuc.testler.length}/${sonuc.testler.length}`);
 process.exit(hata ? 1 : 0);

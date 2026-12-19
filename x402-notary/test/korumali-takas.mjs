@@ -36,4 +36,16 @@ ok("karar tablosu: DANGER→BLOCK, SAFE/CAUTION→ALLOW, V4 launchpad→ALLOW, d
 { const r = await korumaliTakas({ token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(10n ** 30n), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }); assert.equal(r.approval, null); ok("yeterli izin varsa onay işlemi yok"); }
 { const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber({ inUsd: "100", outUsd: "80" }) }); assert.equal(r.decision, "ALLOW_WITH_WARNING"); assert.equal(r.warnings.length, 1); ok("ince havuz (%20 fiyat etkisi): uyarı"); }
 { await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", amount: "0", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /positive/); ok("sıfır miktar reddedilir"); }
+{
+  // KyberSwap 403 verirse OpenOcean'a düşer; ücret alıcı = referrer, %0,1 = referrerFee 0.1, kayma yüzde cinsinden
+  const ist = [];
+  const f = async (url) => { ist.push(url); if (url.includes("kyberswap")) return { ok: false, status: 403, json: async () => ({ message: "Forbidden" }) };
+    return { ok: true, status: 200, json: async () => ({ code: 200, data: { to: ROUTER, data: "0xabcdef", value: "1000", inAmount: "1000", outAmount: "5000", minOutAmount: "4950", estimatedGas: "180000", price_impact: "-0.3%" } }) }; };
+  const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, slippageBps: 100 }, { okur: { ...okur(), getGasPrice: async () => 5000000n }, kontrolEt: kontrol("SAFE"), fetchFn: f });
+  const u = new URL(ist.find((x) => x.includes("openocean")));
+  assert.equal(r.quote.route, "OpenOcean aggregator"); assert.equal(r.transaction.to, ROUTER); assert.equal(r.quote.minAmountOut, "4950");
+  assert.equal(u.searchParams.get("referrer"), FEE); assert.equal(u.searchParams.get("referrerFee"), "0.1"); assert.equal(u.searchParams.get("slippage"), "1"); assert.equal(u.searchParams.get("account").toLowerCase(), TAKER.toLowerCase());
+  assert.ok(Math.abs(r.quote.priceImpactPlusFee - 0.003) < 1e-9); assert.equal(r.fee.paidIn, "ETH");
+  ok("KyberSwap erişilemezse OpenOcean: ücret alıcısı referrer, %0,1, kayma %1, asgari çıkış sağlayıcıdan");
+}
 console.log(`korumali-takas: ${n}/${n}`);
