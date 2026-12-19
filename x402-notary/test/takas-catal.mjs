@@ -95,7 +95,10 @@ await k("Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan s
   const geri = (await eth(TAKER)) - e0 + rc.gasUsed * rc.effectiveGasPrice;
   const ucret2 = (await eth(UCRET_ALICI)) - u1;
   assert.ok(geri >= BigInt(s.quote.minAmountOut), `geri ${geri} < asgari ${s.quote.minAmountOut}`);
-  return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}); ücret Velora'nın ücret alanında birikiyorsa doğrudan cüzdana düşmeyebilir`;
+  const ucretAero2 = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [UCRET_ALICI] })) - a0;
+  assert.ok(ucretEth > 0n || ucretAero > 0n, "alımda ücret alıcısına hiçbir şey gelmedi");
+  assert.ok(ucret2 > 0n || ucretAero2 > ucretAero, "satışta ücret alıcısına hiçbir şey gelmedi");
+  return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}, AERO toplam +${ucretAero2})`;
 });
 if (process.env.CIKTI) writeFileSync(process.env.CIKTI, JSON.stringify(sonuc, null, 1));
 console.log(hata ? `takas-catal: ${hata} hata` : `takas-catal: ${sonuc.testler.length}/${sonuc.testler.length}`);

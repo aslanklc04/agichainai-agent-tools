@@ -58,7 +58,7 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
 
   const tokenIn = yon === "buy" ? NATIVE : token, tokenOut = yon === "buy" ? token : NATIVE;
   // Sağlayıcı sırası: KyberSwap → Velora (ParaSwap) → OpenOcean. KyberSwap ve OpenOcean Cloudflare Worker trafiğini
-  // 403 ile reddediyor (19 Ara ölçümü); canlıda Velora kullanılır. Hangisi kullanıldıysa yanıtta yazılır.
+  // 403 ile reddediyor (19 Ara ölçümü); canlıda Velora kullanılır (ücretin %85'i bize, doğrudan cüzdana: isDirectFeeTransfer). Hangisi kullanıldıysa yanıtta yazılır.
   const saglayicilar = ["kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["kyberswap", "velora", "openocean"];
   let r = null, sonHata = null;
   for (const sg of saglayicilar) {
@@ -130,10 +130,10 @@ async function veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fe
   const j1 = await r1.json().catch(() => null);
   if (!r1.ok || !j1 || !j1.priceRoute) throw hata((j1 && j1.error) || "HTTP " + r1.status);
   const pr = j1.priceRoute;
-  const govde = { srcToken: tokenIn, destToken: tokenOut, srcAmount: miktar.toString(), srcDecimals: sd, destDecimals: dd, priceRoute: pr, slippage: kayma, userAddress: taker, partner: ISTEMCI, partnerAddress: p.feeReceiver, partnerFeeBps: String(KURAL.ucretBps) };
+  const govde = { srcToken: tokenIn, destToken: tokenOut, srcAmount: miktar.toString(), srcDecimals: sd, destDecimals: dd, priceRoute: pr, slippage: kayma, userAddress: taker, partner: ISTEMCI, partnerAddress: p.feeReceiver, partnerFeeBps: String(KURAL.ucretBps), isDirectFeeTransfer: true };
   const r2 = await fetchFn(VELORA + "/transactions/8453?ignoreChecks=true", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify(govde), signal: AbortSignal.timeout(10000) });
   const j2 = await r2.json().catch(() => null);
   if (!r2.ok || !j2 || !j2.to || !j2.data) throw hata((j2 && j2.error) || "HTTP " + r2.status);
   const cikis = BigInt(pr.destAmount);
-  return { ad: "Velora (ParaSwap) aggregator", to: j2.to, data: j2.data, value: String(j2.value ?? "0"), amountIn: miktar.toString(), amountOut: cikis.toString(), minOut: ((cikis * BigInt(10000 - kayma - KURAL.ucretBps)) / 10000n).toString(), gas: j2.gas != null ? String(j2.gas) : null, gasUsd: pr.gasCostUSD ?? null, amountInUsd: pr.srcUSD ?? null, amountOutUsd: pr.destUSD ?? null, etki: pr.srcUSD && pr.destUSD ? 1 - Number(pr.destUSD) / Number(pr.srcUSD) : null, ucretCinsi: "the token you receive", ucretNotu: "Taken inside the swap by the Velora (ParaSwap) router from the output amount." };
+  return { ad: "Velora (ParaSwap) aggregator", to: j2.to, data: j2.data, value: String(j2.value ?? "0"), amountIn: miktar.toString(), amountOut: cikis.toString(), minOut: ((cikis * BigInt(10000 - kayma - KURAL.ucretBps)) / 10000n).toString(), gas: j2.gas != null ? String(j2.gas) : null, gasUsd: pr.gasCostUSD ?? null, amountInUsd: pr.srcUSD ?? null, amountOutUsd: pr.destUSD ?? null, etki: pr.srcUSD && pr.destUSD ? 1 - Number(pr.destUSD) / Number(pr.srcUSD) : null, ucretCinsi: "the token you receive", ucretNotu: "Taken inside the swap by the Velora (ParaSwap) router and sent directly to the fee receiver; Velora keeps 15% of it." };
 }
