@@ -5,6 +5,8 @@ import { tokenKontrol } from "./tokencheck.js";
 import { hafizaYukle } from "./hafiza.js";
 import { sicilYukle, sicilBak, canliYokla } from "./sicil.js";
 import { korumaliTakas, KURAL as TAKAS_KURAL } from "../takas/korumali.js";
+import { solTokenKontrol } from "../solana/kontrol.js";
+import { solKorumaliTakas } from "../solana/takas.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
 // Akış (ödeme ÖNCE tahsil edilir): istek → doğrulama → (ödeme yoksa 402) → ödeme doğrula → ödemeyi tahsil et → zincire yaz.
@@ -38,7 +40,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.19.0";
+export const SURUM = "1.20.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -415,6 +417,8 @@ export function uygulamaKur(ay) {
       "- GET /token-check/lite?token=0x... -> verdict and codes. Free, daily limit.",
       `- GET /agent-check?q=<0x address | domain | URL> -> counterparty record before your agent pays another agent or x402 service: TRUSTED / OK / WEAK / UNPROVEN / AVOID, trust (distinct and returning paying customers, 14 days of Base USDC settlement, indexers excluded), performance and speed (our daily unpaid checks of the endpoint), expertise, record (OFAC, ScamSniffer, rug pulls). Full check adds a live probe. UNPROVEN means no paid history yet, not fraud. $${AC_USD}`,
       "- GET /agent-check/lite?q=... -> verdict, score and key numbers. Free, daily limit.",
+      `- GET /sol/token-check?mint=<Solana mint> -> Solana token safety (beta): mint/freeze authority, Token-2022 traps, holders, liquidity, age, live buy-then-sell round trip on Jupiter. SAFE / CAUTION / DANGER / UNVERIFIED. $${STC_USD} (Solana or Base USDC). Free lite: /sol/token-check/lite?mint=...`,
+      "- GET /sol/swap/guarded?mint=...&side=buy|sell&with=SOL|USDC|USDT&amount=<smallest units>&taker=<wallet> -> Solana guarded swap: the Solana check runs first, DANGER builds nothing, otherwise an unsigned Jupiter transaction (base64) for your wallet to sign. Non-custodial.",
       `- GET /swap/guarded?token=0x…&side=buy|sell&amount=<smallest units>&taker=0x…[&with=ETH|USDC|USDT|cbBTC] -> guarded swap on Base, paying or receiving ETH, USDC, USDT (bridged) or cbBTC: runs the token check first; DANGER returns no transaction at all; otherwise returns an unsigned, best-route (KyberSwap) transaction with slippage limit for your wallet to sign. Fee ${TAKAS_KURAL.ucretBps / 100}%, taken inside the swap by the aggregator router (Velora/ParaSwap; KyberSwap and OpenOcean as fallbacks) and shown in the response. Free to call; non-custodial.`,
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
@@ -859,6 +863,43 @@ export function uygulamaKur(ay) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       if (e.rota) return json(c, { error: e.message }, 502);
       return json(c, { error: "Guarded swap failed: " + String(e.shortMessage || e.message).slice(0, 160) }, 503);
+    }
+  });
+
+  // ───────── Solana: token kontrolü (beta) ve korumalı takas (Jupiter) ─────────
+  const SOL_RPC = ay.solanaRpc || "https://api.mainnet-beta.solana.com";
+  const STC_FIYAT = ay.solTokenCheckPrice || "$0.05";
+  const STC_USD = typeof STC_FIYAT === "string" ? STC_FIYAT.replace("$", "") : (Number(STC_FIYAT.amount) / 1e6).toFixed(2);
+  const stcBazaar = declareDiscoveryExtension({ method: "GET", input: { mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" }, inputSchema: { properties: { mint: { type: "string", description: "Solana token mint (base58)" } }, required: ["mint"] }, output: { example: { chain: "solana", verdict: "SAFE", score: 100, roundTripLoss: 0.006, risks: [{ level: "info", code: "JUPITER_VERIFIED" }] } } });
+  const stcKaynak = () => ({ url: ay.publicUrl + "/sol/token-check", description: `Solana token safety check before an agent buys a memecoin: mint and freeze authority, Token-2022 traps (permanent delegate, transfer fee, non-transferable, default frozen, transfer hook), holder concentration, liquidity, age, and a live 0.1 SOL buy-then-sell round trip on Jupiter (no sell route or big loss = DANGER). SAFE / CAUTION / DANGER / UNVERIFIED with codes. Beta. $${STC_USD} USDC (Solana or Base); free lite at /sol/token-check/lite.`, mimeType: "application/json", serviceName: "AGIChainAI Solana Token Check", tags: ["solana", "token-safety", "rug-check", "honeypot", "memecoin"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  app.get("/sol/token-check", (c) => {
+    const mint = String(c.req.query("mint") || "");
+    return odemeli(c, { etiket: "SOL_TOKEN_CHECK", fiyat: STC_FIYAT, gunluk: 200, onek: "s", bazaar: stcBazaar, kaynak: stcKaynak(), uret: () => solTokenKontrol(mint, { rpcUrl: SOL_RPC }) });
+  });
+  app.get("/sol/token-check/lite", async (c) => {
+    const ip = c.req.header("CF-Connecting-IP") || "";
+    const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
+    if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /sol/token-check ($${STC_USD})` }, 429);
+    try {
+      const k = await solTokenKontrol(String(c.req.query("mint") || ""), { rpcUrl: SOL_RPC });
+      return json(c, { chain: "solana", mint: k.mint, verdict: k.verdict, score: k.score, risks: k.risks.filter((r) => r.level !== "info").map((r) => r.code), roundTripLoss: k.roundTripLoss, ageDays: k.ageDays, verified: k.verified, full: ay.publicUrl + "/sol/token-check?mint=" + k.mint, fullPrice: "$" + STC_USD, remainingToday: s.remaining });
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message }, 400);
+      return json(c, { error: "Solana check unavailable: " + String(e.message).slice(0, 120) }, 503);
+    }
+  });
+  app.get("/sol/swap/guarded", async (c) => {
+    const q = (k) => c.req.query(k);
+    const ip = c.req.header("CF-Connecting-IP") || "";
+    const s = await ipSiniri(c.env?.WATCH_KV, ip, 300);
+    if (!s.ok) return json(c, { error: "daily limit reached for this IP" }, 429);
+    try {
+      const r = await solKorumaliTakas({ mint: q("mint"), side: q("side"), with: q("with"), amount: q("amount"), taker: q("taker"), slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), feeOwner: solanaAlici }, { rpcUrl: SOL_RPC, kontrolEt: (m) => solTokenKontrol(m, { rpcUrl: SOL_RPC }) });
+      return json(c, r);
+    } catch (e) {
+      if (e.kullanici) return json(c, { error: e.message, example: ay.publicUrl + "/sol/swap/guarded?mint=<token mint>&side=buy&with=SOL&amount=100000000&taker=<your wallet>" }, 400);
+      if (e.rota) return json(c, { error: e.message }, 502);
+      return json(c, { error: "Solana guarded swap failed: " + String(e.message).slice(0, 160) }, 503);
     }
   });
 
