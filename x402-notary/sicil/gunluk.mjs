@@ -72,7 +72,7 @@ const ALAN = {
 const alanlar = (metinler) => { const s = {}; for (const m of metinler) for (const [k, re] of Object.entries(ALAN)) if (re.test(m)) s[k] = (s[k] || 0) + 1; return Object.entries(s).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 4); };
 
 // ---------- 1) Bazaar kataloğu ----------
-async function katalog() {
+export async function katalog() {
   const saticilar = new Map(); let toplam = 0;
   for (let off = 0; off < 80000; off += 100) {
     let j = null;
@@ -100,12 +100,12 @@ async function katalog() {
 }
 
 // ---------- 2) Yerleşik ödeme (14 gün) ----------
-async function odemeler(saticilar) {
+// Ham kayıt: satıcı → ödeyen → gün → usd (yalnız bellekte; ödeyen adresi dosyaya yazılmaz)
+export async function odemeHam(saticilar, { gun = GUN_SAY, sureDk = 32 } = {}) {
   const N = parseInt(await ham("eth_blockNumber", []), 16);
-  const bas = N - GUN_SAY * 43200;
+  const bas = N - gun * 43200;
   const adresler = [...saticilar.keys()];
-  const kayit = new Map(adresler.map((a) => [a, new Map()])); // satıcı → ödeyen → {usd, gunler:Set}
-  const odeyenSatici = new Map(); // ödeyen → Set(satıcı)  (yalnız bellekte; dosyaya yazılmaz)
+  const kayit = new Map(adresler.map((a) => [a, new Map()]));
   let hataToplam = 0, logSay = 0;
   const pad = (a) => "0x" + a.slice(2).padStart(64, "0");
   for (let i = 0; i < adresler.length; i += 40) {
@@ -115,27 +115,40 @@ async function odemeler(saticilar) {
     for (const l of out) {
       const kime = "0x" + l.topics[2].slice(26), kimden = "0x" + l.topics[1].slice(26);
       if (kimden === kime) continue;
-      const usd = parseInt(l.data, 16) / 1e6;
-      const gun = Math.floor((parseInt(l.blockNumber, 16) - bas) / 43200);
       const m = kayit.get(kime); if (!m) continue;
-      const o = m.get(kimden) || { usd: 0, n: 0, gunler: new Set() }; o.usd += usd; o.n++; o.gunler.add(gun); m.set(kimden, o);
-      const s = odeyenSatici.get(kimden) || new Set(); s.add(kime); odeyenSatici.set(kimden, s);
+      const g = Math.floor((parseInt(l.blockNumber, 16) - bas) / 43200);
+      const o = m.get(kimden) || new Map(); o.set(g, (o.get(g) || 0) + parseInt(l.data, 16) / 1e6); m.set(kimden, o);
     }
     if ((i / 40) % 5 === 0) console.log(`ödeme grupları ${i + grup.length}/${adresler.length}, log ${logSay}, hata ${hataToplam}, ${sn()} sn, istek ${istek}`);
-    if (Date.now() - t0 > 32 * 60 * 1000) { console.log("ödeme taraması süre sınırı"); break; }
+    if (Date.now() - t0 > sureDk * 60 * 1000) { console.log("ödeme taraması süre sınırı"); break; }
   }
+  return { kayit, hataToplam, logSay, gun };
+}
+
+/** Bir gün aralığının ([g0, g1)) istatistikleri; tarayıcı sınıflaması yalnız o aralığın verisiyle. */
+export function odemeIstatistik(ham_, g0, g1) {
+  const odeyenSatici = new Map();
+  for (const [satici, m] of ham_.kayit) for (const [odeyen, gunler] of m) { if ([...gunler.keys()].some((g) => g >= g0 && g < g1)) { const s = odeyenSatici.get(odeyen) || new Set(); s.add(satici); odeyenSatici.set(odeyen, s); } }
   const sonuc = new Map();
-  for (const [satici, m] of kayit) {
+  for (const [satici, m] of ham_.kayit) {
     let usd = 0, musteri = 0, geriGelen = 0, tarayici = 0, enBuyuk = 0, musteriUsd = 0, n = 0;
     const aktifGun = new Set();
-    for (const [odeyen, o] of m) {
-      usd += o.usd; n += o.n; for (const g of o.gunler) aktifGun.add(g);
+    for (const [odeyen, gunler] of m) {
+      const g = [...gunler.entries()].filter(([d]) => d >= g0 && d < g1);
+      if (!g.length) continue;
+      const u = g.reduce((t, [, v]) => t + v, 0); usd += u; n += g.length; for (const [d] of g) aktifGun.add(d);
       if ((odeyenSatici.get(odeyen)?.size || 0) >= TARAYICI_ESIK) { tarayici++; continue; }
-      musteri++; musteriUsd += o.usd; if (o.gunler.size >= 2) geriGelen++; if (o.usd > enBuyuk) enBuyuk = o.usd;
+      musteri++; musteriUsd += u; if (g.length >= 2) geriGelen++; if (u > enBuyuk) enBuyuk = u;
     }
     sonuc.set(satici, { odeme: n, usd: +usd.toFixed(2), musteri, geriGelen, tarayici, aktifGun: aktifGun.size, enBuyukPay: musteriUsd > 0 ? +(enBuyuk / musteriUsd).toFixed(2) : null });
   }
-  return { sonuc, hataToplam, logSay, odeyenSayisi: odeyenSatici.size, tarayiciSayisi: [...odeyenSatici.values()].filter((s) => s.size >= TARAYICI_ESIK).length };
+  return { sonuc, odeyenSayisi: odeyenSatici.size, tarayiciSayisi: [...odeyenSatici.values()].filter((s) => s.size >= TARAYICI_ESIK).length };
+}
+
+async function odemeler(saticilar) {
+  const h = await odemeHam(saticilar);
+  const ist = odemeIstatistik(h, 0, h.gun);
+  return { ...ist, hataToplam: h.hataToplam, logSay: h.logSay };
 }
 
 // ---------- 3) Ölçüm: ödemesiz yoklama ----------
