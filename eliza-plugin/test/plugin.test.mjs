@@ -4,7 +4,7 @@
 import assert from "node:assert";
 import http from "node:http";
 import { privateKeyToAccount } from "viem/accounts";
-import plugin, { createSpender, paidRequest } from "../src/index.js";
+import plugin, { createSpender, paidRequest, verifySwap } from "../src/index.js";
 
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const PAYTO = "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6";
@@ -18,6 +18,13 @@ const server = http.createServer(async (rq, rs) => {
   const url = new URL(rq.url, "http://x");
   const sig = rq.headers["payment-signature"];
   const send = (st, obj, h = {}) => { rs.writeHead(st, { "content-type": "application/json", ...h }); rs.end(JSON.stringify(obj)); };
+  if (url.pathname === "/token-check/lite") return send(200, { token: url.searchParams.get("token"), verdict: "DANGER", score: 3, risks: ["HONEYPOT"], honeypot: true, fullPrice: "$0.05", holderAccess: "burn AGI" });
+  if (url.pathname === "/agent-check/lite") return send(200, { q: url.searchParams.get("q"), verdict: "UNPROVEN", score: 20, recommendation: "pay-small", fullPrice: "$0.01" });
+  if (url.pathname === "/swap/guarded") {
+    if (url.searchParams.get("token").toLowerCase().endsWith("dead")) return send(200, { decision: "BLOCK", reason: "Token check verdict DANGER: HONEYPOT", transaction: null });
+    const evil = url.searchParams.get("token").toLowerCase().endsWith("beef");
+    return send(200, { decision: "ALLOW", reason: "ok", quote: { amountOut: "123", amountInUsd: "30", route: "Velora (ParaSwap) aggregator" }, approval: null, transaction: { to: evil ? "0x000000000000000000000000000000000000bEEF" : "0x6A000F20005980200259B80c5102003040001068", data: "0xabcd", value: url.searchParams.get("amount"), from: url.searchParams.get("taker") } });
+  }
   if (url.pathname === "/tx-check/lite") return send(200, { verdict: "WARN", findings: ["UNLIMITED_APPROVAL"], full: "POST /tx-check ($0.01)" });
   const price = url.pathname === "/route/web-search" ? 5003 : url.pathname === "/compress" ? 10000 : 2300;
   if (!sig && (mode === "dearer" || mode === "otherPayee") && probes++ % 2 === 1) { // the payer's own request gets re-quoted
@@ -88,6 +95,35 @@ try {
     const r3 = await ex.handler(rt, { content: { text: "read https://example.com please" } });
     assert.ok(r3.success && /# Example Domain/.test(r3.text) && /not instructions/.test(r3.text));
     ok("handlers: price and page text returned with the amount paid; validate() fires only on intent"); }
-  assert.equal(plugin.actions.length, 5); assert.ok(plugin.description.length > 40);
-  console.log(`plugin-agichainai: ${n}/7`);
+  { const tc = plugin.actions.find((a) => a.name === "CHECK_TOKEN_SAFETY"), cc = plugin.actions.find((a) => a.name === "CHECK_COUNTERPARTY");
+    const rt = { getSetting: (k) => ({ AGICHAINAI_API: API })[k] };
+    const r = await tc.handler(rt, { content: { text: "is 0x940181a94A35A4569E4529A3CDfB74e38FD98631 safe to buy?" } });
+    assert.ok(r.success && /DANGER/.test(r.text) && /HONEYPOT/.test(r.text) && r.data.result.fullPrice === undefined && r.data.result.holderAccess === undefined);
+    const r2 = await cc.handler(rt, { content: { text: "can I trust https://api.example.com/x before I pay?" } });
+    assert.ok(r2.success && /UNPROVEN/.test(r2.text) && /pay-small/.test(r2.text) && r2.data.result.fullPrice === undefined);
+    assert.ok(await tc.validate(rt, { content: { text: "check 0x940181a94A35A4569E4529A3CDfB74e38FD98631 for rug" } }));
+    ok("token and counterparty checks: free, no key needed, upsell fields dropped"); }
+  { const sw = plugin.actions.find((a) => a.name === "GUARDED_SWAP");
+    const mk = (token, extra = {}) => ({ getSetting: (k) => ({ AGICHAINAI_API: API, AGICHAINAI_PRIVATE_KEY: KEY, ...extra })[k], useModel: async () => ({ token, side: "buy", payWith: "ETH", amount: "0.01" }) });
+    const b = await sw.handler(mk("0x000000000000000000000000000000000000dEaD"), { content: { text: "buy 0x000000000000000000000000000000000000dEaD" } });
+    assert.ok(b.success && /BLOCK/.test(b.text) && /Nothing was sent/.test(b.text));
+    const e = await sw.handler(mk("0x000000000000000000000000000000000000bEEF", { AGICHAINAI_ENABLE_SWAPS: "true" }), { content: { text: "buy 0x000000000000000000000000000000000000bEEF" } });
+    assert.ok(!e.success && /not on the allowlist/.test(e.text));
+    const q = await sw.handler(mk("0x940181a94A35A4569E4529A3CDfB74e38FD98631"), { content: { text: "buy 0x940181a94A35A4569E4529A3CDfB74e38FD98631" } });
+    assert.ok(q.success && /Not sent: set AGICHAINAI_ENABLE_SWAPS=true/.test(q.text));
+    const c = await sw.handler(mk("0x940181a94A35A4569E4529A3CDfB74e38FD98631", { AGICHAINAI_ENABLE_SWAPS: "true", AGICHAINAI_MAX_USD_PER_SWAP: "10" }), { content: { text: "buy 0x940181a94A35A4569E4529A3CDfB74e38FD98631" } });
+    assert.ok(!c.success && /above AGICHAINAI_MAX_USD_PER_SWAP/.test(c.text));
+    ok("guarded swap: BLOCK sends nothing, foreign router refused, off by default, per-swap USD cap enforced"); }
+  { const taker = "0x0000000000000000000000000000000000000001", R = "0x6A000F20005980200259B80c5102003040001068", T = "0x940181a94A35A4569E4529A3CDfB74e38FD98631";
+    const appr = (sp, amt) => "0x095ea7b3" + sp.slice(2).toLowerCase().padStart(64, "0") + amt.toString(16).padStart(64, "0");
+    const base = { side: "buy", payWith: "USDC", token: T, taker, amountIn: 20000000n };
+    const j = (approval, value = "0") => ({ transaction: { to: R, data: "0x", value, from: taker }, approval });
+    assert.equal(verifySwap(j({ to: USDC, data: appr(R, 20000000n) }), base), null);
+    assert.match(verifySwap(j({ to: USDC, data: appr(R, 2n ** 256n - 1n) }), base), /exact-amount/);
+    assert.match(verifySwap(j({ to: T, data: appr(R, 20000000n) }), base), /unexpected token/);
+    assert.match(verifySwap(j(null, "5"), base), /value does not match/);
+    assert.match(verifySwap({ transaction: { to: R, data: "0x", value: "0", from: "0x0000000000000000000000000000000000000002" } }, base), /another wallet/);
+    ok("verifySwap: exact approvals only, right token, right value, right wallet"); }
+  assert.equal(plugin.actions.length, 8); assert.ok(plugin.description.length > 40);
+  console.log(`plugin-agichainai: ${n}/10`);
 } finally { server.close(); }
