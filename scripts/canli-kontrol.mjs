@@ -189,13 +189,16 @@ try {
   // ERC-20 only; ETH fees arrive as internal transfers without a log and are NOT counted here (limitation).
   {
     const AUGUSTUS = "0x6a000f20005980200259b80c5102003040001068";
-    const gelen7 = await logs(null, [T.Transfer, null, "0x" + pad(FOUNDER)], head - 7 * GUN, head).catch(() => null);
+    // No token address filter (the fee comes in whatever token the agent receives), so both sides are fixed in the topics
+    // and the window is read in small steps; some public RPCs refuse wide address-less ranges.
+    let hataMesaji = null;
+    const gelen7 = await logs(null, [T.Transfer, "0x" + pad(AUGUSTUS), "0x" + pad(FOUNDER)], head - 7 * GUN, head, 1999).catch((e) => { hataMesaji = String(e.message).slice(0, 80); return null; });
     if (gelen7) {
-      const v = gelen7.filter((l) => l.topics[1] && ("0x" + l.topics[1].slice(26)).toLowerCase() === AUGUSTUS);
+      const v = gelen7;
       const byToken = {};
       for (const l of v) { const t = l.address.toLowerCase(); byToken[t] = byToken[t] || { count: 0, raw: 0n }; byToken[t].count++; byToken[t].raw += BigInt(l.data); }
-      out.chain.founder.veloraFees7d = { transfers: v.length, byToken: Object.fromEntries(Object.entries(byToken).map(([t, x]) => [t, { count: x.count, raw: x.raw.toString() }])), allErc20In7d: gelen7.length, note: "ERC-20 only; ETH fee transfers are internal and not logged" };
-    } else out.chain.founder.veloraFees7d = "logs unavailable";
+      out.chain.founder.veloraFees7d = { transfers: v.length, byToken: Object.fromEntries(Object.entries(byToken).map(([t, x]) => [t, { count: x.count, raw: x.raw.toString() }])), note: "ERC-20 only; ETH fee transfers are internal and not logged" };
+    } else out.chain.founder.veloraFees7d = "logs unavailable: " + hataMesaji;
   }
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
   // founder = the founder wallet; founderFunded = a wallet that got USDC from the founder in the last ~7 days (operator test);
