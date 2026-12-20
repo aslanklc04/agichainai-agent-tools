@@ -40,7 +40,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.20.0";
+export const SURUM = "1.20.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -261,14 +261,14 @@ export function uygulamaKur(ay) {
   app.use("*", async (c, next) => {
     await next();
     try {
-      const olay = { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage") };
+      const olay = { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage"), karar: c.res.headers.get("X-Swap-Decision"), usd: c.res.headers.get("X-Swap-Quote-Usd") };
       let ctx = null; try { ctx = c.executionCtx; } catch {}
       // On Workers: batched + sampled (huniTopla, flushed via waitUntil). Without an execution context (local tests): one write per event.
       if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
       else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
     } catch {}
   });
-  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Since 1.13.6 events are batched per worker instance (~20 s) and, once the day passes 60 KV writes, high-volume steps (paywall402, discovery, wrongMethod) are sampled and re-weighted (sampled: true = those counts are estimates); lite, paid, paymentRejected, invalidInput and error steps are always counted exactly. Counts stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
+  app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Since 1.20.1 guarded swaps (/swap/guarded, /sol/swap/guarded) are counted as swapAllow / swapFlag / swapBlock / swapInvalid / swapLimited / swapError, and quotedUsd sums the quoted USD size of allowed swaps per path (quotes, not executed trades). Since 1.13.6 events are batched per worker instance (~20 s) and, once the day passes 60 KV writes, high-volume steps (paywall402, discovery, wrongMethod) are sampled and re-weighted (sampled: true = those counts are estimates); lite, paid, paymentRejected, invalidInput and error steps are always counted exactly. Counts stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
   const GIRDI_SEMA = {
     type: "object", required: ["hash"], additionalProperties: false,
@@ -845,6 +845,8 @@ export function uygulamaKur(ay) {
     return odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true) });
   });
   // ───────── Korumalı Takas: önce Token Check v2, sonra imzaya hazır KyberSwap işlemi (tehlikelide işlem yok) ─────────
+  // Funnel only (read back by the counter middleware): decision word and quoted USD size, no addresses.
+  const takasBasligi = (r, usd) => ({ "X-Swap-Decision": String(r?.decision || "NONE"), ...(Number(usd) > 0 ? { "X-Swap-Quote-Usd": String(Number(usd).toFixed(2)) } : {}) });
   const TAKAS_UCRET_ALICI = ay.swapFeeReceiver || "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
   app.get("/swap/guarded", async (c) => {
     const q = (k) => c.req.query(k);
@@ -858,7 +860,7 @@ export function uygulamaKur(ay) {
     try {
       const [hafiza] = await Promise.all([hafizaYukle()]);
       const r = await korumaliTakas({ token, side: q("side"), amount: q("amount"), taker, slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), provider: q("provider"), with: q("with"), feeReceiver: TAKAS_UCRET_ALICI }, { okur, kontrolEt: (t) => tokenKontrol(okur, ay.lp, t, undefined, hafiza, { arsiv: arsivOkur }) });
-      return json(c, r);
+      return json(c, r, 200, takasBasligi(r, r.quote?.amountInUsd));
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       if (e.rota) return json(c, { error: e.message }, 502);
@@ -895,7 +897,7 @@ export function uygulamaKur(ay) {
     if (!s.ok) return json(c, { error: "daily limit reached for this IP" }, 429);
     try {
       const r = await solKorumaliTakas({ mint: q("mint"), side: q("side"), with: q("with"), amount: q("amount"), taker: q("taker"), slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), feeOwner: solanaAlici }, { rpcUrl: SOL_RPC, kontrolEt: (m) => solTokenKontrol(m, { rpcUrl: SOL_RPC }) });
-      return json(c, r);
+      return json(c, r, 200, takasBasligi(r, r.quote?.usdValue));
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message, example: ay.publicUrl + "/sol/swap/guarded?mint=<token mint>&side=buy&with=SOL&amount=100000000&taker=<your wallet>" }, 400);
       if (e.rota) return json(c, { error: e.message }, 502);

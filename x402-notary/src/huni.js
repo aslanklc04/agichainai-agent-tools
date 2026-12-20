@@ -11,7 +11,17 @@ const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/l
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts"]);
 
 // Bir yanıtı huni basamağına çevirir; sayılmayacaksa null.
-export function huniSinifi({ path, status, odemeli }) {
+// 1.20.1: guarded swaps (free; our fee is taken inside the swap) were not counted at all. Now counted by decision.
+export const TAKAS = new Set(["/swap/guarded", "/sol/swap/guarded"]);
+export function huniSinifi({ path, status, odemeli, karar }) {
+  if (TAKAS.has(path)) {
+    if (status === 429) return "swapLimited";
+    if (status === 400) return "swapInvalid";
+    if (status >= 500) return "swapError";
+    if (status !== 200) return null;
+    const d = String(karar || "");
+    return d === "BLOCK" ? "swapBlock" : d === "FLAG" ? "swapFlag" : /^ALLOW/.test(d) ? "swapAllow" : "swapOther";
+  }
   if (path === "/borrow/quote") return status < 400 ? "borrowQuote" : "borrowQuoteError";
   if (path === "/borrow/health") return status < 400 ? "borrowHealth" : "borrowHealthError";
   if (LITE.has(path)) return status === 429 ? "liteLimited" : status === 200 ? "lite" : "liteError";
@@ -40,8 +50,8 @@ export function uaSinifi(ua) {
 }
 
 // Tek bir olayı bellekteki günlük özete ekler (KV'ye dokunmaz). Saklanan yalnız sabit kelimeler ve sayılardır.
-function olayEkle(k, { path, status, odemeli, ua, method, asama }, w = 1) {
-  const sinif = huniSinifi({ path, status, odemeli });
+function olayEkle(k, { path, status, odemeli, ua, method, asama, karar, usd }, w = 1) {
+  const sinif = huniSinifi({ path, status, odemeli, karar });
   if (!sinif) return false;
   const kendi = /agichainai-live-check/i.test(ua || "");
   if (kendi) { k.self[sinif] = (k.self[sinif] || 0) + w; return true; }
@@ -57,14 +67,17 @@ function olayEkle(k, { path, status, odemeli, ua, method, asama }, w = 1) {
   const us = sinif + " " + uaSinifi(ua);
   k.clients = k.clients || {};
   k.clients[us] = (k.clients[us] || 0) + w;
+  // Quoted (not executed) USD size of allowed guarded swaps, per path, rounded to cents. Executed volume is read on chain.
+  const u = Number(usd);
+  if (sinif === "swapAllow" && Number.isFinite(u) && u > 0 && u < 1e9) { k.quotedUsd = k.quotedUsd || {}; k.quotedUsd[path] = Math.round(((k.quotedUsd[path] || 0) + u * w) * 100) / 100; }
   return true;
 }
 
 const tampon = { gunler: new Map(), soz: null, adet: 0, bilinenYazma: new Map() };
-const bosOzet = () => ({ writes: 0, events: 0, steps: {}, paths: {}, self: {}, clients: {} });
+const bosOzet = () => ({ writes: 0, events: 0, steps: {}, paths: {}, self: {}, clients: {}, quotedUsd: {} });
 function topla(hedef, kaynak) {
   if (kaynak.sampled) hedef.sampled = true;
-  for (const alan of ["steps", "paths", "self", "clients"]) {
+  for (const alan of ["steps", "paths", "self", "clients", "quotedUsd"]) {
     hedef[alan] = hedef[alan] || {};
     for (const [a, v] of Object.entries(kaynak[alan] || {})) hedef[alan][a] = (hedef[alan][a] || 0) + v;
   }
@@ -187,7 +200,7 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
         if (k && ek) k.paymentEvents = ek;
       } catch {}
     }
-    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
+    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
   }
   return gunler;
 }

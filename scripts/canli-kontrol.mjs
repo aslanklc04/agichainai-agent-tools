@@ -64,7 +64,7 @@ async function logs(address, topics, from, to, step = 9000) {
   const all = [];
   for (let b = from; b <= to; b += step + 1) {
     const e = Math.min(b + step, to);
-    all.push(...(await rpc("eth_getLogs", [{ address, topics, fromBlock: "0x" + b.toString(16), toBlock: "0x" + e.toString(16) }])));
+    all.push(...(await rpc("eth_getLogs", [{ ...(address ? { address } : {}), topics, fromBlock: "0x" + b.toString(16), toBlock: "0x" + e.toString(16) }])));
   }
   return all;
 }
@@ -119,6 +119,39 @@ for (const [k, u] of Object.entries(httpChecks)) {
   if (!ok) sorun(`${k}: HTTP ${r.status}${r.error ? " " + r.error : ""}`);
 }
 
+// 1b) Products added in Worker 1.17-1.20: agent record, Solana check, guarded swaps (Base + Solana), borrow quote/health.
+// Read-only: free endpoints; the swaps only return UNSIGNED transactions (nothing is signed or sent).
+{
+  const AERO = "0x940181a94A35A4569E4529A3CDfB74e38FD98631";
+  const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  const SOL_FOUNDER = "3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C";
+  let rug = null;
+  try { rug = (await import("node:fs")).readFileSync("hafiza/rugler.jsonl", "utf8").trim().split("\n").map((x) => JSON.parse(x)).filter((x) => x.tur === "uniswap-v2").pop()?.token || null; } catch {}
+  const yeni = {
+    "worker /agent-check/lite": [W + "/agent-check/lite?q=agichainai.com", (b) => b?.verdict ? null : "no verdict"],
+    "worker /agent-check (402 probe)": [W + "/agent-check?q=agichainai.com", (b) => (JSON.stringify(b || "").includes("solana") ? null : "402 without a Solana payment option"), 402],
+    "worker /sol/token-check/lite (BONK)": [W + "/sol/token-check/lite?mint=" + BONK, (b) => (b?.verdict && b.verdict !== "DANGER" ? null : "BONK verdict " + b?.verdict)],
+    "worker /swap/guarded (AERO buy → ALLOW)": [W + `/swap/guarded?token=${AERO}&side=buy&amount=10000000000000000&taker=${FOUNDER}`, (b) => (/^ALLOW/.test(b?.decision || "") && b?.transaction ? null : "decision " + b?.decision + (b?.error ? " " + b.error : ""))],
+    "worker /swap/guarded (USDC buy → ALLOW)": [W + `/swap/guarded?token=${AERO}&side=buy&with=USDC&amount=10000000&taker=${FOUNDER}`, (b) => (/^ALLOW/.test(b?.decision || "") ? null : "decision " + b?.decision + (b?.error ? " " + b.error : ""))],
+    ...(rug ? { "worker /swap/guarded (memory rug → BLOCK)": [W + `/swap/guarded?token=${rug}&side=buy&amount=10000000000000000&taker=${FOUNDER}`, (b) => (b?.decision === "BLOCK" && !b?.transaction ? null : "decision " + b?.decision)] } : {}),
+    "worker /sol/swap/guarded (BONK buy → ALLOW)": [W + `/sol/swap/guarded?mint=${BONK}&side=buy&with=SOL&amount=10000000&taker=${SOL_FOUNDER}`, (b) => (/^ALLOW/.test(b?.decision || "") ? null : "decision " + b?.decision + (b?.error ? " " + b.error : ""))],
+    "worker /borrow/quote": [W + "/borrow/quote?collateral=0.5", (b) => (b && !b.error ? null : "error " + b?.error)],
+    "worker /borrow/health": [W + "/borrow/health?address=" + FOUNDER, (b) => (b && !b.error ? null : "error " + b?.error)],
+  };
+  for (const [k, [u, kontrol, beklenen = 200]] of Object.entries(yeni)) {
+    const r = await get(u);
+    const b = typeof r.body === "object" ? r.body : null;
+    const ozet = b ? { decision: b.decision, verdict: b.verdict, fee: b.fee ? { bps: b.fee.bps, paidIn: b.fee.paidIn } : undefined, route: b.quote?.route, amountInUsd: b.quote?.amountInUsd ?? b.quote?.usdValue, error: b.error } : String(r.body || "").slice(0, 200);
+    out.http[k] = { status: r.status, ms: r.ms, len: r.len, error: r.error, body: ozet };
+    if (r.status === 429) continue; // daily IP limit on a shared runner is not a product failure
+    if (r.status !== beklenen) { sorun(`${k}: HTTP ${r.status}${b?.error ? " " + String(b.error).slice(0, 120) : ""}`); continue; }
+    const hata = kontrol(b); if (hata) sorun(`${k}: ${hata}`);
+  }
+  const ver = out.http["worker /status"]?.body?.version;
+  out.http["worker /status"].expectedMin = "1.20.0";
+  if (ver && ver.localeCompare("1.20.0", undefined, { numeric: true }) < 0) sorun(`worker version ${ver} is older than 1.20.0`);
+}
+
 // 2) Chain
 try {
   const head = Number(await rpc("eth_blockNumber", []));
@@ -152,6 +185,18 @@ try {
   const gun2 = 2 * GUN;
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
+  // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the output token.
+  // ERC-20 only; ETH fees arrive as internal transfers without a log and are NOT counted here (limitation).
+  {
+    const AUGUSTUS = "0x6a000f20005980200259b80c5102003040001068";
+    const gelen7 = await logs(null, [T.Transfer, null, "0x" + pad(FOUNDER)], head - 7 * GUN, head).catch(() => null);
+    if (gelen7) {
+      const v = gelen7.filter((l) => l.topics[1] && ("0x" + l.topics[1].slice(26)).toLowerCase() === AUGUSTUS);
+      const byToken = {};
+      for (const l of v) { const t = l.address.toLowerCase(); byToken[t] = byToken[t] || { count: 0, raw: 0n }; byToken[t].count++; byToken[t].raw += BigInt(l.data); }
+      out.chain.founder.veloraFees7d = { transfers: v.length, byToken: Object.fromEntries(Object.entries(byToken).map(([t, x]) => [t, { count: x.count, raw: x.raw.toString() }])), allErc20In7d: gelen7.length, note: "ERC-20 only; ETH fee transfers are internal and not logged" };
+    } else out.chain.founder.veloraFees7d = "logs unavailable";
+  }
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
   // founder = the founder wallet; founderFunded = a wallet that got USDC from the founder in the last ~7 days (operator test);
   // external = everything else (candidate revenue; still check it by hand before calling it a customer).
