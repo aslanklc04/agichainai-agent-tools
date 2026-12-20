@@ -43,7 +43,9 @@ await k("x-payment-info yapısal biçimde: protocols = [{x402:{}}], price.mode f
   for (const i of ucretli) {
     const p = i.op["x-payment-info"];
     assert.ok(Array.isArray(p.protocols) && p.protocols.every((x) => x && typeof x === "object" && "x402" in x), i.yol + ": protocols " + JSON.stringify(p.protocols));
-    assert.equal(p.price.mode, "fixed"); assert.match(p.price.amount, /^\d+(\.\d+)?$/); assert.equal(p.price.currency, "USD");
+    assert.equal(p.price.currency, "USD");
+    if (p.price.mode === "dynamic") { assert.match(p.price.min, /^\d+(\.\d+)?$/, i.yol); assert.match(p.price.max, /^\d+(\.\d+)?$/, i.yol); continue; } // §7: dynamic SHOULD give min/max
+    assert.equal(p.price.mode, "fixed"); assert.match(p.price.amount, /^\d+(\.\d+)?$/);
   }
 });
 await k("Ücretli her işlemin 402 yanıtı belgelenmiş; POST'larda istek şeması var (yoksa 'non-invocable')", async () => {
@@ -59,7 +61,7 @@ await k("Ücretli uçların hepsi OpenAPI'de (canlı uygulamadaki ücretli rotal
 await k("Canlı 402 ile ilan edilen fiyat aynı; başlık base64, x402Version 2, amount/maxTimeoutSeconds/resource doğru", async () => {
   const govde = { "/tx-check": { from: "0x0000000000000000000000000000000000000001", to: "0x0000000000000000000000000000000000000002" }, "/lp-watch": { token: "0x77c444d787400be0DCE69626ef1234ce7E0CEE80", webhook: "https://example.com/h" }, "/exit-guard": { wallet: "0x0000000000000000000000000000000000000001", webhook: "https://example.com/h" } };
   const sorgu = { "/lp-lock": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/token-check": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/price": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/balance": "?address=0x0000000000000000000000000000000000000001", "/exit-check": "?wallet=0x0000000000000000000000000000000000000001" };
-  for (const i of ucretli) {
+  for (const i of ucretli.filter((x) => x.op["x-payment-info"].price.mode === "fixed")) {
     const r = await al(app, i.yol + (sorgu[i.yol] || ""), i.yontem === "POST" ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde[i.yol] || {}) } : undefined);
     assert.equal(r.status, 402, i.yol);
     const b = await r.json();
