@@ -1,6 +1,6 @@
 {
   "name": "plugin-agichainai",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "elizaOS plugin: free token safety and counterparty checks on Base, a guarded swap that refuses tokens that fail the check, a free pre-sign transaction check, and delivery-guaranteed web search, page extraction and token prices paid per call in USDC over x402 with hard spending caps. No API keys.",
   "type": "module",
   "main": "src/index.js",
@@ -31,7 +31,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aslanklc04/agichainai-agent-tools.git",
+    "url": "git+https://github.com/aslanklc04/agichainai-agent-tools.git",
     "directory": "eliza-plugin"
   },
   "homepage": "https://agichainai-notary.aslanklc04.workers.dev/llms.txt",
