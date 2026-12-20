@@ -46,7 +46,10 @@ export function hafizaDegerlendir(h, kod, { owner = null, token = null } = {}) {
   const digerleri = tokenler.filter((t) => t !== tok);
   const n = digerleri.length;
   if (kendisi) risks.push({ level: "danger", code: "LIQUIDITY_PULLED_AFTER_BUYS", detail: "Our scam memory recorded this token's liquidity being pulled (≥80%) after outside buyers had bought in." });
-  if (n >= 3) risks.push({ level: "danger", code: "KNOWN_RUG_TEMPLATE", detail: `Same contract bytecode as ${n} other Base tokens whose liquidity was pulled after outside buys in the last 60 days (e.g. ${digerleri.slice(0, 2).join(", ")}).` });
+  // 20 Ara ölçümü (hafiza/dogruluk.jsonl, 19–20 Ara günleri): "≥3 benzer şablon" kuralı rug'ların hepsini yakalarken
+  // temiz tokenların %41'ini de işaretliyor (aynı şablonu yasal launchpad tokenları da kullanıyor). Bekletme testini
+  // geçmediği için tek başına DANGER üretemez; yalnız dikkat.
+  if (n >= 3) risks.push({ level: "caution", code: "KNOWN_RUG_TEMPLATE", detail: `Same contract bytecode as ${n} other Base tokens whose liquidity was pulled after outside buys in the last 60 days (e.g. ${digerleri.slice(0, 2).join(", ")}). Many clean tokens share popular templates, so this alone is not proof.` });
   else if (n >= 1) risks.push({ level: "info", code: "RUG_TEMPLATE_SEEN", detail: `Same bytecode as ${n} token(s) whose liquidity was pulled after buys; too few to call it a pattern on its own.` });
   const o = owner ? owner.toLowerCase() : null;
   if (o && h.ozet.ceken && h.ozet.ceken[o]) risks.push({ level: "danger", code: "OWNER_PULLED_LIQUIDITY_BEFORE", detail: `The token owner ${owner} pulled liquidity from ${h.ozet.ceken[o]} other Base token pool(s) after outside buys (scam memory).` });

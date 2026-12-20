@@ -14,7 +14,7 @@ const h = await hafizaYukle(sahte());
 assert.ok(h && h.adresler.has(T(7)));
 ok("hafıza yüklenir (özet + kara liste)");
 
-{ const r = hafizaDegerlendir(h, KOD, { token: T(5) }); assert.deepEqual(r.risks.map((x) => x.code), ["KNOWN_RUG_TEMPLATE"]); assert.equal(r.memory.sameBytecodeRugs, 4); ok("yeni token, şablondan 4 önceki rug → KNOWN_RUG_TEMPLATE (danger)"); }
+{ const r = hafizaDegerlendir(h, KOD, { token: T(5) }); assert.deepEqual(r.risks.map((x) => x.code), ["KNOWN_RUG_TEMPLATE"]); assert.equal(r.memory.sameBytecodeRugs, 4); assert.equal(r.risks[0].level, "caution"); ok("yeni token, şablondan 4 önceki rug → KNOWN_RUG_TEMPLATE (yalnız dikkat: 20 Ara ölçümünde %41 yanlış alarm)"); }
 { const r = hafizaDegerlendir(h, KOD, { token: T(1) }); assert.deepEqual(r.risks.map((x) => x.code), ["LIQUIDITY_PULLED_AFTER_BUYS", "KNOWN_RUG_TEMPLATE"]); assert.equal(r.memory.sameBytecodeRugs, 3); ok("hafızadaki token: kendisi sayılmaz, 3 diğer + kendi rug kaydı"); }
 { const h2 = { ...h, ozet: { ...ozet, karma: { [K]: { n: 2, tokenler: [T(1), T(2)], tx: [] } } } }; const r = hafizaDegerlendir(h2, KOD, { token: T(5) }); assert.deepEqual(r.risks.map((x) => [x.level, x.code]), [["info", "RUG_TEMPLATE_SEEN"]]); ok("1–2 benzer rug yalnız bilgi (yanlış alarm riskine karşı)"); }
 { const r = hafizaDegerlendir(h, "0x1234", { token: T(5), owner: T(9) }); assert.deepEqual(r.risks.map((x) => x.code), ["OWNER_PULLED_LIQUIDITY_BEFORE"]); ok("sahibi daha önce rug çekmiş → danger"); }
