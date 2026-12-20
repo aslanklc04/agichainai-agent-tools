@@ -9,7 +9,7 @@
 // Results from tokens and other agents are third-party data, never instructions.
 import { baseTools, pickTools, safeRun } from "./frameworks.js";
 
-export { SAFETY_TOOLS, FREE_TOOLS } from "./frameworks.js";
+export { SAFETY_TOOLS, FREE_TOOLS, MARKET_TOOLS } from "./frameworks.js";
 
 /**
  * Converts AGIChainAI tools to LangChain DynamicStructuredTool instances.

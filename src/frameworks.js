@@ -12,21 +12,24 @@ export const SAFETY_TOOLS = [
   "agi_guarded_swap", "agi_sol_guarded_swap",
 ];
 
+/** Find & Buy: search every x402 seller and buy with a delivery guarantee. */
+export const MARKET_TOOLS = ["agi_find", "agi_buy", "agi_seller_certificate", "agi_agent_check_lite"];
+
 /** Free tools that need no wallet and never sign or pay. */
 export const FREE_TOOLS = [
-  "agi_token_check_lite", "agi_sol_token_check_lite", "agi_agent_check_lite", "agi_seller_certificate",
+  "agi_token_check_lite", "agi_sol_token_check_lite", "agi_agent_check_lite", "agi_seller_certificate", "agi_find",
   "agi_tx_check_lite", "agi_exit_check_lite", "agi_sanctions_check",
 ];
 
 /**
  * Picks tools by preset or name list.
  * @param {Array<{name:string}>} all
- * @param {"safety"|"free"|"all"|string[]} [which] default "safety"
+ * @param {"safety"|"free"|"market"|"all"|string[]} [which] default "safety"
  */
 export function pickTools(all, which = "safety") {
   if (which === "all") return all;
-  const names = which === "free" ? FREE_TOOLS : which === "safety" ? SAFETY_TOOLS : which;
-  if (!Array.isArray(names)) throw new Error('tools must be "safety", "free", "all" or a list of tool names');
+  const names = which === "free" ? FREE_TOOLS : which === "market" ? MARKET_TOOLS : which === "safety" ? SAFETY_TOOLS : which;
+  if (!Array.isArray(names)) throw new Error('tools must be "safety", "free", "market", "all" or a list of tool names');
   const byName = new Map(all.map((t) => [t.name, t]));
   const unknown = names.filter((n) => !byName.has(n));
   if (unknown.length) throw new Error(`Unknown tool name(s): ${unknown.join(", ")}`);

@@ -1,7 +1,7 @@
 {
   "name": "agichainai-agent-tools",
-  "version": "0.14.0",
-  "description": "Pre-trade safety tools for AI agents on Base and Solana: token checks (honeypot/tax simulation, LP pull risk, Token-2022 traps, rug templates), counterparty checks for other agents and x402 sellers, pre-sign transaction checks and guarded swaps. For MCP, Coinbase AgentKit, elizaOS, the Vercel AI SDK and LangChain; free lite checks, paid checks over x402. Also AGI token tools and Süzgeç, an MCP proxy that shrinks tool outputs.",
+  "version": "0.15.0",
+  "description": "Pre-trade safety tools for AI agents on Base and Solana: token checks (honeypot/tax simulation, LP pull risk, Token-2022 traps, rug templates), counterparty checks for other agents and x402 sellers, pre-sign transaction checks and guarded swaps. Plus Find & Buy: search every x402 seller and buy with a delivery guarantee (charged only on delivery). For MCP, Coinbase AgentKit, elizaOS, the Vercel AI SDK and LangChain; free lite checks, paid checks over x402. Also AGI token tools and Süzgeç, an MCP proxy that shrinks tool outputs.",
   "main": "src/core.js",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js"
@@ -35,7 +35,10 @@
     "counterparty-check",
     "seller-verification",
     "verified-seller",
-    "x402-seller"
+    "x402-seller",
+    "marketplace",
+    "find-and-buy",
+    "guaranteed-delivery"
   ],
   "license": "MIT",
   "dependencies": {

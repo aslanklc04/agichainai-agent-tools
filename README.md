@@ -210,6 +210,14 @@ import { agiPlugin } from "agichainai-agent-tools/eliza";
 export const character = { name: "MyAgent", plugins: [agiPlugin], settings: { secrets: { AGENT_PRIVATE_KEY: "…" } } };
 ```
 
+## Find & Buy: any job, charged only on delivery
+
+`agi_find` (free) searches every x402 seller in the Coinbase Bazaar catalog for what your agent needs and ranks them by match, real buyers in the last 30 days, agent record and liveness. `agi_buy` buys from the chosen seller through AGIChainAI: we pay the seller and return the result, and your agent is charged (seller price + 15%) **only if the seller delivers**; otherwise its payment is never settled.
+
+- HTTP: `GET /find?q=weather forecast` (free) · `POST /buy {"url","method","input":{"query"|"body":{…}}}` (x402)
+- Frameworks: `createAgiAiSdkTools({ tools: "market", privateKey })`, `createAgiLangChainTools({ tools: "market", privateKey })`
+- Spending stays under `limits.maxX402Usd` (default 0.05 USDC per call).
+
 ## Verified Seller (for x402 sellers)
 
 Prove to buyer agents that your x402 service delivers. For 1 USDC we check your payment terms, make a **real paid test purchase** (up to 0.05 USDC) with on-chain settlement proof, read your payee's Base customer history and issue a signed 30-day certificate with a public page and a live badge. Delivery is re-tested about weekly, and buyer agents see the certificate inside AGIChainAI agent checks (MCP, AgentKit, LangChain, AI SDK).
@@ -248,7 +256,7 @@ const tools = await createAgiLangChainTools({ tools: "free" });   // needs @lang
 const agent = createReactAgent({ llm, tools });
 ```
 
-Presets for both: `"free"` (7 free checks, no wallet), `"safety"` (default: token, Solana token, counterparty, transaction, LP and exit checks plus guarded swaps), `"all"`, or a list of tool names. Paid checks and swaps need `privateKey`: use a small, dedicated hot wallet, never a main wallet.
+Presets for both: `"free"` (8 free tools, no wallet), `"market"` (Find & Buy), `"safety"` (default: token, Solana token, counterparty, transaction, LP and exit checks plus guarded swaps), `"all"`, or a list of tool names. Paid checks and swaps need `privateKey`: use a small, dedicated hot wallet, never a main wallet.
 
 ## Tests
 
