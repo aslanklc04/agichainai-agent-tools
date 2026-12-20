@@ -42,7 +42,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.21.1";
+export const SURUM = "1.21.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -852,7 +852,7 @@ export function uygulamaKur(ay) {
     const dogEkle = async (r) => {
       let cert = null;
       try { cert = await dogBul(kv, { url: r.url || (/^https:/.test(q) ? q : null), payTo: /^0x[0-9a-fA-F]{40}$/.test(q) ? q : r.records?.[0]?.address }); } catch {}
-      return { ...r, verification: cert ? dogOzet(cert) : { status: "NONE", note: "No Verified Seller certificate." } };
+      return { ...r, verification: cert ? dogOzet(cert) : { status: "NONE", note: "No Verified Seller certificate. That alone is not a warning.", forSellers: `Sellers: prove delivery with a real paid test purchase and a signed certificate at ${ay.publicUrl}/verify-seller ($1); free self-check at ${ay.publicUrl}/verify-seller/lite?url=…` } };
     };
     if (!canli || !cz.url) return dogEkle(cz);
     const y = await canliYokla(cz.url);
