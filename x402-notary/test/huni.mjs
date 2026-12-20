@@ -47,7 +47,24 @@ ok("okuma: son günler, KV yoksa boş");
 const bozuk = { get: async () => { throw new Error("kv down"); }, put: async () => {} };
 assert.equal(await huniSay(bozuk, { path: "/tx-check/lite", status: 200 }, T), true);
 ok("KV okuma hatası fırlatmaz");
-console.log(`huni: ${n}/6`);
+// 1.20.1: korumalı takas karar sınıfları ve teklif hacmi (yalnız ALLOW, kendi kontrolümüz hariç).
+assert.equal(huniSinifi({ path: "/swap/guarded", status: 200, karar: "BLOCK" }), "swapBlock");
+assert.equal(huniSinifi({ path: "/swap/guarded", status: 200, karar: "ALLOW_WITH_WARNING" }), "swapAllow");
+assert.equal(huniSinifi({ path: "/sol/swap/guarded", status: 200, karar: "FLAG" }), "swapFlag");
+assert.equal(huniSinifi({ path: "/sol/swap/guarded", status: 400 }), "swapInvalid");
+assert.equal(huniSinifi({ path: "/swap/guarded", status: 502 }), "swapError");
+assert.equal(huniSinifi({ path: "/swap/guarded", status: 429 }), "swapLimited");
+const kvm3 = new Map(); const kv3 = { get: async (x) => kvm3.get(x) ?? null, put: async (x, v) => kvm3.set(x, v) };
+await huniSay(kv3, { path: "/swap/guarded", status: 200, karar: "ALLOW", usd: "25.50", ua: "node" }, T);
+await huniSay(kv3, { path: "/swap/guarded", status: 200, karar: "ALLOW", usd: "4.5", ua: "node" }, T);
+await huniSay(kv3, { path: "/swap/guarded", status: 200, karar: "BLOCK", usd: "100", ua: "node" }, T);
+await huniSay(kv3, { path: "/swap/guarded", status: 200, karar: "ALLOW", usd: "999", ua: "agichainai-live-check/1" }, T);
+const g3 = (await huniOku(kv3, 1, T))[0];
+assert.deepEqual(g3.steps, { swapAllow: 2, swapBlock: 1 });
+assert.deepEqual(g3.quotedUsd, { "/swap/guarded": 30 });
+assert.deepEqual(g3.ownLiveCheck, { swapAllow: 1 });
+ok("korumalı takas: karar sınıfları, teklif hacmi yalnız ALLOW ve müşteri");
+console.log(`huni: ${n}/7`);
 
 // 1.11.1: method/status on error steps, client classes, 405 on GET for POST-only tools
 {
