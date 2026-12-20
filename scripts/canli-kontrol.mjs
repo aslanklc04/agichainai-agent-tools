@@ -210,6 +210,23 @@ try {
     sinif[c].count++; sinif[c].usdc += Number(BigInt(l.data)) / 1e6; sinif[c].payers.add(from);
   }
   out.chain.service = { usdc: fmt(await bal(USDC, SERVICE), 6, 4), usdcIn48h: Object.fromEntries(Object.entries(sinif).map(([k, v]) => [k, { count: v.count, usdc: Number(v.usdc.toFixed(6)), wallets: v.payers.size }])) };
+  // Repeat payers over 14 days, anonymised: labels P1, P2… by first payment; no address or tx hash is written.
+  // Each payment is listed with its UTC day and amount so it can be matched with /funnel "paid" by day.
+  try {
+    const g14 = await logs(USDC, [T.Transfer, null, "0x" + pad(SERVICE)], head - 14 * GUN, head);
+    const fon14 = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 21 * GUN, head)).map((l) => "0x" + l.topics[2].slice(26)));
+    const ts = new Map(); const blokGun = async (b) => { if (!ts.has(b)) ts.set(b, new Date(Number((await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).timestamp) * 1000).toISOString().slice(0, 10)); return ts.get(b); };
+    const kim = new Map(); const odemeler = [];
+    for (const l of g14) {
+      const from = "0x" + l.topics[1].slice(26);
+      if (from === FOUNDER || fon14.has(from)) continue;
+      if (!kim.has(from)) kim.set(from, "P" + (kim.size + 1));
+      odemeler.push({ payer: kim.get(from), day: await blokGun(Number(l.blockNumber)), usdc: Number(BigInt(l.data)) / 1e6 });
+    }
+    const ozet = {};
+    for (const o of odemeler) { const x = (ozet[o.payer] = ozet[o.payer] || { payments: 0, usdc: 0, days: new Set() }); x.payments++; x.usdc += o.usdc; x.days.add(o.day); }
+    out.chain.service.external14d = { payments: odemeler, payers: Object.fromEntries(Object.entries(ozet).map(([k, v]) => [k, { payments: v.payments, usdc: Number(v.usdc.toFixed(6)), days: [...v.days] }])), repeatPayers: Object.values(ozet).filter((v) => v.days.size > 1).length };
+  } catch (e) { out.chain.service.external14d = "error: " + String(e.message).slice(0, 80); }
 
   // Optional AGI gift contract: balance, remaining quota, paused, gifts sent in the last ~2 days.
   const hAgi = await bal(AGI, HEDIYE);
