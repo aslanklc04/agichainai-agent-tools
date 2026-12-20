@@ -1,0 +1,23 @@
+// Solana geri testi: sonuç sınıfları ve kohort ölçütleri (ağ yok).
+import assert from "node:assert";
+import { sonucSinifi, kohortRaporu, wilson } from "../backtest/sol-geri-test.mjs";
+let n = 0; const ok = (m) => { n++; console.log("  ✔ " + m); };
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: 4000, alimVar: true, satimVar: false, kayip: null }), "K1");
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: 4000, alimVar: true, satimVar: true, kayip: 0.6 }), "K1");
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: 400, alimVar: true, satimVar: true, kayip: 0.2 }), "K2");
+assert.equal(sonucSinifi({ t0Likidite: 500, t7Likidite: 10, alimVar: true, satimVar: true, kayip: 0.2 }), "BASARISIZ", "küçük havuz K2 sayılmaz");
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: 3000, alimVar: true, satimVar: true, kayip: 0.03 }), "SAGLAM");
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: 1000, alimVar: true, satimVar: true, kayip: 0.03 }), "BASARISIZ", "fiyat/likidite düştü ama satılıyor = başarısız, kötü değil");
+assert.equal(sonucSinifi({ t0Likidite: 5000, t7Likidite: null, alimVar: false, satimVar: false, kayip: null }), "BELIRSIZ");
+ok("sonuç sınıfları (K1/K2/SAĞLAM/BAŞARISIZ/BELİRSİZ)");
+const r = (v, s) => ({ t0: { verdict: v }, sonuc: s });
+const az = kohortRaporu([r("DANGER", "K1"), r("SAFE", "SAGLAM")]);
+assert.equal(az.olcutler, "yetersiz veri");
+ok("az veride geçti/kaldı denmez");
+const cok = [...Array(40)].map(() => r("DANGER", "K2")).concat([...Array(10)].map(() => r("SAFE", "K1")), [...Array(45)].map(() => r("SAFE", "SAGLAM")), [...Array(5)].map(() => r("DANGER", "SAGLAM")));
+const R = kohortRaporu(cok);
+assert.equal(R.yakalama.oran, 0.8); assert.equal(R.yanlisDanger.oran, 0.1);
+assert.deepEqual(R.olcutler, { yakalama60: true, yanlis10: true, ayrim2x: true });
+assert.ok(wilson(40, 50)[0] < 0.8 && wilson(40, 50)[1] > 0.8);
+ok("yakalama, yanlış DANGER, ayrım ve Wilson aralığı");
+console.log(`sol-geri-test: ${n}/3`);

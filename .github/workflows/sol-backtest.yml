@@ -1,0 +1,46 @@
+# Solana Token Check geri testi (ölçütler: x402-notary/backtest/SOLANA-OLCUTLER.md).
+# Her gün: 7-10 gün önce kaydedilen tokenları yeniden ölçer, sonra bugünün yeni tokenlarını kaydeder.
+# Veri "sol-geri-test" dalına yazılır (main'e yazılmaz; Worker yeniden yüklenmez). Salt okuma: hiçbir şey imzalamaz ya da ödemez.
+name: Solana backtest
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "hepsi (varsayılan), kayit ya da sonuc"
+        default: "hepsi"
+permissions:
+  contents: write
+concurrency:
+  group: sol-backtest
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "lts/*" }
+      - name: Data branch
+        run: |
+          git config user.name "aslanklc04"; git config user.email "aslanklc04@gmail.com"
+          if git ls-remote --exit-code --heads origin sol-geri-test >/dev/null; then
+            git fetch -q origin sol-geri-test && git worktree add -q ../veri sol-geri-test
+          else
+            git worktree add -q --orphan -b sol-geri-test ../veri
+          fi
+      - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
+        working-directory: x402-notary
+      - name: Backtest
+        working-directory: x402-notary
+        env: { VERI: "../../veri/sol" }
+        run: node backtest/sol-geri-test.mjs "${{ github.event.inputs.mod || 'hepsi' }}"
+      - name: Commit
+        if: always()
+        working-directory: ../veri
+        run: |
+          git add -A; git diff --cached --quiet && exit 0
+          git commit -q -m "sol backtest: $(date -u +%F)"
+          for i in 1 2 3; do git push -q origin sol-geri-test && break; git pull --rebase -q origin sol-geri-test; sleep 5; done
