@@ -5,7 +5,7 @@ import { createViemAgiTools } from "./viem.js";
 export const SAFETY_TOOLS = [
   "agi_token_check_lite", "agi_token_check",
   "agi_sol_token_check_lite", "agi_sol_token_check",
-  "agi_agent_check_lite", "agi_agent_check",
+  "agi_agent_check_lite", "agi_agent_check", "agi_seller_certificate",
   "agi_tx_check_lite", "agi_tx_check",
   "agi_exit_check_lite", "agi_lp_lock_check",
   "agi_sanctions_check", "agi_mcp_check",
@@ -14,7 +14,7 @@ export const SAFETY_TOOLS = [
 
 /** Free tools that need no wallet and never sign or pay. */
 export const FREE_TOOLS = [
-  "agi_token_check_lite", "agi_sol_token_check_lite", "agi_agent_check_lite",
+  "agi_token_check_lite", "agi_sol_token_check_lite", "agi_agent_check_lite", "agi_seller_certificate",
   "agi_tx_check_lite", "agi_exit_check_lite", "agi_sanctions_check",
 ];
 

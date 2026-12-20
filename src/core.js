@@ -565,6 +565,40 @@ export function createAgiTools(o) {
       },
     },
     {
+      name: "agi_seller_certificate",
+      description: "Free lookup BEFORE paying an x402 seller: does this URL or payTo hold an AGIChainAI Verified Seller certificate? Returns status (VERIFIED_PLUS / VERIFIED_DELIVERY / VERIFIED / FAILED / FAILING / EXPIRED / UNKNOWN), when delivery was last proven with a real paid test purchase and its on-chain transaction. No certificate is not evidence of fraud; combine with agi_agent_check_lite. Certificates are paid audits: the seller paid for the audit, not the result.",
+      schema: z.object({ url: z.string().optional().describe("seller endpoint URL (https)"), payTo: z.string().optional().describe("seller payTo address (0x…)") }),
+      async run({ url, payTo }) {
+        if (!url && !payTo) throw new Error("give url or payTo");
+        const qs = new URLSearchParams(); if (url) qs.set("url", url); if (payTo) qs.set("payTo", payTo);
+        const r = await (o.fetch || fetch)(`${A.x402Base}/verified?${qs}`);
+        const j = await r.json();
+        if (r.status !== 200) throw new Error((j.error || "Lookup failed") + ` (HTTP ${r.status})`);
+        return j;
+      },
+    },
+    {
+      name: "agi_verify_seller_lite",
+      description: "Free self-check for an x402 SELLER's own endpoint (no wallet, 10 per day per IP, no purchase): is it reachable, does it return correct x402 terms (exact, USDC on Base, sane price), is the payTo clean, is Bazaar discovery present, and what does its Base customer record look like. Use before buying the full audit (agi_verify_seller).",
+      schema: z.object({ url: z.string().describe("your x402 endpoint (https)"), method: z.enum(["GET", "POST"]).optional() }),
+      async run({ url, method }) {
+        const qs = new URLSearchParams({ url }); if (method) qs.set("method", method);
+        const r = await (o.fetch || fetch)(`${A.x402Base}/verify-seller/lite?${qs}`);
+        const j = await r.json();
+        if (r.status !== 200) throw new Error((j.error || "Self-check failed") + ` (HTTP ${r.status})`);
+        return j;
+      },
+    },
+    {
+      name: "agi_verify_seller",
+      description: "Verified Seller audit for YOUR x402 service (1 USDC over x402): checks your payment terms, makes a REAL paid test purchase (up to 0.05 USDC) and checks on-chain settlement, reads your payee's Base customer history, then returns a signed 30-day certificate with a public page and a live badge. Delivery is re-tested about weekly; buyer agents see the certificate in AGIChainAI agent checks. The fee pays for the audit, not the result; a failed audit gets one free re-audit within 7 days. Needs limits.maxX402Usd of at least 1.",
+      schema: z.object({ url: z.string().describe("your x402 endpoint (https)"), method: z.enum(["GET", "POST"]).optional(), body: z.record(z.any()).optional().describe("sample JSON body for POST endpoints") }),
+      async run({ url, method, body }) {
+        if (!/^https:\/\//.test(url || "")) throw new Error("url must start with https://");
+        return paidGet(`${A.x402Base}/verify-seller`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, ...(method ? { method } : {}), ...(body ? { body } : {}) }) });
+      },
+    },
+    {
       name: "agi_token_check_lite",
       description: "Free quick verdict for a Base ERC-20 (no wallet needed, daily limit per IP): SAFE / CAUTION / DANGER / UNVERIFIED, score, honeypot flag, sell tax, rug risk and risk codes. Use agi_token_check for the full report.",
       schema: z.object({ token: z.string().describe("ERC-20 token address on Base (0x…)") }),

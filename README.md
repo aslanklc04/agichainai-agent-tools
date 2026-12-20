@@ -210,6 +210,16 @@ import { agiPlugin } from "agichainai-agent-tools/eliza";
 export const character = { name: "MyAgent", plugins: [agiPlugin], settings: { secrets: { AGENT_PRIVATE_KEY: "…" } } };
 ```
 
+## Verified Seller (for x402 sellers)
+
+Prove to buyer agents that your x402 service delivers. For 1 USDC we check your payment terms, make a **real paid test purchase** (up to 0.05 USDC) with on-chain settlement proof, read your payee's Base customer history and issue a signed 30-day certificate with a public page and a live badge. Delivery is re-tested about weekly, and buyer agents see the certificate inside AGIChainAI agent checks (MCP, AgentKit, LangChain, AI SDK).
+
+- Free self-check (no purchase, 10/day): `GET /verify-seller/lite?url=https://your-endpoint`
+- Full audit: `POST /verify-seller` with JSON `{"url":"https://your-endpoint"}`, paid with any x402 client (1 USDC)
+- Base URL: https://agichainai-notary.aslanklc04.workers.dev
+
+Tools: `agi_verify_seller_lite` (free), `agi_verify_seller` (1 USDC; set `limits.maxX402Usd` to at least 1), and for buyers `agi_seller_certificate` (free lookup). Criteria are fixed and public: [/verified/criteria](https://agichainai-notary.aslanklc04.workers.dev/verified/criteria). The fee pays for the audit, not the result; a failed audit gets one free re-audit within 7 days.
+
 ## Vercel AI SDK
 
 ```js
@@ -238,7 +248,7 @@ const tools = await createAgiLangChainTools({ tools: "free" });   // needs @lang
 const agent = createReactAgent({ llm, tools });
 ```
 
-Presets for both: `"free"` (6 free checks, no wallet), `"safety"` (default: token, Solana token, counterparty, transaction, LP and exit checks plus guarded swaps), `"all"`, or a list of tool names. Paid checks and swaps need `privateKey`: use a small, dedicated hot wallet, never a main wallet.
+Presets for both: `"free"` (7 free checks, no wallet), `"safety"` (default: token, Solana token, counterparty, transaction, LP and exit checks plus guarded swaps), `"all"`, or a list of tool names. Paid checks and swaps need `privateKey`: use a small, dedicated hot wallet, never a main wallet.
 
 ## Tests
 
