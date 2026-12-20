@@ -157,10 +157,12 @@ export async function saticiDenetle(o) {
   }
 }
 
-/** İmzalanacak kanonik metin: anahtarlar sıralı JSON (imza alanı hariç). */
+/** Sertifikaya sonradan eklenen, imzalanmayan alanlar (yanıt sarmalayıcıları). */
+export const IMZASIZ = ["signature", "payment", "note", "statusNow", "live", "verifySignature", "access"];
+/** İmzalanacak kanonik metin: anahtarlar sıralı JSON; imza ve yanıt sarmalayıcı alanları hariç. */
 export function kanonik(obj) {
   const sirali = (v) => Array.isArray(v) ? v.map(sirali) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sirali(v[k])])) : v;
-  const { signature, ...geri } = obj;
+  const geri = Object.fromEntries(Object.entries(obj).filter(([k]) => !IMZASIZ.includes(k)));
   return JSON.stringify(sirali(geri));
 }
 
@@ -170,4 +172,36 @@ export function rozetSvg(durum) {
   const sag = ETIKET[durum] || "unknown", sol = "AGIChainAI";
   const ws = sol.length * 7 + 12, wd = sag.length * 7 + 12, w = ws + wd;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${sol}: ${sag}"><title>${sol}: ${sag}</title><rect width="${ws}" height="20" fill="#24292f"/><rect x="${ws}" width="${wd}" height="20" fill="${RENK[durum] || "#6b7280"}"/><g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="6" y="14">${sol}</text><text x="${ws + 6}" y="14">${sag}</text></g></svg>`;
+}
+
+/**
+ * Tarayıcı cüzdanıyla x402 v2 ödeme başlığı kurar (satıcı sayfası bunu kaynak metniyle gömer; bağımlılık yok).
+ * @param {any} pr 402 gövdesi (x402Version 2: accepts, resource, extensions)
+ * @param {string} from cüzdan adresi
+ * @param {(typedData:any)=>Promise<string>} imzala eth_signTypedData_v4 çağrısı
+ * @param {{nonce?:string, now?:number}} [o]
+ * @returns {Promise<string>} PAYMENT-SIGNATURE başlık değeri (base64 JSON)
+ */
+export async function odemeBasligiKur(pr, from, imzala, o = {}) {
+  const USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+  const req = (pr.accepts || []).find((a) => a.scheme === "exact" && a.network === "eip155:8453" && String(a.asset).toLowerCase() === USDC);
+  if (!req) throw new Error("no USDC-on-Base offer in the payment terms");
+  const now = o.now ?? Math.floor(Date.now() / 1000);
+  let nonce = o.nonce;
+  if (!nonce) { const b = new Uint8Array(32); crypto.getRandomValues(b); nonce = "0x" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); }
+  const authorization = { from, to: req.payTo, value: String(req.amount), validAfter: String(now - 600), validBefore: String(now + (req.maxTimeoutSeconds || 300)), nonce };
+  const typedData = {
+    types: {
+      EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }],
+      TransferWithAuthorization: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" }, { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }],
+    },
+    primaryType: "TransferWithAuthorization",
+    domain: { name: (req.extra && req.extra.name) || "USD Coin", version: (req.extra && req.extra.version) || "2", chainId: 8453, verifyingContract: req.asset },
+    message: authorization,
+  };
+  const signature = await imzala(typedData);
+  const payload = { x402Version: 2, payload: { authorization, signature }, extensions: pr.extensions, resource: pr.resource, accepted: req };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = ""; for (const x of bytes) bin += String.fromCharCode(x);
+  return btoa(bin);
 }

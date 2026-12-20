@@ -4,6 +4,7 @@ import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
 import { hafizaYukle } from "./hafiza.js";
 import { sicilYukle, sicilBak, canliYokla, adresSicili } from "./sicil.js";
+import { saticiSayfasi } from "./dogrulama-sayfa.js";
 import { saticiDenetle, KRITER as DOG_KRITER, kanonik as dogKanonik, rozetSvg, urlGecerli } from "./dogrulama.js";
 import { OFAC_EVM as DOG_OFAC } from "../../src/ofac-evm.js";
 import { korumaliTakas, KURAL as TAKAS_KURAL } from "../takas/korumali.js";
@@ -42,7 +43,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.21.2";
+export const SURUM = "1.22.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -781,7 +782,7 @@ export function uygulamaKur(ay) {
     const yaz = kararKaydet(c.env?.WATCH_KV, sonuc.receipt, odeyen).catch(() => {});
     try { c.executionCtx.waitUntil(yaz); } catch {}
   };
-  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null, holderYok = false }) => {
+  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null, holderYok = false, tahsilSonrasi = null }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = holderYok ? null : c.req.header("AGI-HOLDER");
     await hazirla();
@@ -813,6 +814,7 @@ export function uygulamaKur(ay) {
     try { tahsil = await sunucu.settlePayment(yuk, sart, bazaar); } catch (e) { return odemeIste("settlement failed: " + (e.message || e)); }
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     katalogKaydet(c, tahsil);
+    if (tahsilSonrasi) { try { await tahsilSonrasi(sonuc); } catch (e) { console.error(etiket + "_AFTER_SETTLE_FAILED", String(e.message || e)); } }
     console.log("SETTLED_" + etiket, JSON.stringify({ tx: tahsil.transaction, payer: tahsil.payer || dog.payer }));
     try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
     makbuzKaydet(c, sonuc, tahsil.payer || dog.payer);
@@ -1406,7 +1408,7 @@ export function uygulamaKur(ay) {
     saticiyaOde: alim ? async (sa, u, i) => ((await dogAlimSiniri(kv)) ? saticiyaOde(sa, u, i) : { odendi: false, hata: "daily test-purchase budget reached, try again tomorrow" }) : undefined,
     yasakli: (a) => DOG_OFAC_SET.has(a), sicil: dogKayit, alimYap: alim,
   });
-  const dogSertifika = async (kv, d, onceki) => {
+  const dogSertifika = async (kv, d, onceki, yaz = true) => {
     const simdi = Date.now();
     const id = onceki?.id || crypto.randomUUID();
     const cert = {
@@ -1418,13 +1420,16 @@ export function uygulamaKur(ay) {
       pageUrl: ay.publicUrl + "/verified/" + id, badgeUrl: ay.publicUrl + "/verified/" + id + "/badge.svg",
     };
     cert.signature = await hesap.signMessage({ message: dogKanonik(cert) });
+    if (yaz) await dogYaz(kv, cert);
+    return cert;
+  };
+  const dogYaz = async (kv, cert) => {
     if (kv) {
       const ttl = 40 * 86400;
-      await kv.put("dog:" + id, JSON.stringify(cert), { expirationTtl: ttl });
-      await kv.put("dogurl:" + (await dogUrlAnahtar(cert.url)), id, { expirationTtl: ttl });
-      if (cert.payTo) await kv.put("dogpay:" + cert.payTo, id, { expirationTtl: ttl });
+      await kv.put("dog:" + cert.id, JSON.stringify(cert), { expirationTtl: ttl });
+      await kv.put("dogurl:" + (await dogUrlAnahtar(cert.url)), cert.id, { expirationTtl: ttl });
+      if (cert.payTo) await kv.put("dogpay:" + cert.payTo, cert.id, { expirationTtl: ttl });
     }
-    return cert;
   };
   const dogOku = async (kv, id) => { if (!kv || !/^[0-9a-f-]{36}$/.test(id)) return null; const v = await kv.get("dog:" + id); return v ? JSON.parse(v) : null; };
   const dogDurum = (cert) => (!cert ? "UNKNOWN" : Date.parse(cert.validUntil) < Date.now() ? "EXPIRED" : cert.tier);
@@ -1451,13 +1456,14 @@ export function uygulamaKur(ay) {
       const cert = await dogSertifika(kv, d, { ...onceki, freeReauditUntil: null });
       return json(c, { ...cert, note: "Free re-audit (within 7 days of a failed audit)." });
     }
-    return odemeli(c, { etiket: "VERIFY_SELLER", fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), uret: async () => {
+    return odemeli(c, { etiket: "VERIFY_SELLER", fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), tahsilSonrasi: (cert) => dogYaz(kv, cert), uret: async () => {
       if (!urlGecerli(g.url)) { const e = new Error("url must be a public https URL"); e.kullanici = true; throw e; }
       const d = await dogDenetle(kv, g);
-      return dogSertifika(kv, d, null);
+      return dogSertifika(kv, d, null, false); // KV'ye yalnız tahsilat başarılı olunca yazılır (tahsilSonrasi)
     } });
   });
-  app.get("/verify-seller", (c) => json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER }, 200));
+  app.get("/sellers", (c) => c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)));
+  app.get("/verify-seller", (c) => (c.req.header("accept") || "").includes("text/html") ? c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)) : json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER, page: ay.publicUrl + "/sellers" }, 200));
   app.get("/verify-seller/lite", async (c) => {
     const s = await ipSiniri(c.env?.WATCH_KV, "vl:" + (c.req.header("CF-Connecting-IP") || ""), 10);
     if (!s.ok) return json(c, { error: "free self-check limit reached (10 per day per IP)" }, 429);
@@ -1485,7 +1491,7 @@ export function uygulamaKur(ay) {
       try { const d = await dogDenetle(kv, { url: cert.url, method: cert.method }, false); live = { t: Date.now(), at: new Date().toISOString(), passing: d.checks.filter((x) => x.required).every((x) => x.ok), checks: d.checks }; dogCanliBellek.set(cert.id, live); } catch { live = null; }
     }
     const status = live && !live.passing && dogDurum(cert) !== "EXPIRED" ? "FAILING" : dogDurum(cert);
-    const dogrula = { signer: cert.issuer, message: "canonical JSON of the certificate without the signature field (keys sorted)", howTo: "viem: verifyMessage({ address: issuer, message: canonicalJson, signature })" };
+    const dogrula = { signer: cert.issuer, message: "canonical JSON of the certificate (keys sorted at every level) without the fields signature, payment, note, statusNow, live, verifySignature, access", unsignedFields: ["signature", "payment", "note", "statusNow", "live", "verifySignature", "access"], howTo: "viem: verifyMessage({ address: issuer, message: canonicalJson, signature })" };
     if ((c.req.header("accept") || "").includes("text/html")) {
       const e = (x) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
       const satir = cert.checks.map((x) => `<tr><td>${x.ok ? "✓" : "✗"}</td><td>${e(x.id)}${x.required ? "" : " (info)"}</td><td>${e(x.detail)}</td></tr>`).join("");
