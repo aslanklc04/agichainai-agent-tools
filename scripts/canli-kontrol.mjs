@@ -191,13 +191,17 @@ try {
   // (Blockscout's API answers Actions runners with a Cloudflare challenge, so it is not used.)
   {
     const AUGUSTUS = "0x6a000f20005980200259b80c5102003040001068";
-    const ucret = { transfers: 0, byToken: {}, window: "7d", note: "ERC-20 only; ETH fee transfers are internal and not logged" };
+    const ucret = { transfers: 0, byToken: {}, window: "7d", note: "Listed ERC-20 tokens only; ETH fee transfers are internal and not logged (compare founder ETH balance day to day)" };
     const konu = [T.Transfer, "0x" + pad(AUGUSTUS), "0x" + pad(FOUNDER)];
-    for (const u of ["https://base.drpc.org", "https://base.llamarpc.com", "https://base-rpc.publicnode.com", "https://mainnet.base.org"]) {
+    // Public RPCs require an address filter: the swap's base assets (sells and with=… buys) plus tokens the agent bought,
+    // as far as we list them. A fee paid in an unlisted bought token is missed (limitation, stated in the output).
+    const UCRET_TOKENLARI = [USDC, WETH, "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2", "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", "0x940181a94a35a4569e4529a3cdfb74e38fd98631", AGI];
+    ucret.tokensScanned = "USDC, WETH, USDT, cbBTC, AERO, AGI";
+    for (const u of ["https://base-rpc.publicnode.com", "https://1rpc.io/base", "https://mainnet.base.org"]) {
       try {
         const bulunan = [];
         for (let b = head - 7 * GUN; b <= head; b += 1000) {
-          const r = await get(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ topics: konu, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(b + 999, head).toString(16) }] }) });
+          const r = await get(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ address: UCRET_TOKENLARI, topics: konu, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(b + 999, head).toString(16) }] }) });
           if (r.status !== 200 || !Array.isArray(r.body?.result)) throw new Error(`HTTP ${r.status} ${JSON.stringify(r.body?.error || "").slice(0, 60)}`);
           bulunan.push(...r.body.result);
         }
