@@ -29,9 +29,9 @@ try {
 // 2) MCP Kayıt Defteri
 try {
   const j = await al("https://registry.modelcontextprotocol.io/v0/servers?search=agichainai");
-  const son = (j.servers || []).map((s) => s.server || s).find((s) => (s._meta?.["io.modelcontextprotocol.registry/official"]?.isLatest) ?? true);
-  const surumler = (j.servers || []).map((s) => (s.server || s).version);
-  yaz(`\n## MCP Registry\nlatest listed: ${surumler.at(-1)} (${surumler.length} versions)`);
+  const kayit = j.servers || [];
+  const son = kayit.find((s) => (s._meta || s.server?._meta || {})["io.modelcontextprotocol.registry/official"]?.isLatest);
+  yaz(`\n## MCP Registry\nlatest listed: ${(son?.server || son)?.version ?? "?"} (${kayit.length} versions)`);
 } catch (e) { yaz("\n## MCP Registry\nerror: " + e.message); }
 
 // 3) npm
