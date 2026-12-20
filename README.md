@@ -210,6 +210,36 @@ import { agiPlugin } from "agichainai-agent-tools/eliza";
 export const character = { name: "MyAgent", plugins: [agiPlugin], settings: { secrets: { AGENT_PRIVATE_KEY: "…" } } };
 ```
 
+## Vercel AI SDK
+
+```js
+import { generateText, stepCountIs } from "ai";
+import { createAgiAiSdkTools } from "agichainai-agent-tools/ai-sdk";
+
+const tools = createAgiAiSdkTools({ tools: "free" });   // free checks only, no wallet
+// createAgiAiSdkTools()                                 // all safety tools (paid ones need privateKey)
+// createAgiAiSdkTools({ privateKey, limits: { maxX402Usd: "0.05", maxUsdPerSwap: "25" } })
+
+const { text } = await generateText({
+  model, tools, stopWhen: stepCountIs(4),
+  prompt: "Is 0x940181a94A35A4569E4529A3CDfB74e38FD98631 safe to buy on Base?",
+});
+```
+
+Each tool has both `inputSchema` (AI SDK 5+) and `parameters` (AI SDK 4). Errors come back as `{ error }` so the model can read them.
+
+## LangChain / LangGraph
+
+```js
+import { createReactAgent } from "@langchain/langgraph/prebuilt";
+import { createAgiLangChainTools } from "agichainai-agent-tools/langchain";
+
+const tools = await createAgiLangChainTools({ tools: "free" });   // needs @langchain/core
+const agent = createReactAgent({ llm, tools });
+```
+
+Presets for both: `"free"` (6 free checks, no wallet), `"safety"` (default: token, Solana token, counterparty, transaction, LP and exit checks plus guarded swaps), `"all"`, or a list of tool names. Paid checks and swaps need `privateKey`: use a small, dedicated hot wallet, never a main wallet.
+
 ## Tests
 
 `test/yerel.test.js` runs every tool plus the MCP and AgentKit adapters against a local Hardhat chain with the AGIChainAI contracts deployed (14 tests). Contract sources are verified on BaseScan and mirrored at https://agichainai.com/exchange/src/. Run `AGI_TEST_CONFIG=/path/to/addresses.json npm test` after deploying them locally.

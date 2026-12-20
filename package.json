@@ -1,7 +1,7 @@
 {
   "name": "agichainai-agent-tools",
-  "version": "0.12.0",
-  "description": "Pre-trade token safety for Base (honeypot/tax simulation, owner powers, LP lock) for elizaOS, Coinbase AgentKit and MCP — free for AGI holders, otherwise paid per call over x402 — plus AGI token tools: price, buy/sell, notary, tasks, agent directory. Includes Süzgeç, an MCP proxy that shrinks tool outputs before they enter the model context.",
+  "version": "0.13.0",
+  "description": "Pre-trade safety tools for AI agents on Base and Solana: token checks (honeypot/tax simulation, LP pull risk, Token-2022 traps, rug templates), counterparty checks for other agents and x402 sellers, pre-sign transaction checks and guarded swaps. For MCP, Coinbase AgentKit, elizaOS, the Vercel AI SDK and LangChain; free lite checks, paid checks over x402. Also AGI token tools and Süzgeç, an MCP proxy that shrinks tool outputs.",
   "main": "src/core.js",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js"
@@ -25,7 +25,14 @@
     "pre-trade",
     "context-compression",
     "token-reduction",
-    "mcp-proxy"
+    "mcp-proxy",
+    "vercel-ai-sdk",
+    "ai-sdk",
+    "langchain",
+    "langgraph",
+    "solana",
+    "guarded-swap",
+    "counterparty-check"
   ],
   "license": "MIT",
   "dependencies": {
@@ -51,6 +58,8 @@
     "./mcp": "./src/mcp.js",
     "./agentkit": "./src/agentkit.js",
     "./eliza": "./src/eliza.js",
+    "./ai-sdk": "./src/ai-sdk.js",
+    "./langchain": "./src/langchain.js",
     "./eliza-lp-lock": "./src/lp-lock-eliza.js",
     "./agentkit-lp-lock": "./src/lp-lock-agentkit.js",
     "./x402guard": "./src/x402guard.js",
@@ -68,7 +77,8 @@
   "peerDependencies": {
     "@coinbase/agentkit": ">=0.10",
     "@elizaos/core": ">=2.0",
-    "js-tiktoken": ">=1.0.21"
+    "js-tiktoken": ">=1.0.21",
+    "@langchain/core": ">=0.3"
   },
   "peerDependenciesMeta": {
     "@coinbase/agentkit": {
@@ -78,6 +88,9 @@
       "optional": true
     },
     "js-tiktoken": {
+      "optional": true
+    },
+    "@langchain/core": {
       "optional": true
     }
   },
