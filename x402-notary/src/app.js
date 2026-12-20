@@ -42,7 +42,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.21.0";
+export const SURUM = "1.21.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -286,7 +286,7 @@ export function uygulamaKur(ay) {
   // "security: []" koyar ve x-payment-info'yu yapısal biçime (protocols: [{x402:{}}]) çevirir.
   app.get("/openapi.json", (c) => json(c, kesifUyumla({
     openapi: "3.1.0",
-    info: { title: "AGIChainAI agent safety & Base data (x402)", version: SURUM, description: "Pay-per-call checks for AI agents on Base, in USDC over x402 with no account or API key: pre-sign transaction check (ALLOW / WARN / BLOCK), pre-trade token check (honeypot, tax, owner powers, LP lock), exit check and 30-day Exit Guard, LP lock check and watch, Base gas / price / balance data, and an on-chain notary for SHA-256 fingerprints. Free lite verdicts at /tx-check/lite, /token-check/lite and /exit-check/lite. Invalid input is never charged.", contact: { url: "https://agichainai.com", ...(ay.contactEmail ? { email: ay.contactEmail } : {}) }, "x-guidance": "Probe without payment to get the 402 terms; pay with any x402 v2 client (exact, USDC on Base). Use the lite endpoints first when a code-only verdict is enough. Details: /llms.txt" },
+    info: { title: "AGIChainAI agent safety & Base data (x402)", version: SURUM, description: "Pay-per-call checks for AI agents on Base, in USDC over x402 with no account or API key: pre-sign transaction check (ALLOW / WARN / BLOCK), pre-trade token check (honeypot, tax, owner powers, LP lock), exit check and 30-day Exit Guard, LP lock check and watch, Base gas / price / balance data, an on-chain notary for SHA-256 fingerprints, and Verified Seller audits for x402 sellers (real paid test purchase, signed certificate). Free lite verdicts at /tx-check/lite, /token-check/lite and /exit-check/lite. Invalid input is never charged.", contact: { url: "https://agichainai.com", ...(ay.contactEmail ? { email: ay.contactEmail } : {}) }, "x-guidance": "Probe without payment to get the 402 terms; pay with any x402 v2 client (exact, USDC on Base). Use the lite endpoints first when a code-only verdict is enough. Details: /llms.txt" },
     "x-agentcash-guidance": { llmsTxtUrl: ay.publicUrl + "/llms.txt" },
     servers: [{ url: ay.publicUrl }],
     paths: {
@@ -340,6 +340,16 @@ export function uygulamaKur(ay) {
           responses: { "200": { description: "Watch created", content: { "application/json": { example: W_ORNEK } } }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid token or webhook; nothing charged" } },
         },
       },
+      "/verify-seller": {
+        post: {
+          operationId: "verifySeller", summary: "Verified Seller audit for your x402 service: terms, a real paid test purchase with on-chain proof, customer history, signed 30-day certificate and live badge",
+          "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.verifyPrice || "$1").replace("$", "") } },
+          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["url"], properties: { url: { type: "string", description: "Your x402 endpoint (https)" }, method: { type: "string", enum: ["GET", "POST"] }, body: { type: "object", description: "Sample JSON body for POST endpoints" } } } } } },
+          responses: { "200": { description: "Signed certificate (tier VERIFIED_PLUS / VERIFIED_DELIVERY / VERIFIED / FAILED)" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid URL; nothing charged" } },
+        },
+      },
+      "/verify-seller/lite": { get: { operationId: "verifySellerLite", summary: "Free self-check of an x402 seller endpoint (no purchase, no certificate, 10/day/IP)", parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }, { name: "method", in: "query", required: false, schema: { type: "string", enum: ["GET", "POST"] } }], responses: { "200": { description: "Checks" }, "429": { description: "Daily free limit" } } } },
+      "/verified": { get: { operationId: "verifiedLookup", summary: "Free: does this x402 URL or payTo hold a Verified Seller certificate? (status, last real test purchase)", parameters: [{ name: "url", in: "query", required: false, schema: { type: "string" } }, { name: "payTo", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Certificate summary or UNKNOWN" } } } },
       "/notarize": {
         post: {
           operationId: "notarize", summary: "Notarize a SHA-256 fingerprint on Base",
