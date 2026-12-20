@@ -3,7 +3,9 @@ import { pozisyonBayraklari, tokenRiskiVar } from "./cikis-bayrak.js";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
 import { tokenKontrol } from "./tokencheck.js";
 import { hafizaYukle } from "./hafiza.js";
-import { sicilYukle, sicilBak, canliYokla } from "./sicil.js";
+import { sicilYukle, sicilBak, canliYokla, adresSicili } from "./sicil.js";
+import { saticiDenetle, KRITER as DOG_KRITER, kanonik as dogKanonik, rozetSvg, urlGecerli } from "./dogrulama.js";
+import { OFAC_EVM as DOG_OFAC } from "../../src/ofac-evm.js";
 import { korumaliTakas, KURAL as TAKAS_KURAL } from "../takas/korumali.js";
 import { solTokenKontrol } from "../solana/kontrol.js";
 import { solKorumaliTakas } from "../solana/takas.js";
@@ -40,7 +42,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.20.3";
+export const SURUM = "1.21.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -354,7 +356,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
   // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
@@ -769,12 +771,12 @@ export function uygulamaKur(ay) {
     const yaz = kararKaydet(c.env?.WATCH_KV, sonuc.receipt, odeyen).catch(() => {});
     try { c.executionCtx.waitUntil(yaz); } catch {}
   };
-  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null }) => {
+  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null, holderYok = false }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
-    const holder = c.req.header("AGI-HOLDER");
+    const holder = holderYok ? null : c.req.header("AGI-HOLDER");
     await hazirla();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: fiyat, network: ay.network, maxTimeoutSeconds: 120 });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, ...(holderYok ? {} : { holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }) }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     if (!baslik && !holder) return odemeIste();
     let sonuc;
     try { sonuc = await uret(); if (makbuz) sonuc = await makbuzEkle(c, makbuz.servis, makbuz.istek(), sonuc); }
@@ -833,17 +835,23 @@ export function uygulamaKur(ay) {
     tags: ["agent-reputation", "counterparty", "trust", "x402", "kyc-agent"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
   });
-  const acIsle = async (q, canli) => {
+  const acIsle = async (q, canli, kv = null) => {
     const [sicil, hafiza] = await Promise.all([sicilYukle(), hafizaYukle()]);
     const cz = (() => { try { return sicilBak(sicil, q, hafiza); } catch (e) { throw e; } })();
-    if (!canli || !cz.url) return cz;
+    // Verified Seller sertifikası varsa ekle (ücretli denetim olduğu belirtilir; skoru değiştirmez).
+    const dogEkle = async (r) => {
+      let cert = null;
+      try { cert = await dogBul(kv, { url: r.url || (/^https:/.test(q) ? q : null), payTo: /^0x[0-9a-fA-F]{40}$/.test(q) ? q : r.records?.[0]?.address }); } catch {}
+      return { ...r, verification: cert ? dogOzet(cert) : { status: "NONE", note: "No Verified Seller certificate." } };
+    };
+    if (!canli || !cz.url) return dogEkle(cz);
     const y = await canliYokla(cz.url);
     const ek = sicilBak(sicil, q, hafiza, y.payTo || []);
-    return { ...ek, live: y };
+    return dogEkle({ ...ek, live: y });
   };
   app.get("/agent-check", (c) => {
     const q = String(c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "");
-    return odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true) });
+    return odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true, c.env?.WATCH_KV) });
   });
   // ───────── Korumalı Takas: önce Token Check v2, sonra imzaya hazır KyberSwap işlemi (tehlikelide işlem yok) ─────────
   // Funnel only (read back by the counter middleware): decision word and quoted USD size, no addresses.
@@ -912,8 +920,8 @@ export function uygulamaKur(ay) {
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
     if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /agent-check ($${AC_USD})` }, 429);
     try {
-      const r = await acIsle(q, false);
-      return json(c, { query: r.query, verdict: r.verdict, score: r.score, recommendation: r.recommendation, meaning: r.meaning, records: r.records.map((k) => ({ address: k.address, verdict: k.verdict, score: k.score, payingCustomers: k.dimensions.trust?.payingCustomers ?? 0, returningCustomers: k.dimensions.trust?.returningCustomers ?? 0, availability: k.dimensions.performance?.availability ?? null, medianMs: k.dimensions.speed?.medianMs ?? null, expertise: k.dimensions.expertise, risks: k.dimensions.record.risks.map((x) => x.code) })), updatedAt: r.updatedAt, full: ay.publicUrl + "/agent-check?q=" + encodeURIComponent(q), fullPrice: "$" + AC_USD, remainingToday: s.remaining });
+      const r = await acIsle(q, false, c.env?.WATCH_KV);
+      return json(c, { query: r.query, verdict: r.verdict, score: r.score, recommendation: r.recommendation, meaning: r.meaning, verification: r.verification, records: r.records.map((k) => ({ address: k.address, verdict: k.verdict, score: k.score, payingCustomers: k.dimensions.trust?.payingCustomers ?? 0, returningCustomers: k.dimensions.trust?.returningCustomers ?? 0, availability: k.dimensions.performance?.availability ?? null, medianMs: k.dimensions.speed?.medianMs ?? null, expertise: k.dimensions.expertise, risks: k.dimensions.record.risks.map((x) => x.code) })), updatedAt: r.updatedAt, full: ay.publicUrl + "/agent-check?q=" + encodeURIComponent(q), fullPrice: "$" + AC_USD, remainingToday: s.remaining });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       return json(c, { error: "Agent record is not reachable right now." }, 503);
@@ -1363,6 +1371,135 @@ export function uygulamaKur(ay) {
   // ödenerek çalıştırılır; ajan tahsilatı YOKTUR (operatör testi, gelir sayılmaz). Sonuç GET /route/selftest'te.
   const OZTEST = "oztest:v1";
   const OZTEST_GIRDI = { "web-search": { query: "Base network gas fees" }, "web-extract": { url: "https://example.com" }, "token-price": { symbol: "ETH" } };
+
+  // ───────── Satıcı Doğrulaması (Verified Seller): ödeme koşulları + gerçek test alımı + zincir kaydı, imzalı sertifika ─────────
+  const DOG_FIYAT = ay.verifyPrice || "$1";
+  const DOG_OFAC_SET = new Set(DOG_OFAC.addresses.map((a) => a.toLowerCase()));
+  const dogKv = (c) => c?.env?.WATCH_KV || null;
+  const dogCanliBellek = new Map();
+  const dogKayit = async (payTo) => {
+    const [sicil, hafiza] = await Promise.all([sicilYukle(), hafizaYukle()]);
+    const k = adresSicili(sicil, payTo, hafiza);
+    return { verdict: k.verdict, score: k.score, payingCustomers: k.dimensions?.trust?.payingCustomers ?? 0, returningCustomers: k.dimensions?.trust?.returningCustomers ?? 0, windowDays: k.dimensions?.trust?.windowDays ?? null };
+  };
+  const dogAlimSiniri = async (kv) => {
+    if (!kv) return true;
+    const k = "dogalim:" + new Date().toISOString().slice(0, 10);
+    const n = Number((await kv.get(k)) || 0);
+    if (n >= 30) return false;
+    await kv.put(k, String(n + 1), { expirationTtl: 3 * 86400 });
+    return true;
+  };
+  const dogUrlAnahtar = async (u) => { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(u)); return [...new Uint8Array(h)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join(""); };
+  const dogDenetle = async (kv, girdi, alim = true) => saticiDenetle({
+    url: girdi.url, method: girdi.method, body: girdi.body, fetchFn: (u, i) => fetch(u, i),
+    saticiyaOde: alim ? async (sa, u, i) => ((await dogAlimSiniri(kv)) ? saticiyaOde(sa, u, i) : { odendi: false, hata: "daily test-purchase budget reached, try again tomorrow" }) : undefined,
+    yasakli: (a) => DOG_OFAC_SET.has(a), sicil: dogKayit, alimYap: alim,
+  });
+  const dogSertifika = async (kv, d, onceki) => {
+    const simdi = Date.now();
+    const id = onceki?.id || crypto.randomUUID();
+    const cert = {
+      id, issuer: hesap.address, url: d.url, method: d.method, tier: d.tier, payTo: d.payTo, network: d.network, priceUsdc: d.priceUsdc,
+      checks: d.checks, purchase: d.purchase, record: d.record, criteria: d.criteria, paidAudit: true,
+      issuedAt: onceki?.issuedAt || new Date(simdi).toISOString(), lastTestedAt: new Date(simdi).toISOString(),
+      validUntil: onceki?.validUntil || new Date(simdi + DOG_KRITER.validDays * 86400000).toISOString(),
+      freeReauditUntil: d.tier === "FAILED" ? new Date(simdi + 7 * 86400000).toISOString() : (onceki?.freeReauditUntil || null),
+      pageUrl: ay.publicUrl + "/verified/" + id, badgeUrl: ay.publicUrl + "/verified/" + id + "/badge.svg",
+    };
+    cert.signature = await hesap.signMessage({ message: dogKanonik(cert) });
+    if (kv) {
+      const ttl = 40 * 86400;
+      await kv.put("dog:" + id, JSON.stringify(cert), { expirationTtl: ttl });
+      await kv.put("dogurl:" + (await dogUrlAnahtar(cert.url)), id, { expirationTtl: ttl });
+      if (cert.payTo) await kv.put("dogpay:" + cert.payTo, id, { expirationTtl: ttl });
+    }
+    return cert;
+  };
+  const dogOku = async (kv, id) => { if (!kv || !/^[0-9a-f-]{36}$/.test(id)) return null; const v = await kv.get("dog:" + id); return v ? JSON.parse(v) : null; };
+  const dogDurum = (cert) => (!cert ? "UNKNOWN" : Date.parse(cert.validUntil) < Date.now() ? "EXPIRED" : cert.tier);
+  const dogOzet = (cert) => cert && ({ id: cert.id, status: dogDurum(cert), tier: cert.tier, url: cert.url, payTo: cert.payTo, lastTestedAt: cert.lastTestedAt, validUntil: cert.validUntil, lastPurchaseTx: cert.purchase?.transaction || null, pageUrl: cert.pageUrl, paidAudit: true });
+  const dogBul = async (kv, { url, payTo }) => {
+    if (!kv) return null;
+    let id = null;
+    if (url && urlGecerli(url)) id = await kv.get("dogurl:" + (await dogUrlAnahtar(urlGecerli(url))));
+    if (!id && payTo && /^0x[0-9a-fA-F]{40}$/.test(payTo)) id = await kv.get("dogpay:" + payTo.toLowerCase());
+    return id ? dogOku(kv, id) : null;
+  };
+  const dogKaynak = () => ({ url: ay.publicUrl + "/verify-seller", description: `Verified Seller audit for x402 services: checks your payment terms, makes a REAL paid test purchase and checks on-chain settlement, reads your payee's Base customer history, then issues a signed 30-day certificate with a live badge. Delivery is re-tested about weekly. Buyer agents see it in AGIChainAI agent checks. ${DOG_FIYAT} USDC.`, mimeType: "application/json", serviceName: "AGIChainAI Verified Seller", tags: ["x402", "seller-verification", "trust", "badge", "audit"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const dogBazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { url: "https://api.example.com/v1/tool" }, inputSchema: { properties: { url: { type: "string", description: "Your x402 endpoint (https)" }, method: { type: "string", description: "GET (default) or POST" }, body: { type: "object", description: "Sample JSON body for POST endpoints" } }, required: ["url"] }, output: { example: { id: "uuid", tier: "VERIFIED_DELIVERY", pageUrl: "https://…/verified/uuid", badgeUrl: "https://…/verified/uuid/badge.svg" } } });
+  app.post("/verify-seller", async (c) => {
+    let g = {};
+    try { g = await c.req.json(); } catch {}
+    const kv = dogKv(c);
+    const odenmemis = !(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"));
+    if (!odenmemis && !urlGecerli(g.url)) return json(c, { error: "send JSON {\"url\": \"https://your-x402-endpoint\", \"method\": \"GET|POST\", \"body\": {…}}; nothing was charged." }, 400);
+    // Ücretsiz yeniden denetim: başarısız sertifikadan sonraki 7 gün içinde aynı URL için ödeme istenmez.
+    const onceki = await dogBul(kv, { url: g.url });
+    if (odenmemis && onceki && onceki.tier === "FAILED" && onceki.freeReauditUntil && Date.parse(onceki.freeReauditUntil) > Date.now()) {
+      const d = await dogDenetle(kv, { url: onceki.url, method: g.method || onceki.method, body: g.body });
+      const cert = await dogSertifika(kv, d, { ...onceki, freeReauditUntil: null });
+      return json(c, { ...cert, note: "Free re-audit (within 7 days of a failed audit)." });
+    }
+    return odemeli(c, { etiket: "VERIFY_SELLER", fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), uret: async () => {
+      if (!urlGecerli(g.url)) { const e = new Error("url must be a public https URL"); e.kullanici = true; throw e; }
+      const d = await dogDenetle(kv, g);
+      return dogSertifika(kv, d, null);
+    } });
+  });
+  app.get("/verify-seller", (c) => json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER }, 200));
+  app.get("/verify-seller/lite", async (c) => {
+    const s = await ipSiniri(c.env?.WATCH_KV, "vl:" + (c.req.header("CF-Connecting-IP") || ""), 10);
+    if (!s.ok) return json(c, { error: "free self-check limit reached (10 per day per IP)" }, 429);
+    try {
+      const d = await dogDenetle(dogKv(c), { url: c.req.query("url"), method: c.req.query("method") }, false);
+      return json(c, { ...d, note: "Free self-check: no test purchase and no certificate. The paid audit adds a real purchase, on-chain settlement proof and a signed 30-day certificate.", full: `POST ${ay.publicUrl}/verify-seller (${DOG_FIYAT})` });
+    } catch (e) { return json(c, { error: e.message }, e.kullanici ? 400 : 503); }
+  });
+  app.get("/verified", async (c) => {
+    const cert = await dogBul(dogKv(c), { url: c.req.query("url"), payTo: c.req.query("payTo") });
+    if (!cert) return json(c, { verified: false, status: "UNKNOWN", note: "No Verified Seller certificate for this URL or payTo. That is not evidence of fraud; check the agent record instead.", agentCheck: ay.publicUrl + "/agent-check/lite?q=" + encodeURIComponent(c.req.query("url") || c.req.query("payTo") || "") });
+    return json(c, { verified: ["VERIFIED", "VERIFIED_DELIVERY", "VERIFIED_PLUS"].includes(dogDurum(cert)), ...dogOzet(cert) });
+  });
+  app.get("/verified/criteria", (c) => json(c, DOG_KRITER));
+  app.get("/verified/:id/badge.svg", async (c) => {
+    const cert = await dogOku(dogKv(c), c.req.param("id"));
+    return new Response(rozetSvg(cert ? dogDurum(cert) : "EXPIRED"), { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+  });
+  app.get("/verified/:id", async (c) => {
+    const kv = dogKv(c);
+    const cert = await dogOku(kv, c.req.param("id"));
+    if (!cert) return json(c, { error: "certificate not found or expired" }, 404);
+    let live = dogCanliBellek.get(cert.id);
+    if (!live || Date.now() - live.t > 300000) {
+      try { const d = await dogDenetle(kv, { url: cert.url, method: cert.method }, false); live = { t: Date.now(), at: new Date().toISOString(), passing: d.checks.filter((x) => x.required).every((x) => x.ok), checks: d.checks }; dogCanliBellek.set(cert.id, live); } catch { live = null; }
+    }
+    const status = live && !live.passing && dogDurum(cert) !== "EXPIRED" ? "FAILING" : dogDurum(cert);
+    const dogrula = { signer: cert.issuer, message: "canonical JSON of the certificate without the signature field (keys sorted)", howTo: "viem: verifyMessage({ address: issuer, message: canonicalJson, signature })" };
+    if ((c.req.header("accept") || "").includes("text/html")) {
+      const e = (x) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+      const satir = cert.checks.map((x) => `<tr><td>${x.ok ? "✓" : "✗"}</td><td>${e(x.id)}${x.required ? "" : " (info)"}</td><td>${e(x.detail)}</td></tr>`).join("");
+      const tx = cert.purchase?.transaction ? `<a href="https://basescan.org/tx/${e(cert.purchase.transaction)}">${e(cert.purchase.transaction)}</a>` : "none";
+      return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verified Seller: ${e(cert.url)}</title><style>body{font:15px system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1f2328}td{padding:4px 8px;border-bottom:1px solid #eee;vertical-align:top}code{font-size:12px;word-break:break-all}</style><h1>Verified Seller</h1><p><img src="${e(cert.badgeUrl)}" alt="${e(status)}"></p><p><b>${e(cert.url)}</b> (${e(cert.method)})<br>Status now: <b>${e(status)}</b> · tier at last test: ${e(cert.tier)}<br>payTo <code>${e(cert.payTo)}</code> · ${e(cert.priceUsdc)} USDC per call<br>Last real test purchase: ${tx} · tested ${e(cert.lastTestedAt)} · valid until ${e(cert.validUntil)}</p><table>${satir}</table><p>Customer record on Base: ${cert.record ? `${e(cert.record.payingCustomers)} paying customers, ${e(cert.record.returningCustomers)} returning (${e(cert.record.windowDays)} days), record ${e(cert.record.verdict)}` : "not available"}.</p><p>This is a paid audit: the seller paid for the audit, not for the result. Criteria <a href="${e(ay.publicUrl)}/verified/criteria">${e(cert.criteria)}</a>. The certificate is signed by <code>${e(cert.issuer)}</code>; JSON with signature: <a href="${e(cert.pageUrl)}">${e(cert.pageUrl)}</a> (Accept: application/json).</p>`);
+    }
+    return json(c, { ...cert, statusNow: status, live, verifySignature: dogrula });
+  });
+  // Haftalık yeniden test: geçerli sertifikalarda yaklaşık 7 günde bir yeni gerçek alım (her turda en çok 5).
+  const dogYenile = async (kv) => {
+    if (!kv) return { skipped: "no kv" };
+    const liste = await kv.list({ prefix: "dog:" , limit: 1000 });
+    let n = 0; const sonuc = [];
+    for (const k of liste.keys) {
+      if (n >= 5) break;
+      const cert = JSON.parse((await kv.get(k.name)) || "null");
+      if (!cert || Date.parse(cert.validUntil) < Date.now() || cert.tier === "FAILED") continue;
+      if (Date.now() - Date.parse(cert.lastTestedAt) < 7 * 86400000) continue;
+      n++;
+      try { const d = await dogDenetle(kv, { url: cert.url, method: cert.method }); const yeni = await dogSertifika(kv, d, cert); sonuc.push({ id: cert.id, tier: yeni.tier }); }
+      catch (e) { sonuc.push({ id: cert.id, error: String(e.message || e).slice(0, 80) }); }
+    }
+    return { retested: sonuc };
+  };
   const rotaOzTest = async (kv) => {
     if (!kv) return { skipped: "no kv" };
     const d = yonDepo(kv);
@@ -1399,5 +1536,5 @@ export function uygulamaKur(ay) {
     if (e && e.asama === "facilitator") return json(c, { error: "Payment service temporarily unavailable; nothing was charged. Free lite checks still work: /tx-check/lite, /token-check/lite, /exit-check/lite.", retryAfterSeconds: 60 }, 503, { "X-Error-Stage": "facilitator", "Retry-After": "60" });
     return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500, { "X-Error-Stage": "internal" });
   });
-  return { app, hesap, tara, rotaOzTest };
+  return { app, hesap, tara, rotaOzTest, dogYenile };
 }

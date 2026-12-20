@@ -34,6 +34,7 @@ const yollar = [
   ["/tx-check", P({ from: W, to: T })], ["/lp-watch", P({ token: T, webhook: "https://example.com/h" })],
   ["/exit-guard", P({ wallet: W, webhook: "https://example.com/h" })], ["/compress", P({ content: "x" })],
   ["/route/web-search", P({ input: { query: "x" } })], ["/route/web-extract", P({ input: { url: "https://example.com" } })], ["/route/token-price", P({ input: { symbol: "ETH" } })],
+  ["/verify-seller", P({ url: "https://example.com/x" })], ["/agent-check?q=example.com"],
   ["/lp-lock?token=" + T], ["/token-check?token=" + T], ["/exit-check?wallet=" + W], ["/base/gas"], ["/base/price?token=" + T], ["/base/balance?address=" + W],
 ];
 let n = 0, enUzun = 0;
