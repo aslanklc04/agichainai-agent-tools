@@ -1,8 +1,41 @@
 {
- "guncelleme": "2026-12-19T09:43:05.752Z",
+ "guncelleme": "2026-12-20T07:33:11.863Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-19",
+   "ad": "Panoptic V2",
+   "tutarUsd": 404500,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Incorrect Fee Accounting",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-19",
+   "ad": "EVAA Protocol",
+   "tutarUsd": 1171793,
+   "zincir": [
+    "TON"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-18",
+   "ad": "Gala Bridge",
+   "tutarUsd": 4630000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-18",
    "ad": "TokenWorks",
@@ -882,28 +915,6 @@
    "zincir": null,
    "sinif": "Frontend & Infrastructure",
    "teknik": "Key Leaked via Infrastructure",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-05",
-   "ad": "TENDRIL",
-   "tutarUsd": 550000,
-   "zincir": [
-    "BSC"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Swap Logic Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-05",
-   "ad": "Loopscale Lending",
-   "tutarUsd": null,
-   "zincir": [
-    "Solana"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
    "kaynak": ""
   }
  ]
