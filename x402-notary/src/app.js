@@ -40,7 +40,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.20.2";
+export const SURUM = "1.20.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -827,7 +827,8 @@ export function uygulamaKur(ay) {
   const acBazaar = declareDiscoveryExtension({ method: "GET", input: { q: "api.example.com" }, inputSchema: { properties: { q: { type: "string", description: "payTo / agent wallet address (0x…), domain or full URL of the x402 service" } }, required: ["q"] }, output: { example: AC_ORNEK } });
   const acKaynak = () => ({
     url: ay.publicUrl + "/agent-check",
-    description: `Counterparty record for AI agents before paying another agent or x402 service: verdict TRUSTED / OK / WEAK / UNPROVEN / AVOID with trust (distinct and returning paying customers from 14 days of Base USDC settlement, indexers excluded), performance (our daily checks: answers with payment terms, price and payTo match the listing), speed (median response), expertise, and record (OFAC, ScamSniffer, rug pulls; ERC-8004 identity shown, not scored). Full check adds a live probe of the URL. $${AC_USD} USDC; free lite at /agent-check/lite.`,
+    // Bazaar keşif şeması açıklamayı en çok 500 karakterle sınırlıyor (Agentic Market doğrulayıcısı, 20 Ara).
+    description: `Check another agent or x402 service before paying it: TRUSTED / OK / WEAK / UNPROVEN / AVOID from paying and returning customers in 14 days of Base USDC settlements (indexers excluded), daily availability and listing checks, response speed, and OFAC / ScamSniffer / rug-pull records, plus a live probe of the URL. $${AC_USD} USDC; free lite at /agent-check/lite.`,
     mimeType: "application/json", serviceName: "AGIChainAI Agent Check",
     tags: ["agent-reputation", "counterparty", "trust", "x402", "kyc-agent"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
