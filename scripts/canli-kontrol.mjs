@@ -185,20 +185,33 @@ try {
   const gun2 = 2 * GUN;
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
-  // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the output token.
-  // ERC-20 only; ETH fees arrive as internal transfers without a log and are NOT counted here (limitation).
+  // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the token the agent
+  // receives (ERC-20) or in ETH (an internal transfer, no log). Public RPCs refuse address-less log scans, so both are read
+  // from the Base Blockscout explorer API (public, no key): token transfers and internal transactions TO the founder.
   {
     const AUGUSTUS = "0x6a000f20005980200259b80c5102003040001068";
-    // No token address filter (the fee comes in whatever token the agent receives), so both sides are fixed in the topics
-    // and the window is read in small steps; some public RPCs refuse wide address-less ranges.
-    let hataMesaji = null;
-    const gelen7 = await logs(null, [T.Transfer, "0x" + pad(AUGUSTUS), "0x" + pad(FOUNDER)], head - 7 * GUN, head, 1999).catch((e) => { hataMesaji = String(e.message).slice(0, 80); return null; });
-    if (gelen7) {
-      const v = gelen7;
-      const byToken = {};
-      for (const l of v) { const t = l.address.toLowerCase(); byToken[t] = byToken[t] || { count: 0, raw: 0n }; byToken[t].count++; byToken[t].raw += BigInt(l.data); }
-      out.chain.founder.veloraFees7d = { transfers: v.length, byToken: Object.fromEntries(Object.entries(byToken).map(([t, x]) => [t, { count: x.count, raw: x.raw.toString() }])), note: "ERC-20 only; ETH fee transfers are internal and not logged" };
-    } else out.chain.founder.veloraFees7d = "logs unavailable: " + hataMesaji;
+    const BS = "https://base.blockscout.com/api/v2/addresses/" + FOUNDER;
+    const sinir = Date.now() - 7 * 86400000;
+    const ucret = { transfers: 0, byToken: {}, eth: 0, ethTransfers: 0, source: "base.blockscout.com", window: "7d" };
+    try {
+      const tt = await get(BS + "/token-transfers?type=ERC-20&filter=to");
+      for (const x of tt.body?.items || []) {
+        if (Date.parse(x.timestamp) < sinir) continue;
+        if (String(x.from?.hash || "").toLowerCase() !== AUGUSTUS) continue;
+        const sym = x.token?.symbol || x.token?.address_hash || x.token?.address || "?";
+        const dec = Number(x.total?.decimals ?? x.token?.decimals ?? 18);
+        const v = Number(x.total?.value || 0) / 10 ** dec;
+        ucret.transfers++; ucret.byToken[sym] = Number(((ucret.byToken[sym] || 0) + v).toPrecision(8));
+      }
+      const it = await get(BS + "/internal-transactions?filter=to");
+      for (const x of it.body?.items || []) {
+        if (Date.parse(x.timestamp) < sinir) continue;
+        if (String(x.from?.hash || "").toLowerCase() !== AUGUSTUS) continue;
+        ucret.ethTransfers++; ucret.eth += Number(x.value || 0) / 1e18;
+      }
+      ucret.http = [tt.status, it.status];
+    } catch (e) { ucret.error = String(e.message).slice(0, 80); }
+    out.chain.founder.veloraFees7d = ucret;
   }
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
   // founder = the founder wallet; founderFunded = a wallet that got USDC from the founder in the last ~7 days (operator test);
