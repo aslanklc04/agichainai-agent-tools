@@ -43,9 +43,9 @@ while (true) {
     if (k?.karar === "AVOID") continue;
     ogeler.push({
       u: url, m: ["GET", "POST", "PUT", "DELETE", "HEAD"].includes(method) ? method : "GET",
-      d: kis(r.description || a.description || r.metadata?.description || "", 220),
+      d: kis(r.description || a.description || r.metadata?.description || "", 150),
       p: fiyat, t: payTo,
-      x: ornek ? kis(JSON.stringify(ornek), 240) : null,
+      x: ornek ? kis(JSON.stringify(ornek), 160) : null,
       c30: r.quality?.l30DaysTotalCalls ?? null, u30: r.quality?.l30DaysUniquePayers ?? null,
       k: k?.karar || "UNPROVEN", s: k?.puan ?? 0, mu: k?.odeme?.musteri ?? 0, y: k?.olcum?.son || null,
     });
@@ -55,16 +55,18 @@ while (true) {
   if (off % 5000 === 0) await bekle(500);
 }
 
-// Tekilleştir (aynı URL+yöntem), ölü satıcıları ele (son yoklama 402 değil ve hiç müşterisi yok), satıcı başına en çok 60 kaynak
+// Tekilleştir (aynı URL+yöntem ya da aynı satıcıda aynı açıklama), ölü satıcıları ele (son yoklama 402 değil ve hiç
+// müşterisi yok), satıcı başına en çok 15 kaynak (en çok alıcısı olanlar). Worker her soğuk başlangıçta okur: küçük kalmalı.
 const gorulen = new Set(), saticiSay = new Map(), cikti = [];
 const canli = (o) => !o.y || o.y === "402-sartli" || o.mu > 0 || (o.u30 ?? 0) > 0;
 ogeler.sort((a, b) => (b.u30 ?? 0) - (a.u30 ?? 0) || b.s - a.s);
 for (const o of ogeler) {
-  const anahtar = o.m + " " + o.u;
-  if (gorulen.has(anahtar) || !canli(o)) continue;
+  const anahtar = o.m + " " + o.u, aciklama = o.t + "|" + o.d.slice(0, 80);
+  if (gorulen.has(anahtar) || (o.d && gorulen.has(aciklama)) || !canli(o)) continue;
   const n = saticiSay.get(o.t) || 0;
-  if (n >= 60) continue;
-  gorulen.add(anahtar); saticiSay.set(o.t, n + 1);
+  if (n >= 15) continue;
+  gorulen.add(anahtar); if (o.d) gorulen.add(aciklama); saticiSay.set(o.t, n + 1);
+  if (o.y === "402-sartli") delete o.y;
   cikti.push(o);
 }
 
