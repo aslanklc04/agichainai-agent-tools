@@ -43,7 +43,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.22.0";
+export const SURUM = "1.22.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -424,6 +424,10 @@ export function uygulamaKur(ay) {
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
       "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
+      "",
+      "## Before paying another x402 seller / if you are a seller",
+      "- GET /verified?url=<seller URL> or ?payTo=0x... -> Verified Seller certificate: status, last REAL paid test purchase and its on-chain tx. Free.",
+      `- POST /verify-seller {"url": "https://your-endpoint"} -> for sellers: terms check, a real paid test purchase with on-chain proof, customer history, signed 30-day certificate + live badge, re-tested weekly. ${(ay.verifyPrice || "$1")}. Free self-check: GET /verify-seller/lite?url=... Human page: ${ay.publicUrl}/sellers`,
       "",
       "## Before buying or while holding a token",
       `- GET /token-check?token=0x... -> SAFE / CAUTION / DANGER / UNVERIFIED, honeypot and tax simulation, owner powers, LP lock, token age, Uniswap V4 launchpad pools, and a daily-updated scam memory (bytecode templates of past rugs, rug-pulling owners, ScamSniffer blacklist). Measured on unseen Base launches: caught 151/151 liquidity pulls with 2% false DANGER on clean tokens; method and results: https://github.com/aslanklc04/agichainai-agent-tools/tree/main/backtest-results. ${d(TC_USD)}`,
