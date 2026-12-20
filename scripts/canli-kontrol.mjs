@@ -186,31 +186,26 @@ try {
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
   // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the token the agent
-  // receives (ERC-20) or in ETH (an internal transfer, no log). Public RPCs refuse address-less log scans, so both are read
-  // from the Base Blockscout explorer API (public, no key): token transfers and internal transactions TO the founder.
+  // receives. ERC-20 fees: Transfer logs with from = Augustus and to = founder, any token (address-less scan; some public RPCs
+  // refuse it, so several are tried in 1,000-block steps). ETH fees are internal transfers with no log and are NOT counted.
+  // (Blockscout's API answers Actions runners with a Cloudflare challenge, so it is not used.)
   {
     const AUGUSTUS = "0x6a000f20005980200259b80c5102003040001068";
-    const BS = "https://base.blockscout.com/api/v2/addresses/" + FOUNDER;
-    const sinir = Date.now() - 7 * 86400000;
-    const ucret = { transfers: 0, byToken: {}, eth: 0, ethTransfers: 0, source: "base.blockscout.com", window: "7d" };
-    try {
-      const tt = await get(BS + "/token-transfers?type=ERC-20&filter=to");
-      for (const x of tt.body?.items || []) {
-        if (Date.parse(x.timestamp) < sinir) continue;
-        if (String(x.from?.hash || "").toLowerCase() !== AUGUSTUS) continue;
-        const sym = x.token?.symbol || x.token?.address_hash || x.token?.address || "?";
-        const dec = Number(x.total?.decimals ?? x.token?.decimals ?? 18);
-        const v = Number(x.total?.value || 0) / 10 ** dec;
-        ucret.transfers++; ucret.byToken[sym] = Number(((ucret.byToken[sym] || 0) + v).toPrecision(8));
-      }
-      const it = await get(BS + "/internal-transactions?filter=to");
-      for (const x of it.body?.items || []) {
-        if (Date.parse(x.timestamp) < sinir) continue;
-        if (String(x.from?.hash || "").toLowerCase() !== AUGUSTUS) continue;
-        ucret.ethTransfers++; ucret.eth += Number(x.value || 0) / 1e18;
-      }
-      ucret.http = [tt.status, it.status];
-    } catch (e) { ucret.error = String(e.message).slice(0, 80); }
+    const ucret = { transfers: 0, byToken: {}, window: "7d", note: "ERC-20 only; ETH fee transfers are internal and not logged" };
+    const konu = [T.Transfer, "0x" + pad(AUGUSTUS), "0x" + pad(FOUNDER)];
+    for (const u of ["https://base.drpc.org", "https://base.llamarpc.com", "https://base-rpc.publicnode.com", "https://mainnet.base.org"]) {
+      try {
+        const bulunan = [];
+        for (let b = head - 7 * GUN; b <= head; b += 1000) {
+          const r = await get(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ topics: konu, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(b + 999, head).toString(16) }] }) });
+          if (r.status !== 200 || !Array.isArray(r.body?.result)) throw new Error(`HTTP ${r.status} ${JSON.stringify(r.body?.error || "").slice(0, 60)}`);
+          bulunan.push(...r.body.result);
+        }
+        for (const l of bulunan) { const t = l.address.toLowerCase(); ucret.byToken[t] = ucret.byToken[t] || { count: 0, raw: "0" }; ucret.byToken[t].count++; ucret.byToken[t].raw = (BigInt(ucret.byToken[t].raw) + BigInt(l.data)).toString(); }
+        ucret.transfers = bulunan.length; ucret.rpc = u; break;
+      } catch (e) { (ucret.tried = ucret.tried || []).push(u.replace("https://", "") + ": " + String(e.message).slice(0, 70)); }
+    }
+    if (!ucret.rpc) ucret.error = "no RPC answered the address-less scan";
     out.chain.founder.veloraFees7d = ucret;
   }
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
