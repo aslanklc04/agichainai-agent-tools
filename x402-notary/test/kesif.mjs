@@ -60,7 +60,7 @@ await k("Ücretli uçların hepsi OpenAPI'de (canlı uygulamadaki ücretli rotal
 });
 await k("Canlı 402 ile ilan edilen fiyat aynı; başlık base64, x402Version 2, amount/maxTimeoutSeconds/resource doğru", async () => {
   const govde = { "/tx-check": { from: "0x0000000000000000000000000000000000000001", to: "0x0000000000000000000000000000000000000002" }, "/lp-watch": { token: "0x77c444d787400be0DCE69626ef1234ce7E0CEE80", webhook: "https://example.com/h" }, "/exit-guard": { wallet: "0x0000000000000000000000000000000000000001", webhook: "https://example.com/h" } };
-  const sorgu = { "/lp-lock": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/token-check": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/price": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/balance": "?address=0x0000000000000000000000000000000000000001", "/exit-check": "?wallet=0x0000000000000000000000000000000000000001" };
+  const sorgu = { "/quick/find": "?q=weather", "/quick/agent-check": "?q=example.com", "/quick/token-check": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/lp-lock": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/token-check": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/price": "?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80", "/base/balance": "?address=0x0000000000000000000000000000000000000001", "/exit-check": "?wallet=0x0000000000000000000000000000000000000001" };
   for (const i of ucretli.filter((x) => x.op["x-payment-info"].price.mode === "fixed")) {
     const r = await al(app, i.yol + (sorgu[i.yol] || ""), i.yontem === "POST" ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde[i.yol] || {}) } : undefined);
     assert.equal(r.status, 402, i.yol);
