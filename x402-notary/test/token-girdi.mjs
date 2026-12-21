@@ -38,5 +38,10 @@ await k("Solana mint (ödeme başlığıyla) → yine 400, ödeme işlenmez", as
 await k("lite: Solana mint → 400 ve /sol/token-check/lite bağlantısı", async () => { const r = await al("/token-check/lite?token=" + BONK); assert.equal(r.status, 400); const j = await r.json(); assert.equal(j.solana.lite, KOK + "/sol/token-check/lite?mint=" + BONK); });
 await k("lite: bozuk girdi → 400 (değişmedi)", async () => { const r = await al("/token-check/lite?token=abc"); assert.equal(r.status, 400); assert.match(await hata(r), /token=0x/); });
 
+await k("POST /agent-check (ödemesiz) → 402, 404 değil (yeni)", async () => { const r = await al("/agent-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: "example.com" }) }); assert.equal(r.status, 402); });
+await k("GET /agent-check (ödemesiz) → 402 (değişmedi)", async () => { const r = await al("/agent-check?q=example.com"); assert.equal(r.status, 402); });
+await k("POST /sol/token-check (ödemesiz) → 402, 404 değil (yeni)", async () => { const r = await al("/sol/token-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tokenAddress: BONK }) }); assert.equal(r.status, 402); });
+await k("GET /sol/token-check?mint= (ödemesiz) → 402 (değişmedi)", async () => { const r = await al("/sol/token-check?mint=" + BONK); assert.equal(r.status, 402); });
+
 console.log(`\n${gecen} geçti, ${kalan} kaldı`);
 if (kalan) process.exit(1);
