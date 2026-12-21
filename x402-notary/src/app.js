@@ -54,7 +54,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.4";
+export const SURUM = "1.24.5";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -746,6 +746,9 @@ export function uygulamaKur(ay) {
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: TC_FIYAT, network: ay.network, maxTimeoutSeconds: 120 });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, tcKaynak(), hata, tcBazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: H_GUN, ...tutmaBilgi(H_GUN), message: HOLDER_MESAJ("0x0000000000000000000000000000000000000000", "<ISO time>").replace("0x0000000000000000000000000000000000000000", "<your address>"), docs: "https://agichainai.com/pages/agi.html" }, freeLite: ay.publicUrl + "/token-check/lite?token=0x…" }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const gecerli = /^0x[0-9a-fA-F]{40}$/.test(token);
+    const solMint = !gecerli && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(token);
+    const solYonlendir = { error: "This looks like a Solana mint. /token-check covers Base ERC-20 tokens; use /sol/token-check?mint=" + token + " (free lite: /sol/token-check/lite?mint=" + token + "). Nothing was charged.", solana: { full: ay.publicUrl + "/sol/token-check?mint=" + token, lite: ay.publicUrl + "/sol/token-check/lite?mint=" + token } };
+    if (solMint) return json(c, solYonlendir, 400);
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
     let analiz;
@@ -778,11 +781,14 @@ export function uygulamaKur(ay) {
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
     return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "Half of accumulated fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
-  app.get("/token-check", (c) => tcIsle(c, String(c.req.query("token") || "")));
-  app.post("/token-check", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return tcIsle(c, String((g && g.token) || c.req.query("token") || "")); });
+  // Uyum: başka token kontrol servislerinden gelen ajanlar tokenAddress / address alanını kullanıyor.
+  const tcGirdi = (g, q) => String((g && (g.token || g.tokenAddress || g.address)) || q("token") || q("tokenAddress") || q("address") || "").trim();
+  app.get("/token-check", (c) => tcIsle(c, tcGirdi(null, (k) => c.req.query(k))));
+  app.post("/token-check", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return tcIsle(c, tcGirdi(g, (k) => c.req.query(k))); });
   // Ücretsiz önizleme: hüküm, puan ve risk kodları (ayrıntısız), IP başına günlük sınır.
   app.get("/token-check/lite", async (c) => {
-    const token = String(c.req.query("token") || "");
+    const token = tcGirdi(null, (k) => c.req.query(k));
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(token)) return json(c, { error: "This looks like a Solana mint; use /sol/token-check/lite?mint=" + token, solana: { lite: ay.publicUrl + "/sol/token-check/lite?mint=" + token, full: ay.publicUrl + "/sol/token-check?mint=" + token } }, 400);
     if (!/^0x[0-9a-fA-F]{40}$/.test(token)) return json(c, { error: "add ?token=0x… (ERC-20 address on Base)" }, 400);
     const ip = c.req.header("CF-Connecting-IP") || "";
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
