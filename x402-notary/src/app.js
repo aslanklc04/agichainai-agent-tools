@@ -54,7 +54,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.1";
+export const SURUM = "1.24.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1654,6 +1654,25 @@ export function uygulamaKur(ay) {
       return dogSertifika(kv, d, null, false); // KV'ye yalnız tahsilat başarılı olunca yazılır (tahsilSonrasi)
     } });
   });
+  // ERC-8004 kayıt dosyası (agentURI): kimlik kayıt defterindeki NFT buraya işaret eder. agentId kayıttan sonra
+  // ay.erc8004AgentId ile eklenir; dosya Worker'dan sunulduğu için zincirde güncelleme gerekmez.
+  app.get("/.well-known/agent-registration.json", (c) => json(c, {
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name: "AGIChainAI",
+    description: "Trust and procurement for AI agents on Base and Solana: find any x402 service and buy it with a delivery guarantee (charged only on delivery), check another agent or x402 seller before paying, verify sellers with real paid test purchases, check tokens and transactions before signing, and guarded swaps. Pay per call in USDC over x402; free lite checks.",
+    image: "https://agichainai.com/assets/agi-token-256.png",
+    services: [
+      { name: "web", endpoint: ay.publicUrl },
+      { name: "llms", endpoint: ay.publicUrl + "/llms.txt" },
+      { name: "openapi", endpoint: ay.publicUrl + "/openapi.json" },
+      { name: "x402", endpoint: ay.publicUrl + "/.well-known/x402" },
+      { name: "MCP", endpoint: "https://registry.modelcontextprotocol.io/v0/servers?search=agichainai", version: "npm:agichainai-agent-tools" },
+    ],
+    x402Support: true,
+    active: true,
+    registrations: ay.erc8004AgentId ? [{ agentId: Number(ay.erc8004AgentId), agentRegistry: "eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" }] : [],
+    supportedTrust: ["reputation"],
+  }));
   app.get("/sellers", (c) => c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)));
   app.get("/verify-seller", (c) => (c.req.header("accept") || "").includes("text/html") ? c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)) : json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER, page: ay.publicUrl + "/sellers" }, 200));
   app.get("/verify-seller/lite", async (c) => {
