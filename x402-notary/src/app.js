@@ -54,7 +54,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.3";
+export const SURUM = "1.24.4";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1542,8 +1542,9 @@ export function uygulamaKur(ay) {
   const qFindBazaar = bazaarIlan({ method: "GET", input: { q: "weather forecast", limit: 5 }, inputSchema: { properties: { q: { type: "string", description: "What you need, in a few words" }, maxUsd: { type: "number" }, limit: { type: "integer", maximum: 10 } }, required: ["q"] }, output: { example: { query: "weather forecast", results: [{ url: "https://api.example.com/weather/forecast", method: "GET", priceUsd: 0.002, youPayUsd: 0.0023, record: { verdict: "TRUSTED", score: 88 }, demand: { uniquePayers30d: 50 }, exampleInput: { query: { city: "Paris" } } }] } } });
   app.get("/quick/find", async (c) => {
     const q = String(c.req.query("q") || "").slice(0, 300);
-    if (q.trim().length < 2) return json(c, { error: "add ?q=<what you need>; nothing was charged" }, 400);
+    // Doğrulama uret içinde: ödemesiz keşif denemesi (parametresiz) 402 alır; ödemeli geçersiz istek ücretsiz 400.
     return odemeli(c, { etiket: "QUICK_FIND", fiyat: Q_FIYAT, gunluk: 2000, onek: "qf", bazaar: qFindBazaar, kaynak: qKaynak("/quick/find", "Find an x402 API for any task: describe what you need (weather, web search, company data, image generation, translation…) and get the best sellers from the whole Coinbase Bazaar catalog, ranked by match, real buyers in 30 days, seller record and liveness, with price and a ready example input. Buy any result with a delivery guarantee at POST /buy.", "AGIChainAI Find (quick)", ["search", "discovery", "marketplace", "x402", "router"]), uret: async () => {
+      if (q.trim().length < 2) { const e = new Error("add ?q=<what you need>"); e.kullanici = true; throw e; }
       const dz = await dizinYukle();
       if (!dz) { const e = new Error("The seller index is not reachable right now."); throw e; }
       const lim = Math.min(10, Number(c.req.query("limit")) || 5);
@@ -1555,8 +1556,8 @@ export function uygulamaKur(ay) {
   const qAgentBazaar = bazaarIlan({ method: "GET", input: { q: "https://api.example.com/v1/tool" }, inputSchema: { properties: { q: { type: "string", description: "Seller URL, domain or 0x payTo / agent wallet" } }, required: ["q"] }, output: { example: { query: "https://api.example.com/v1/tool", verdict: "OK", score: 64, recommendation: "pay-normal", verification: { status: "NONE" } } } });
   app.get("/quick/agent-check", async (c) => {
     const q = String(c.req.query("q") || "").slice(0, 500);
-    if (q.trim().length < 3) return json(c, { error: "add ?q=<seller URL | domain | 0x address>; nothing was charged" }, 400);
     return odemeli(c, { etiket: "QUICK_AGENT", fiyat: Q_FIYAT, gunluk: 2000, onek: "qa", bazaar: qAgentBazaar, kaynak: qKaynak("/quick/agent-check", "Is this x402 seller or agent safe to pay? Before your agent pays another agent or API, get TRUSTED / OK / WEAK / UNPROVEN / AVOID from its real paying and returning customers on Base, daily availability checks and OFAC / scam lists, plus any Verified Seller certificate.", "AGIChainAI Counterparty check (quick)", ["trust", "reputation", "counterparty", "x402", "safety"]), uret: async () => {
+      if (q.trim().length < 3) { const e = new Error("add ?q=<seller URL | domain | 0x address>"); e.kullanici = true; throw e; }
       const r = await acIsle(q, false, c.env?.WATCH_KV);
       return { query: r.query, verdict: r.verdict, score: r.score, recommendation: r.recommendation, meaning: r.meaning, verification: r.verification, full: ay.publicUrl + "/agent-check?q=" + encodeURIComponent(q) };
     } });
@@ -1564,8 +1565,8 @@ export function uygulamaKur(ay) {
   const qTokenBazaar = bazaarIlan({ method: "GET", input: { token: "0x940181a94A35A4569E4529A3CDfB74e38FD98631" }, inputSchema: { properties: { token: { type: "string", description: "ERC-20 address on Base" } }, required: ["token"] }, output: { example: { token: "0x940181a94A35A4569E4529A3CDfB74e38FD98631", verdict: "SAFE", score: 92, risks: [], honeypot: false, sellTaxPct: 0 } } });
   app.get("/quick/token-check", async (c) => {
     const token = String(c.req.query("token") || "");
-    if (!/^0x[0-9a-fA-F]{40}$/.test(token)) return json(c, { error: "add ?token=0x… (ERC-20 on Base); nothing was charged" }, 400);
     return odemeli(c, { etiket: "QUICK_TOKEN", fiyat: Q_FIYAT, gunluk: 2000, onek: "qt", bazaar: qTokenBazaar, kaynak: qKaynak("/quick/token-check", "Is this Base token a scam or honeypot? Quick pre-trade verdict SAFE / CAUTION / DANGER / UNVERIFIED from a buy-and-sell simulation, sell tax, owner powers, LP pull risk and a daily scam memory of past rug pulls.", "AGIChainAI Token check (quick)", ["token", "honeypot", "rug-pull", "scam", "base", "safety"]), uret: async () => {
+      if (!/^0x[0-9a-fA-F]{40}$/.test(token)) { const e = new Error("add ?token=0x… (ERC-20 on Base)"); e.kullanici = true; throw e; }
       const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur });
       return { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + token };
     } });
