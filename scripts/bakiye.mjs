@@ -13,5 +13,8 @@ const hesaplar = await rpc(SOL, "getTokenAccountsByOwner", [KURUCU_SOL, { progra
 const tokenler = hesaplar.value.map((h) => ({ mint: h.account.data.parsed.info.mint, miktar: h.account.data.parsed.info.tokenAmount.uiAmountString }));
 const fiyat = await fetch("https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112").then((r) => r.json()).catch(() => null);
 const solUsd = fiyat && fiyat.So11111111111111111111111111111111111111112 ? Number(fiyat.So11111111111111111111111111111111111111112.usdPrice) : null;
-const sonuc = { zaman: new Date().toISOString(), base: { eth, usdc }, solana: { sol, tokenler }, solUsd, gerekenSol: 0.006, gerekenUsdTahmini: solUsd ? +(0.006 * solUsd + 1).toFixed(2) : null };
+// Servis cüzdanı (salt okuma): Bul ve Al ile Satıcı Doğrulaması satıcılara buradan öder; anahtar hiç kullanılmaz.
+const SERVIS = "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6";
+const servis = { eth: Number(BigInt(await rpc(BASE, "eth_getBalance", [SERVIS, "latest"]))) / 1e18, usdc: Number(BigInt(await rpc(BASE, "eth_call", [{ to: USDC, data: "0x70a08231" + SERVIS.slice(2).toLowerCase().padStart(64, "0") }, "latest"]))) / 1e6 };
+const sonuc = { zaman: new Date().toISOString(), servis, base: { eth, usdc }, solana: { sol, tokenler }, solUsd, gerekenSol: 0.006, gerekenUsdTahmini: solUsd ? +(0.006 * solUsd + 1).toFixed(2) : null };
 console.log("BAKIYE " + JSON.stringify(sonuc));
