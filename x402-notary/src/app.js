@@ -36,7 +36,7 @@ const ornektenSema = (v) => {
 };
 const bazaarIlan = (cfg) => declareDiscoveryExtension(cfg?.output?.example !== undefined && !cfg.output.schema ? { ...cfg, output: { ...cfg.output, schema: ornektenSema(cfg.output.example) } } : cfg);
 
-import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad } from "viem";
+import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad, encodeFunctionData } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
 import { txKontrol } from "./txcheck.js";
@@ -54,7 +54,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.2";
+export const SURUM = "1.24.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1673,6 +1673,34 @@ export function uygulamaKur(ay) {
     registrations: ay.erc8004AgentId ? [{ agentId: Number(ay.erc8004AgentId), agentRegistry: "eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" }] : [],
     supportedTrust: ["reputation"],
   }));
+  // ERC-8004 kaydını kurucunun kendi cüzdanından yapması için tek tuşluk sayfa: işlemi cüzdana gönderir, imzayı
+  // kullanıcı atar. Sabit tek işlem: register(agentURI) → kimlik kayıt defteri. Para göndermez (value 0).
+  app.get("/register-agent", (c) => {
+    const KAYIT = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", KURUCU = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
+    const uri = ay.publicUrl + "/.well-known/agent-registration.json";
+    const data = encodeFunctionData({ abi: parseAbi(["function register(string agentURI) returns (uint256)"]), functionName: "register", args: [uri] });
+    return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Register AGIChainAI (ERC-8004)</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#1f2328}button{font:inherit;font-weight:700;width:100%;padding:14px;border:0;border-radius:10px;background:#0b57d0;color:#fff;margin-top:14px}button:disabled{opacity:.5}code{font-size:12px;word-break:break-all}.k{border:1px solid #d1d9e0;border-radius:10px;padding:12px;margin:12px 0}#o{margin-top:14px}</style>
+<h2>AGIChainAI · ERC-8004 kaydı</h2>
+<div class="k">İşlem: kimlik kayıt defterine <b>register</b> çağrısı. Para gönderilmez (0 ETH), yalnızca gas: yaklaşık 0,0000015 ETH.<br>Sözleşme: <code>${KAYIT}</code> (Base)<br>Kayıt dosyası: <code>${uri}</code><br>Beklenen cüzdan: <code>${KURUCU}</code></div>
+<button id="b">Cüzdanı bağla ve kaydet</button><div id="o"></div>
+<script>
+const o = document.getElementById("o"), b = document.getElementById("b");
+const yaz = (h) => (o.innerHTML = h);
+b.onclick = async () => {
+  try {
+    if (!window.ethereum) return yaz("Cüzdan bulunamadı. Bu sayfayı cüzdan uygulamanızın içindeki tarayıcıda açın.");
+    b.disabled = true; yaz("Cüzdan bağlanıyor…");
+    const [from] = await ethereum.request({ method: "eth_requestAccounts" });
+    if (from.toLowerCase() !== "${KURUCU.toLowerCase()}") { b.disabled = false; return yaz("Bağlanan cüzdan " + from + ". Kayıt kurucu cüzdanından (${KURUCU}) yapılmalı; cüzdanda o hesabı seçip tekrar deneyin."); }
+    try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] }); } catch { b.disabled = false; return yaz("Lütfen cüzdanı Base ağına geçirip tekrar deneyin."); }
+    yaz("Cüzdanda işlemi onaylayın…");
+    const tx = await ethereum.request({ method: "eth_sendTransaction", params: [{ from, to: "${KAYIT}", data: "${data}", value: "0x0" }] });
+    yaz('Gönderildi ✓<br><a href="https://basescan.org/tx/' + tx + '">' + tx + "</a><br>Bu bağlantıyı Claude'a gönderin.");
+  } catch (e) { b.disabled = false; yaz("İşlem yapılmadı: " + (e && e.message ? e.message : e)); }
+};
+</script>`);
+  });
   app.get("/sellers", (c) => c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)));
   app.get("/verify-seller", (c) => (c.req.header("accept") || "").includes("text/html") ? c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)) : json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER, page: ay.publicUrl + "/sellers" }, 200));
   app.get("/verify-seller/lite", async (c) => {
