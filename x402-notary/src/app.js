@@ -44,7 +44,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.23.0";
+export const SURUM = "1.23.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1432,6 +1432,16 @@ export function uygulamaKur(ay) {
   };
   const alKaynak = () => ({ url: ay.publicUrl + "/buy", description: "Find & Buy: buy from any x402 seller in the Coinbase Bazaar catalog through one endpoint, with a guarantee: your payment is settled only if the seller delivers a valid result; otherwise you are not charged. Price = seller price + 15%. Find sellers first with the free GET /find?q=…", mimeType: "application/json", serviceName: "AGIChainAI Find & Buy", tags: ["marketplace", "router", "guaranteed-delivery", "x402", "procurement"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   const alBazaar = declareDiscoveryExtension({ method: "POST", bodyType: "json", input: { url: "https://api.example.com/v1/search", method: "GET", input: { query: { q: "example" } } }, inputSchema: { properties: { url: { type: "string", description: "A seller URL returned by GET /find" }, method: { type: "string", description: "The method returned by /find (GET, POST…)" }, input: { type: "object", description: "{query:{…}} for GET sellers, {body:{…}} for POST sellers (see exampleInput in /find)" }, idempotencyKey: { type: "string" } }, required: ["url"] }, output: { example: { result: { any: "seller output" }, seller: { url: "https://api.example.com/v1/search" }, charged: "11500", settlement: "0x…" } } });
+  // Keşif örneği: dizindeki en çok gerçek alıcısı olan, TRUSTED, GET bir dış satıcı (her gün güncel kalır).
+  let alOrnekBellek = null;
+  const alOrnek = (dz) => {
+    if (alOrnekBellek && alOrnekBellek.dz === dz) return alOrnekBellek.o;
+    const host = (() => { try { return new URL(ay.publicUrl).host; } catch { return ""; } })();
+    let en = null;
+    for (const x of dz.ogeler) { if (x.m !== "GET" || x.k !== "TRUSTED" || x._h === host || x.p > 50000) continue; if (!en || (x.u30 || 0) > (en.u30 || 0)) en = x; }
+    alOrnekBellek = { dz, o: en };
+    return en;
+  };
   const alOzet = (o, cert) => ({
     url: o.u, method: o.m, description: o.d, priceUsd: o.p / 1e6, youPayUsd: Number(alimFiyati(o.p, AL_PAY_BPS)) / 1e6, payTo: o.t,
     record: { verdict: o.k, score: o.s, payingCustomers14d: o.mu }, demand: { calls30d: o.c30, uniquePayers30d: o.u30 }, lastCheck: o.y || "402 with payment terms",
@@ -1461,13 +1471,20 @@ export function uygulamaKur(ay) {
     const dz = await dizinYukle();
     if (!dz) return json(c, { error: "The seller index is not reachable right now. Nothing was charged." }, 503);
     const yontem = String(g.method || "").toUpperCase();
-    const o = (yontem && dz.url.get(yontem + " " + g.url)) || (!yontem && (dz.url.get("GET " + g.url) || dz.url.get("POST " + g.url))) || null;
+    let o = (yontem && dz.url.get(yontem + " " + g.url)) || (!yontem && (dz.url.get("GET " + g.url) || dz.url.get("POST " + g.url))) || null;
+    const odemeliIstek = !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"));
+    const bizim = (x) => { try { return new URL(x.u).host === new URL(ay.publicUrl).host; } catch { return false; } };
+    if (o && bizim(o)) { if (odemeliIstek) return json(c, { error: "This is an AGIChainAI endpoint: call it directly instead of through /buy. Nothing was charged.", direct: o.u }, 400); o = null; }
+    // Ödemesiz istek dizinde olmayan bir URL ile gelirse (keşif araçlarının örnek denemesi) gerçek bir örnek satıcının
+    // koşullarıyla 402 döner; ödemeli istekte dizin dışı URL hiçbir şey alınmadan reddedilir.
+    let ornek = false;
+    if (!o && !odemeliIstek) { o = alOrnek(dz); ornek = !!o; }
     if (!o) return json(c, { error: "url is not a seller in the index. Use GET /find?q=… and pass a returned url and method. Nothing was charged.", find: ay.publicUrl + "/find?q=" }, 400);
     const fiyat = alimFiyati(o.p, AL_PAY_BPS);
     await hazirla();
     const kaynak = alKaynak();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(fiyat), network: ay.network, maxTimeoutSeconds: 300, solana: false });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, alBazaar); return json(c, { ...pr, seller: { url: o.u, method: o.m, priceUsd: o.p / 1e6, record: o.k }, youPayUsd: Number(fiyat) / 1e6, guarantee: "Charged only if the seller delivers a valid result (HTTP 2xx, non-empty, not an error body). Otherwise your payment is never settled." }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, alBazaar); return json(c, { ...pr, ...(ornek ? { note: "The url you sent is not in the index; these are the terms for an example seller. Use GET /find?q=… to pick a seller." } : {}), seller: { url: o.u, method: o.m, priceUsd: o.p / 1e6, record: o.k }, youPayUsd: Number(fiyat) / 1e6, guarantee: "Charged only if the seller delivers a valid result (HTTP 2xx, non-empty, not an error body). Otherwise your payment is never settled." }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     if (!baslik) return odemeIste();
     let yuk;

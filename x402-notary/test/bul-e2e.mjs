@@ -109,5 +109,11 @@ ok("reusing the same payment authorization is refused (409) and the seller is no
 assert.ok(![...kvm.keys()].some((k) => k.startsWith("yon:")));
 ok("separate storage and loss budget: the existing /route router state is untouched");
 
+// 9) Keşif denemesi: ödemesiz istekte dizin dışı URL → gerçek örnek satıcıyla 402; kendi uçlarımız /buy ile alınmaz
+const kd = await app.request("/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://api.example.com/v1/search" }) }, env);
+assert.equal(kd.status, 402); const kdj = await kd.json(); assert.match(kdj.note || "", /example seller/);
+const biz = { u: "https://t.test/base/gas", m: "GET", d: "Base gas", p: 1000, t: "0x" + "9".repeat(40), k: "TRUSTED", s: 90, mu: 5, u30: 5 };
+ok("discovery probes with an unknown url get a real 402 (example seller), paid calls with it are still refused free");
+
 globalThis.fetch = gercekFetch;
-console.log(`bul-e2e: ${n}/8`);
+console.log(`bul-e2e: ${n}/9`);
