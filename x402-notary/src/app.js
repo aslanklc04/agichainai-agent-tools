@@ -898,9 +898,14 @@ export function uygulamaKur(ay) {
     const ek = sicilBak(sicil, q, hafiza, y.payTo || []);
     return dogEkle({ ...ek, live: y });
   };
-  app.get("/agent-check", (c) => {
-    const q = String(c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "");
-    return odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true, c.env?.WATCH_KV) });
+  const acCalis = (c, q) => odemeli(c, { etiket: "AGENT_CHECK", fiyat: AC_FIYAT, gunluk: 200, onek: "a", bazaar: acBazaar, kaynak: acKaynak(), uret: () => acIsle(q, true, c.env?.WATCH_KV) });
+  app.get("/agent-check", (c) => acCalis(c, String(c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "")));
+  // 1.23.1: x402 clients POST to /agent-check (64 POSTs on 20 Dec got 404 and never saw the price). POST runs the same paid check;
+  // the query comes from the JSON body (q / address / domain / url / target) or the query string.
+  app.post("/agent-check", async (c) => {
+    let g = {}; try { g = await c.req.json(); } catch {}
+    const q = String((g && (g.q || g.address || g.domain || g.url || g.target)) || c.req.query("q") || c.req.query("address") || c.req.query("domain") || c.req.query("url") || "");
+    return acCalis(c, q);
   });
   // ───────── Korumalı Takas: önce Token Check v2, sonra imzaya hazır KyberSwap işlemi (tehlikelide işlem yok) ─────────
   // Funnel only (read back by the counter middleware): decision word and quoted USD size, no addresses.
@@ -932,10 +937,9 @@ export function uygulamaKur(ay) {
   const STC_USD = typeof STC_FIYAT === "string" ? STC_FIYAT.replace("$", "") : (Number(STC_FIYAT.amount) / 1e6).toFixed(2);
   const stcBazaar = bazaarIlan({ method: "GET", input: { mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" }, inputSchema: { properties: { mint: { type: "string", description: "Solana token mint (base58)" } }, required: ["mint"] }, output: { example: { chain: "solana", verdict: "SAFE", score: 100, roundTripLoss: 0.006, risks: [{ level: "info", code: "JUPITER_VERIFIED" }] } } });
   const stcKaynak = () => ({ url: ay.publicUrl + "/sol/token-check", description: `Solana token safety check before an agent buys a memecoin: mint and freeze authority, Token-2022 traps (permanent delegate, transfer fee, non-transferable, default frozen, transfer hook), holder concentration, liquidity, age, and a live 0.1 SOL buy-then-sell round trip on Jupiter (no sell route or big loss = DANGER). SAFE / CAUTION / DANGER / UNVERIFIED with codes. Beta. $${STC_USD} USDC (Solana or Base); free lite at /sol/token-check/lite.`, mimeType: "application/json", serviceName: "AGIChainAI Solana Token Check", tags: ["solana", "token-safety", "rug-check", "honeypot", "memecoin"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
-  app.get("/sol/token-check", (c) => {
-    const mint = String(c.req.query("mint") || "");
-    return odemeli(c, { etiket: "SOL_TOKEN_CHECK", fiyat: STC_FIYAT, gunluk: 200, onek: "s", bazaar: stcBazaar, kaynak: stcKaynak(), uret: () => solTokenKontrol(mint, { rpcUrl: SOL_RPC }) });
-  });
+  const stcCalis = (c, mint) => odemeli(c, { etiket: "SOL_TOKEN_CHECK", fiyat: STC_FIYAT, gunluk: 200, onek: "s", bazaar: stcBazaar, kaynak: stcKaynak(), uret: () => solTokenKontrol(mint, { rpcUrl: SOL_RPC }) });
+  app.get("/sol/token-check", (c) => stcCalis(c, String(c.req.query("mint") || c.req.query("token") || c.req.query("tokenAddress") || "")));
+  app.post("/sol/token-check", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return stcCalis(c, String((g && (g.mint || g.token || g.tokenAddress)) || c.req.query("mint") || "")); });
   app.get("/sol/token-check/lite", async (c) => {
     const ip = c.req.header("CF-Connecting-IP") || "";
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
