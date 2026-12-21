@@ -15,6 +15,7 @@
 //
 // Kullanım: node hafiza/gunluk.mjs [gerideKalanGun=1]   (ilk kurulumda örn. 21 ile geriye doldurur)
 import { createPublicClient, custom, getAddress, parseAbi, keccak256, toHex, decodeAbiParameters, encodeFunctionData, decodeFunctionResult } from "viem";
+import { dogrulukSec } from "./dogruluk-sec.mjs";
 import { base } from "viem/chains";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tokenKontrol } from "../src/tokencheck.js";
@@ -334,7 +335,7 @@ async function main() {
   writeFileSync(`${DIZIN}/olaylar.json`, JSON.stringify({ guncelleme: ozet.guncelleme, scamsnifferAdresSayisi: dis.scamsniffer ? dis.scamsniffer.length : olaylarEski.scamsnifferAdresSayisi ?? null, scamsnifferYeni: ssYeni, defillama: dis.defillama ?? olaylarEski.defillama ?? [] }, null, 1));
 
   // İnsan / Ar-Ge özeti
-  const tum = okuJsonl(`${DIZIN}/dogruluk.jsonl`).slice(-30);
+  const { tum, dislanan } = dogrulukSec(okuJsonl(`${DIZIN}/dogruluk.jsonl`));
   const top = (f) => tum.reduce((t, x) => t + f(x), 0);
   const D = top((x) => x.dolandiricilik), T = top((x) => x.temiz);
   const tekrarlar = Object.entries(karma).filter(([, v]) => v.n >= 3).sort((a, b) => b[1].n - a[1].n);
@@ -348,7 +349,7 @@ async function main() {
     `| Token Check DANGER | ${top((x) => x.kontrol.yakalamaDanger)}/${D} (%${oran(top((x) => x.kontrol.yakalamaDanger), D)}) | ${top((x) => x.kontrol.yanlisAlarmDanger)}/${T} (%${oran(top((x) => x.kontrol.yanlisAlarmDanger), T)}) |`,
     `| Hafıza: aynı şablondan ≥3 önceki rug | ${top((x) => x.hafizaIkiz3.yakalama)}/${D} (%${oran(top((x) => x.hafizaIkiz3.yakalama), D)}) | ${top((x) => x.hafizaIkiz3.yanlisAlarm)}/${T} (%${oran(top((x) => x.hafizaIkiz3.yanlisAlarm), T)}) |`,
     `| Hafıza: aynı şablondan ≥1 önceki rug | ${top((x) => x.hafizaIkiz1.yakalama)}/${D} (%${oran(top((x) => x.hafizaIkiz1.yakalama), D)}) | ${top((x) => x.hafizaIkiz1.yanlisAlarm)}/${T} (%${oran(top((x) => x.hafizaIkiz1.yanlisAlarm), T)}) |`, "",
-    `"Temiz" = likiditesi çekilmemiş tokenlar (fiyatı düşenler dahil: başarısız proje dolandırıcılık sayılmaz).`, "",
+    `"Temiz" = likiditesi çekilmemiş tokenlar (fiyatı düşenler dahil: başarısız proje dolandırıcılık sayılmaz).${dislanan.length ? ` Ölçüm hatası nedeniyle dışarıda bırakılan günler: ${dislanan.join(", ")} (temiz örneklerin yarısından çoğu NO_LIQUIDITY ile DANGER: kontrol havuzu okuyamamış).` : ""}`, "",
     `## Dış kaynaklar`, "",
     `ScamSniffer kara listesi: ${dis.scamsniffer ? dis.scamsniffer.length : "okunamadı"} adres${ssYeni !== null ? ` (dünden bu yana yeni ${ssYeni})` : ""}.`,
     dis.defillama ? `DefiLlama, son 45 gün: ${dis.defillama.length} saldırı. En büyükler: ${[...dis.defillama].sort((a, b) => (b.tutarUsd || 0) - (a.tutarUsd || 0)).slice(0, 6).map((x) => `${x.tarih} ${x.ad} $${Math.round((x.tutarUsd || 0) / 1e3)}k (${x.teknik || x.sinif || "?"})`).join("; ")}.` : "DefiLlama okunamadı.", "",
@@ -358,3 +359,4 @@ async function main() {
   console.log(md);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
+
