@@ -113,6 +113,9 @@ export async function saticiDenetle(o) {
       const t1 = Date.now();
       const s = await o.saticiyaOde({ id: "verify:" + payTo, payTo, fiyat: String(fiyat), url }, url, init());
       const dms = Date.now() - t1;
+      // Bizden kaynaklanan engel (kasa, günlük bütçe): alım yapılmadı sayılır, satıcı bundan dolayı kalmaz.
+      if (s.atlandi) { purchase = { attempted: false, reason: s.neden }; }
+      else {
       purchase = { attempted: true, paid: !!s.odendi, priceUsdc: (Number(fiyat) / 1e6).toFixed(6), ms: dms };
       if (s.hata || !s.yanit) {
         purchase.error = s.hata || "no response";
@@ -132,6 +135,7 @@ export async function saticiDenetle(o) {
         if (pr) { try { const j = JSON.parse(atob(pr)); tx = j.transaction || j.txHash || null; } catch {} }
         purchase.transaction = tx && /^0x[0-9a-fA-F]{64}$/.test(tx) ? tx : null;
         ekle("settledOnChain", !!purchase.transaction, purchase.transaction ? `settled: ${purchase.transaction}` : "no payment response with a transaction hash", false);
+      }
       }
     }
   }

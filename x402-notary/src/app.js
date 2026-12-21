@@ -54,7 +54,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.0";
+export const SURUM = "1.24.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1416,6 +1416,12 @@ export function uygulamaKur(ay) {
   const OZTEST_GIRDI = { "web-search": { query: "Base network gas fees" }, "web-extract": { url: "https://example.com" }, "token-price": { symbol: "ETH" } };
 
 
+  // Servis cüzdanının USDC'si satıcıya ödemeye yetiyor mu? (Bul ve Al ve Satıcı Doğrulaması önce biz öderiz.)
+  // Okunamazsa denemeye izin verilir; yetmezse ödeme hiç denenmez ve kimseden para alınmaz.
+  const kasaYeter = async (atomik) => {
+    if (ay.kasaKontrolYok) return true;
+    try { const b = ay.kasaOku ? await ay.kasaOku() : await okur.readContract({ address: A.usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap.address] }); return BigInt(b) >= BigInt(atomik); } catch { return true; }
+  };
   // ───────── Bul ve Al (Find & Buy): her iş için satıcı bul, garantili satın al ─────────
   // /find ücretsiz arama; /buy dizindeki herhangi bir satıcıdan alıcı adına satın alır: alıcının imzası önce yalnız
   // doğrulanır, satıcıya servis cüzdanından (fiyat ve alıcı ilanla sabitlenmiş) ödenir, yanıt doğrulanır, ancak teslim
@@ -1503,6 +1509,7 @@ export function uygulamaKur(ay) {
     let yuk;
     try { yuk = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
+    if (!(await kasaYeter(o.p))) return json(c, { error: `Find & Buy is temporarily unavailable for sellers priced at ${o.p / 1e6} USDC (our float is low). Your payment was not used; nothing was charged. Try a cheaper seller or later.` }, 503);
     const kv = c.env?.WATCH_KV;
     const depo = alDepo(kv);
     const anahtar = g.idempotencyKey ? String(g.idempotencyKey).slice(0, 80) + "|" + o.m + " " + o.u : undefined;
@@ -1584,7 +1591,10 @@ export function uygulamaKur(ay) {
   const dogUrlAnahtar = async (u) => { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(u)); return [...new Uint8Array(h)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join(""); };
   const dogDenetle = async (kv, girdi, alim = true) => saticiDenetle({
     url: girdi.url, method: girdi.method, body: girdi.body, fetchFn: (u, i) => fetch(u, i),
-    saticiyaOde: alim ? async (sa, u, i) => ((await dogAlimSiniri(kv)) ? saticiyaOde(sa, u, i) : { odendi: false, hata: "daily test-purchase budget reached, try again tomorrow" }) : undefined,
+    saticiyaOde: alim ? async (sa, u, i) => {
+      if (!(await kasaYeter(sa.fiyat))) return { atlandi: true, neden: "our test-purchase float is temporarily low; delivery not tested (not your fault)" };
+      return (await dogAlimSiniri(kv)) ? saticiyaOde(sa, u, i) : { atlandi: true, neden: "daily test-purchase budget reached; delivery not tested (not your fault)" };
+    } : undefined,
     yasakli: (a) => DOG_OFAC_SET.has(a), sicil: dogKayit, alimYap: alim,
   });
   const dogSertifika = async (kv, d, onceki, yaz = true) => {

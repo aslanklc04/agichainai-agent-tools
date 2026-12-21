@@ -64,7 +64,8 @@ const kvm = new Map(); const KV = { get: async (k) => kvm.get(k) ?? null, put: a
 const env = { WATCH_KV: KV };
 const { app } = uygulamaKur({ chain: base, network: "eip155:8453", rpcUrl: ["http://127.0.0.1:1"], privateKey: "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d", facilitator: fac, facilitatorName: "t", price: "$0.02",
   adres: { noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc", noterAgi: "0x246a17b76e5F3cdF960683f70D1169677488f514", usdc: USDC, agi: "0x77c444d787400be0DCE69626ef1234ce7E0CEE80", quoter: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a", router02: "0x2626664c2603336E57B271c5C0b26F421741e481" },
-  lp: BASE_LP, lpPrice: "$0.01", watchPrice: "$0.05", tokenCheckPrice: "$0.01", dataPrice: "$0.001", txCheckPrice: "$0.01", exitCheckPrice: "$0.02", exitGuardPrice: "$3", toolManifests: TOOL_MANIFESTS, publicUrl: "https://t.test", saticiFetch: (r) => satici(r) });
+  lp: BASE_LP, lpPrice: "$0.01", watchPrice: "$0.05", tokenCheckPrice: "$0.01", dataPrice: "$0.001", txCheckPrice: "$0.01", exitCheckPrice: "$0.02", exitGuardPrice: "$3", toolManifests: TOOL_MANIFESTS, publicUrl: "https://t.test", saticiFetch: (r) => satici(r), kasaOku: async () => kasa });
+let kasa = 10n ** 12n;
 
 const f = await app.request("/find?q=weather%20forecast&limit=3", {}, env); const fj = await f.json();
 assert.equal(f.status, 200); assert.ok(fj.results.length > 0); assert.ok(fj.results[0].youPayUsd > fj.results[0].priceUsd); assert.match(fj.howToBuy, /POST/);
@@ -115,5 +116,12 @@ assert.equal(kd.status, 402); const kdj = await kd.json(); assert.match(kdj.note
 const biz = { u: "https://t.test/base/gas", m: "GET", d: "Base gas", p: 1000, t: "0x" + "9".repeat(40), k: "TRUSTED", s: 90, mu: 5, u30: 5 };
 ok("discovery probes with an unknown url get a real 402 (example seller), paid calls with it are still refused free");
 
+// 10) Kasamız yetmezse: alıcıdan para alınmaz, satıcıya ödeme denenmez, açık 503
+kasa = 0n; const once = saticiOdeme, tOnce = tahsil;
+const r10 = await ode("https://t.test/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) });
+assert.equal(r10.status, 503); assert.equal(saticiOdeme, once); assert.equal(tahsil, tOnce);
+kasa = 10n ** 12n;
+ok("low float: clear 503, seller not paid, buyer not charged");
+
 globalThis.fetch = gercekFetch;
-console.log(`bul-e2e: ${n}/9`);
+console.log(`bul-e2e: ${n}/10`);

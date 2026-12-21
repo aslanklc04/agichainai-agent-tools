@@ -76,9 +76,14 @@ d = await saticiDenetle({ url: "https://api.example.com/t", method: "POST", body
 assert.equal(d.checks.find((c) => c.id === "usdcOnBase").ok, true); assert.equal(gelen.method, "POST"); assert.equal(gelen.body, '{"q":1}');
 ok("x402 v1 body offers and POST bodies are supported");
 
+// Bizim kasamız yetmezse alım "yapılmadı" sayılır: satıcı FAILED almaz
+d = await saticiDenetle({ url: "https://api.example.com/t", fetchFn: async () => r402(teklif()), saticiyaOde: async () => ({ atlandi: true, neden: "our float is low" }) });
+assert.equal(d.tier, "VERIFIED"); assert.equal(d.purchase.attempted, false); assert.ok(!d.checks.some((c) => c.id === "delivered"));
+ok("our low float or daily budget never fails the seller: no purchase, VERIFIED, reason given");
+
 // Kanonik imza metni sıralı ve imza alanını dışarıda bırakır
 assert.equal(kanonik({ b: 1, a: { d: 2, c: 3 }, signature: "x" }), '{"a":{"c":3,"d":2},"b":1}');
 assert.match(rozetSvg("VERIFIED_PLUS"), /verified\+ delivery/); assert.match(rozetSvg("FAILING"), /failing now/);
 assert.equal(KRITER.testPurchaseCapUsdc, "0.05");
 ok("canonical signing text is key-sorted without the signature; badges render");
-console.log(`dogrulama: ${n}/12`);
+console.log(`dogrulama: ${n}/13`);
