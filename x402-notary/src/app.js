@@ -44,7 +44,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.23.1";
+export const SURUM = "1.23.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1545,7 +1545,10 @@ export function uygulamaKur(ay) {
       checks: d.checks, purchase: d.purchase, record: d.record, criteria: d.criteria, paidAudit: true,
       issuedAt: onceki?.issuedAt || new Date(simdi).toISOString(), lastTestedAt: new Date(simdi).toISOString(),
       validUntil: onceki?.validUntil || new Date(simdi + DOG_KRITER.validDays * 86400000).toISOString(),
-      freeReauditUntil: d.tier === "FAILED" ? new Date(simdi + 7 * 86400000).toISOString() : (onceki?.freeReauditUntil || null),
+      // Ücretli denetim başına EN ÇOK BİR ücretsiz yeniden denetim: kullanıldıysa tekrar açılmaz (aksi halde sürekli
+      // başarısız olan bir uç nokta, her seferinde servis cüzdanından gerçek alım yaptırarak para çekebilirdi).
+      freeReauditUsed: !!onceki?.freeReauditUsed,
+      freeReauditUntil: d.tier === "FAILED" && !onceki?.freeReauditUsed ? new Date(simdi + 7 * 86400000).toISOString() : null,
       pageUrl: ay.publicUrl + "/verified/" + id, badgeUrl: ay.publicUrl + "/verified/" + id + "/badge.svg",
     };
     cert.signature = await hesap.signMessage({ message: dogKanonik(cert) });
@@ -1582,7 +1585,7 @@ export function uygulamaKur(ay) {
     const onceki = await dogBul(kv, { url: g.url });
     if (odenmemis && onceki && onceki.tier === "FAILED" && onceki.freeReauditUntil && Date.parse(onceki.freeReauditUntil) > Date.now()) {
       const d = await dogDenetle(kv, { url: onceki.url, method: g.method || onceki.method, body: g.body });
-      const cert = await dogSertifika(kv, d, { ...onceki, freeReauditUntil: null });
+      const cert = await dogSertifika(kv, d, { ...onceki, freeReauditUntil: null, freeReauditUsed: true });
       return json(c, { ...cert, note: "Free re-audit (within 7 days of a failed audit)." });
     }
     return odemeli(c, { etiket: "VERIFY_SELLER", fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), tahsilSonrasi: (cert) => dogYaz(kv, cert), uret: async () => {
@@ -1594,8 +1597,11 @@ export function uygulamaKur(ay) {
   app.get("/sellers", (c) => c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)));
   app.get("/verify-seller", (c) => (c.req.header("accept") || "").includes("text/html") ? c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)) : json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER, page: ay.publicUrl + "/sellers" }, 200));
   app.get("/verify-seller/lite", async (c) => {
-    const s = await ipSiniri(c.env?.WATCH_KV, "vl:" + (c.req.header("CF-Connecting-IP") || ""), 10);
+    const s = await ipSiniri(c.env?.WATCH_KV, "vl:" + (c.req.header("CF-Connecting-IP") || "yok"), 10);
     if (!s.ok) return json(c, { error: "free self-check limit reached (10 per day per IP)" }, 429);
+    // Toplam günlük tavan: IP değiştirerek ücretsiz kontrolü başka sitelere istek göndermek için kullanmayı sınırlar.
+    const tum = await ipSiniri(c.env?.WATCH_KV, "vl:tum", 1000);
+    if (!tum.ok) return json(c, { error: "free self-check is busy today; try tomorrow or use the paid audit" }, 429);
     try {
       const d = await dogDenetle(dogKv(c), { url: c.req.query("url"), method: c.req.query("method") }, false);
       return json(c, { ...d, note: "Free self-check: no test purchase and no certificate. The paid audit adds a real purchase, on-chain settlement proof and a signed 30-day certificate.", full: `POST ${ay.publicUrl}/verify-seller (${DOG_FIYAT})` });

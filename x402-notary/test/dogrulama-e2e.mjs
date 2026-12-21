@@ -109,7 +109,16 @@ const fj = await fr.json();
 assert.equal(fr.status, 200); assert.equal(fj.tier, "VERIFIED_DELIVERY"); assert.match(fj.note, /Free re-audit/); assert.equal(tahsil, t0);
 const fr2 = await app.request("/verify-seller", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: SATICI }) }, env);
 assert.equal(fr2.status, 402);
-ok("after a fix, one free re-audit within 7 days (no charge); the next one asks for payment again");
+// Ücretsiz yeniden denetim yalnız bir kez: yeniden denetim de başarısız olursa yeni bir ücretsiz hak açılmaz
+const cR = JSON.parse(kvm.get(k)); assert.equal(cR.freeReauditUsed, true);
+cR.lastTestedAt = new Date(Date.now() - 8 * 86400000).toISOString(); kvm.set(k, JSON.stringify(cR));
+teslimBozuk = true; const alimOnce = saticiOdeme;
+await dogYenile(KV);
+const cF = JSON.parse(kvm.get(k)); assert.equal(cF.tier, "FAILED"); assert.equal(cF.freeReauditUntil, null);
+const fr3 = await app.request("/verify-seller", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: SATICI }) }, env);
+assert.equal(fr3.status, 402); assert.equal(saticiOdeme, alimOnce + 1);
+teslimBozuk = false;
+ok("after a fix, ONE free re-audit within 7 days (no charge); never a second free one, so a failing endpoint cannot make us buy from it repeatedly");
 
 // 5) agent-check lite sertifikayı gösterir
 const ac = await app.request(`/agent-check/lite?q=${PAY}`, {}, env);
