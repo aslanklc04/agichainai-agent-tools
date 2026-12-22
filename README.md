@@ -2,13 +2,19 @@
 
 [![agichainai-mcp MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/aslanklc04/agichainai-agent-tools/badges/score.svg)](https://glama.ai/mcp/servers/aslanklc04/agichainai-agent-tools)
 
-Lets AI agents use the **AGI token on Base mainnet**. One shared set of 13 tools, three ways to plug in:
+**Trust and procurement for AI agents on Base and Solana.** Find any x402 service and buy it with a delivery guarantee (charged only on delivery), check another agent or x402 seller before paying, verify sellers with real paid test purchases, check tokens and transactions before signing, and swap with a rug check first. Pay per call in USDC over x402; free lite checks. Non-custodial: the tools never hold funds.
+
+One shared set of 34 tools, five ways to plug in:
 
 | Framework | Import |
 |---|---|
 | Any MCP client (Claude, Cursor, …) | `npx agichainai-mcp` (stdio server) |
 | Coinbase AgentKit | `import { agiActionProvider } from "agichainai-agent-tools/agentkit"` |
 | elizaOS | `import { agiPlugin } from "agichainai-agent-tools/eliza"` |
+| Vercel AI SDK | `import { createAgiAiSdkTools } from "agichainai-agent-tools/ai-sdk"` |
+| LangChain / LangGraph | `import { createAgiLangChainTools } from "agichainai-agent-tools/langchain"` |
+
+Most used: `agi_find` + `agi_buy` (Find & Buy), `agi_agent_check` (counterparty record), `agi_verify_seller` (Verified Seller), `agi_token_check`, `agi_tx_check`, `agi_guarded_swap`. ERC-8004 agent #1240547 on Base.
 
 ## Borrow against BTC/ETH without selling (free tools)
 
