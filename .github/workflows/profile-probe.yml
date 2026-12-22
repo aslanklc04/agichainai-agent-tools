@@ -1,0 +1,12 @@
+name: Company profile probe
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "lts/*" }
+      - run: node ilan/profil-olcum.mjs
