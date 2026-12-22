@@ -57,7 +57,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.26.3";
+export const SURUM = "1.26.4";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -447,7 +447,7 @@ export function uygulamaKur(ay) {
       "## Context compression (Süzgeç)",
       `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): shrinks a large tool output (HTML, JSON, CSV, log) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
       "",
-      "## Borrow against BTC/ETH without selling (free tools; the owner signs on the page)",
+      "## Borrow against BTC/ETH without selling (free; the owner signs)",
       `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), 2% fee, APY, liquidation price, prefilled borrow link. Also base-weth, eth-cbbtc, eth-wbtc. Free.`,
       `- GET /borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets: loan-to-value, liquidation price, risk. Free.`,
       `- POST /borrow/alerts {address, market} -> free phone alerts at 72/78/82% loan-to-value; liquidation at 86%.`,
