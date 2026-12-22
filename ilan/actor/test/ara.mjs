@@ -3,6 +3,8 @@ const J = (o) => ({ a: "ashby", s: "acme", c: "Acme, Inc.", i: "1", t: "Senior D
 const T = Date.parse("2026-12-22T00:00:00Z"), ok = (g, o = {}) => suzgec(g, T)(J(o));
 assert.ok(ok({ keywords: ["data engineer"] })); assert.ok(ok({ keywords: ["zzz", "engineer"] })); assert.ok(!ok({ keywords: ["data scientist"] }));
 assert.ok(!ok({ keywords: ["intern"] }, { t: "International Sales" })); assert.ok(ok({ keywords: ["intern"] }, { t: "Data Internship" })); assert.ok(ok({ keywords: ["data engineer"] }, { t: "Data Engineering Lead" })); assert.ok(ok({ keywords: ["designer"] }, { t: "Designers wanted" }));
+for (const t of ["Software Engineer - Data Platform", "Senior Data Platform Engineer", "Data Centre Operations Engineer"]) { assert.ok(!ok({ keywords: ["data engineer"] }, { t }), t); assert.ok(ok({ keywords: ["data engineer"], anyWordOrder: true }, { t }), t); }
+assert.ok(ok({ keywords: ["full stack"] }, { t: "Full-Stack Developer" })); assert.ok(ok({ keywords: ["full-stack developer"] }, { t: "Full Stack Developer" }));
 assert.ok(ok({ keywords: ["C++"] }, { t: "C++ Developer" })); assert.ok(!ok({ keywords: ["AI"] }, { t: "Retail Assistant" })); assert.ok(ok({ keywords: ["ai"] }, { t: "AI Engineer" }));
 assert.ok(!ok({ keywords: ["data"], excludeKeywords: ["senior"] }));
 for (const c of ["acme", "Acme Inc", "https://www.acme.com/careers", "acme.io"]) assert.ok(ok({ companies: [c] }), c); assert.ok(!ok({ companies: ["acmeco2"] }));

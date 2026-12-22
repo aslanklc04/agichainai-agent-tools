@@ -19,10 +19,13 @@ for (const k of kol) for (const [a, o] of Object.entries(ATS)) for (const d of o
 const T1 = Date.now();
 fs.mkdirSync("cikti", { recursive: true });
 const gz = zlib.createGzip({ level: 9 }), dosya = fs.createWriteStream("cikti/dizin.jsonl.gz"); gz.pipe(dosya);
-const O = {}, gor = new Set(); let top = 0, ham = 0, uzakta = 0, ucret = 0, yeni7 = 0; const sinir = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+const SIRA = [], bugun = new Date(Date.now() + 864e5).toISOString().slice(0, 10); const O = {}, gor = new Set(); let top = 0, ham = 0, uzakta = 0, ucret = 0, yeni7 = 0; const sinir = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
 await Promise.all(Object.entries(P).map(async ([a, S]) => { const L = [...S], o = O[a] = { pano: L.length, canli: 0, bos: 0, yok: 0, hata: 0, sinirlandi: 0, ilan: 0 }; let i = 0;
   await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length && Date.now() - T1 < 2400e3) { const s = L[i++]; try { let r = await panoOku(a, s); if (r.http === 429) { o.sinirlandi++; await bekle(10000); r = await panoOku(a, s); }
-    if (r.http === 404) o.yok++; else if (r.http !== 200) o.hata++; else if (!r.ilan.length) o.bos++; else { o.canli++; for (const x of r.ilan) { const k = a + x.i; if (gor.has(k)) continue; gor.add(k); const y = JSON.stringify(x) + "\n"; ham += y.length; o.ilan++; top++; if (x.r) uzakta++; if (x.m) ucret++; if (x.p >= sinir) yeni7++; if (!gz.write(y)) await new Promise((q) => gz.once("drain", q)); } } } catch { o.hata++; } await bekle(60); } })); o.islenen = i; console.log(`bitti ${sn()}s ${a} ${JSON.stringify(o)}`); }));
+    if (r.http === 404) o.yok++; else if (r.http !== 200) o.hata++; else if (!r.ilan.length) o.bos++; else { o.canli++; for (const x of r.ilan) { const k = a + x.i; if (gor.has(k)) continue; gor.add(k); const y = JSON.stringify(x) + "\n"; ham += y.length; o.ilan++; top++; if (x.r) uzakta++; if (x.m) ucret++; if (x.p >= sinir) yeni7++; SIRA.push([x.p && x.p <= bugun ? x.p : "", y]); } } } catch { o.hata++; } await bekle(60); } })); o.islenen = i; console.log(`bitti ${sn()}s ${a} ${JSON.stringify(o)}`); }));
+// En yeni ilan önce: arama azami sayıya ulaşınca durduğundan kullanıcı en taze ilanları alır.
+SIRA.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
+for (const [, y] of SIRA) if (!gz.write(y)) await new Promise((q) => gz.once("drain", q));
 await new Promise((r) => { dosya.on("finish", r); gz.end(); });
 // Örnek arama: gerçek bir isteğin hızını ve kaç sonuç bulduğunu ölçer.
 { const t = Date.now(), L = zlib.gunzipSync(fs.readFileSync("cikti/dizin.jsonl.gz")).toString().split("\n"); const ac = L.filter(Boolean).map((x) => JSON.parse(x)); const son = {};

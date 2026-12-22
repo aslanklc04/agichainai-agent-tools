@@ -1,6 +1,7 @@
 { "title": "Search open jobs on company career sites", "type": "object", "schemaVersion": 1, "properties": {
- "keywords": { "title": "Job title keywords", "type": "array", "editor": "stringList", "description": "Titles to match. A job matches if its title contains every word of at least one entry.", "prefill": ["data engineer"] },
- "excludeKeywords": { "title": "Exclude titles with", "type": "array", "editor": "stringList", "description": "Skip jobs whose title contains every word of any entry, for example intern." },
+ "keywords": { "title": "Job title keywords", "type": "array", "editor": "stringList", "description": "Titles to match. A job matches if its title contains at least one entry as a phrase.", "prefill": ["data engineer"] },
+ "excludeKeywords": { "title": "Exclude titles with", "type": "array", "editor": "stringList", "description": "Skip jobs whose title contains any entry, for example intern." },
+ "anyWordOrder": { "title": "Words in any order", "type": "boolean", "description": "Also match titles where the words are apart or reordered. data engineer then also finds Software Engineer, Data Platform.", "default": false },
  "companies": { "title": "Companies", "type": "array", "editor": "stringList", "description": "Company names or domains (stripe, notion.so), or links to a Greenhouse, Lever, Ashby, SmartRecruiters or Recruitee job board. Linked boards are read live." },
  "locations": { "title": "Locations", "type": "array", "editor": "stringList", "description": "City, state or country, for example Berlin, CA or United States. Any entry may match." },
  "remoteOnly": { "title": "Remote only", "type": "boolean", "description": "Only jobs marked or described as remote.", "default": false },

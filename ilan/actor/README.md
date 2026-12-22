@@ -16,12 +16,15 @@ Give it a title, a company, a location or a date range. You get one row per job 
 | Field | Example |
 | --- | --- |
 | `keywords` | `["data engineer", "analytics engineer"]` |
+| `anyWordOrder` | `false` |
 | `companies` | `["stripe", "https://jobs.lever.co/acme"]` |
 | `locations` | `["Berlin", "United States"]` |
 | `remoteOnly` | `true` |
 | `postedWithinDays` | `7` |
 | `withSalaryOnly` | `true` |
 | `maxResults` | `100` |
+
+Titles match as a phrase, so `data engineer` finds "Senior Data Engineer". Turn on `anyWordOrder` to also get "Software Engineer, Data Platform". Newest jobs come first.
 
 ## Output
 

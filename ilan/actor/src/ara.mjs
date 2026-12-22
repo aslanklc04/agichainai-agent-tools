@@ -3,7 +3,9 @@ import { ATS, slugBul } from "./kaynak.mjs";
 const duz = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Tam kelime ya da çekimi ("engineer" → "Engineering", "intern" → "Internship"; "International" değil). C++, .NET de çalışır.
-const terim = (k) => { const p = duz(k).split(/[\s,/]+/).filter(Boolean).map((w) => new RegExp("(^|[^a-z0-9])" + kacis(w) + "(s|es|ed|er|ers|ing|ship|ships)?($|[^a-z0-9])")); return p.length ? (t) => p.every((r) => r.test(t)) : null; };
+const EK = "(?:s|es|ed|er|ers|ing|ship|ships)?";
+// Varsayılan: kelimeler yan yana ("data engineer" → "Senior Data Engineer", "Software Engineer, Data" değil). genis: herhangi bir sırada.
+const terim = (genis) => (k) => { const w = duz(k).split(/[\s,/-]+/).filter(Boolean).map((x) => kacis(x) + EK); if (!w.length) return null; const p = (genis ? w : [w.join("[^a-z0-9]+")]).map((x) => new RegExp("(^|[^a-z0-9])" + x + "($|[^a-z0-9])")); return (t) => p.every((r) => r.test(t)); };
 const US = /(^|[^a-z])(us|usa|u\.s\.|united states)($|[^a-z])|,\s*(al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc)($|[^a-z])/;
 const ULKE = { "united states": US, usa: US, us: US, "united kingdom": /(^|[^a-z])(uk|united kingdom|england|scotland|wales|gb|london)($|[^a-z])/, uk: null, germany: /(^|[^a-z])(germany|deutschland|berlin|munich|munchen|hamburg)($|[^a-z])/ };
 ULKE.uk = ULKE["united kingdom"];
@@ -15,7 +17,7 @@ export const dizi = (x) => (Array.isArray(x) ? x : x == null || x === "" ? [] : 
 export function panoTani(s) { for (const a of Object.keys(ATS)) { let u; try { u = new URL(s); } catch { return null; } const uygun = ATS[a].cc.some((c) => c.startsWith("*.") ? u.hostname.endsWith(c.slice(1)) : u.hostname === c.split("/")[0]); if (uygun || (a === "lever" && u.hostname === "jobs.lever.co")) { const g = slugBul(a, s); if (g) return { a, s: g }; } } return null; }
 
 export function suzgec(g, simdi = Date.now()) {
-  const kel = dizi(g.keywords).map(terim).filter(Boolean), haric = dizi(g.excludeKeywords).map(terim).filter(Boolean), yerler = dizi(g.locations).map(yer).filter(Boolean);
+  const kel = dizi(g.keywords).map(terim(!!g.anyWordOrder)).filter(Boolean), haric = dizi(g.excludeKeywords).map(terim(!!g.anyWordOrder)).filter(Boolean), yerler = dizi(g.locations).map(yer).filter(Boolean);
   const sir = new Set(dizi(g.companies).filter((x) => !panoTani(x)).map(sirketAd).filter(Boolean)), pano = new Set(dizi(g.companies).map(panoTani).filter(Boolean).map((p) => p.a + "/" + p.s.toLowerCase()));
   const gun = Number(g.postedWithinDays) > 0 ? new Date(simdi - Number(g.postedWithinDays) * 864e5).toISOString().slice(0, 10) : null;
   return (x) => {
