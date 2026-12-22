@@ -57,7 +57,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.26.1";
+export const SURUM = "1.26.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -448,10 +448,10 @@ export function uygulamaKur(ay) {
       `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): Süzgeç shrinks a large tool output (HTML, JSON, CSV, log, text) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
       "",
       "## Borrow against BTC/ETH without selling (free tools; the owner signs on the page)",
-      `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), 2% one-time fee, APY, liquidation price and a prefilled agichainai.com/borrow link. Also base-weth, eth-cbbtc, eth-wbtc. Free.`,
-      `- GET ${ay.publicUrl}/borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets: loan-to-value, liquidation price, risk. Free.`,
-      `- POST ${ay.publicUrl}/borrow/alerts {address, market} -> free phone alerts (ntfy) at 72/78/82% loan-to-value; liquidation at 86%.`,
-      "  Non-custodial on Morpho Blue: AGIChainAI never holds funds; the owner opens the link, checks the numbers and signs (one signature with a smart wallet). Liquidation risk is real; not financial advice.",
+      `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), 2% fee, APY, liquidation price, prefilled borrow link. Also base-weth, eth-cbbtc, eth-wbtc. Free.`,
+      `- GET /borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets: loan-to-value, liquidation price, risk. Free.`,
+      `- POST /borrow/alerts {address, market} -> free phone alerts at 72/78/82% loan-to-value; liquidation at 86%.`,
+      "  Non-custodial on Morpho Blue: AGIChainAI never holds funds; the owner checks the numbers and signs. Liquidation risk is real; not financial advice.",
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
