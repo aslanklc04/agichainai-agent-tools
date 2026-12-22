@@ -10,7 +10,7 @@ These are the eight causes I check first for the `exact` scheme with USDC on Bas
 1. **Wrong header.** x402 v2 reads `PAYMENT-SIGNATURE`. A v1 client sends `X-PAYMENT`.
 2. **The offer was rebuilt.** Copy the offer from the 402 response into `accepted`, unchanged. One different field is enough to be refused.
 3. **Wrong EIP-712 domain.** For native USDC on Base the name is `USD Coin`, not `USDC`, the version is `2` and the chainId is `8453`. Read them from the offer instead of typing them.
-4. **Milliseconds.** `validAfter` and `validBefore` are in seconds. `Date.now()` puts your payment thousands of years ahead.
+4. **Milliseconds.** `validAfter` and `validBefore` are in seconds. `Date.now()` puts your payment tens of thousands of years ahead.
 5. **Clock skew.** If `validAfter` is exactly now and your clock is fast, the payment isn't valid yet. Set it a few minutes back.
 6. **Expired window.** Sign right before you send, not when you first read the price.
 7. **Reused nonce.** Every payment needs 32 new random bytes.
