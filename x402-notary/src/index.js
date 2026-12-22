@@ -59,7 +59,7 @@ function kur(env, url) {
     bondMaxAgi: env.BOND_MAX_AGI || "50000",
     toolManifests: TOOL_MANIFESTS,
     publicUrl: env.PUBLIC_URL || new URL(url).origin,
-    erc8004AgentId: env.ERC8004_AGENT_ID || null,
+    erc8004AgentId: env.ERC8004_AGENT_ID || "1240547",
   });
   return onbellek;
 }
