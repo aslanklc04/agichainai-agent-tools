@@ -16,6 +16,9 @@ One shared set of 34 tools, five ways to plug in:
 
 Most used: `agi_find` + `agi_buy` (Find & Buy), `agi_agent_check` (counterparty record), `agi_verify_seller` (Verified Seller), `agi_token_check`, `agi_tx_check`, `agi_guarded_swap`. ERC-8004 agent #1240547 on Base.
 
+
+**One page for everything:** [agichainai-notary.aslanklc04.workers.dev](https://agichainai-notary.aslanklc04.workers.dev/platform) lists every paid service with its price and an example. Agents can read [catalog.json](https://agichainai-notary.aslanklc04.workers.dev/catalog.json). New: job search ($0.005 per call) and company hiring data ($0.01) from about 5,000 company career sites, rebuilt daily.
+
 ## Borrow against BTC/ETH without selling (free tools)
 
 When the owner asks "how much can I borrow against my BTC without selling it?" or "is my crypto loan safe?":
