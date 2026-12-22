@@ -57,7 +57,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.26.0";
+export const SURUM = "1.26.1";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -437,6 +437,9 @@ export function uygulamaKur(ay) {
       "Call once without payment to read the 402 terms (PAYMENT-REQUIRED header, base64). Invalid input returns 400 and is never charged.",
       "Machine-readable list with prices and schemas: " + ay.publicUrl + "/openapi.json",
       "",
+      "## Test your x402 client",
+      "- GET /x402-test -> real $0.001 end-to-end payment test. Payment refused? Free cause, nothing charged: /x402-test/check",
+      "",
       "## Delivery-guaranteed router (pay only if you get a result)",
       ...Object.entries(GOREVLER).map(([k, g]) => `- POST ${ay.publicUrl}/route/${k} {"input": …} (${"$" + (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(4)}): ${g.aciklama}`),
       "  Your payment is verified first and settled only after a seller returns a valid result; if none does, you are not charged. Same idempotencyKey = no second charge. List: GET " + ay.publicUrl + "/route",
@@ -445,14 +448,11 @@ export function uygulamaKur(ay) {
       `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): Süzgeç shrinks a large tool output (HTML, JSON, CSV, log, text) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
       "",
       "## Borrow against BTC/ETH without selling (free tools; the owner signs on the page)",
-      `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), 2% one-time fee, APY, liquidation price and a prefilled agichainai.com/borrow link. Markets: base-cbbtc, base-weth, eth-cbbtc, eth-wbtc. Free.`,
-      `- GET ${ay.publicUrl}/borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets (whichever app opened it): loan-to-value, liquidation price, risk level and what to do. Free, read-only.`,
+      `- GET ${ay.publicUrl}/borrow/quote?market=base-cbbtc&collateral=0.5[&borrow=10000|&ltv=50] -> max loan (70% cap), 2% one-time fee, APY, liquidation price and a prefilled agichainai.com/borrow link. Also base-weth, eth-cbbtc, eth-wbtc. Free.`,
+      `- GET ${ay.publicUrl}/borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets: loan-to-value, liquidation price, risk. Free.`,
       `- POST ${ay.publicUrl}/borrow/alerts {address, market} -> free phone alerts (ntfy) at 72/78/82% loan-to-value; liquidation at 86%.`,
       "  Non-custodial on Morpho Blue: AGIChainAI never holds funds; the owner opens the link, checks the numbers and signs (one signature with a smart wallet). Liquidation risk is real; not financial advice.",
       "",
-      `- GET ${ay.publicUrl}/mcp-ready/check?url=<remote MCP URL> -> is it ready for MCP 2026-07-28? Free, no tool calls.`,
-      "",
-      `- GET ${ay.publicUrl}/x402-test -> test your x402 client with a real $0.001 payment. Payment refused? Free cause: /x402-test/check`,
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
       "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
@@ -483,6 +483,9 @@ export function uygulamaKur(ay) {
       "",
       "## Proof",
       `- POST /notarize {hash: 0x + 64 hex SHA-256, label?} -> on-chain timestamp on Base. ${d(fiyatUsd)}. Free lookup: GET /record/{hash}.`,
+      "",
+      "## MCP",
+      "- GET /mcp-ready/check?url=<remote MCP URL> -> ready for MCP 2026-07-28? Free.",
       "",
       "## Scam registry",
       "- GET /registry -> addresses reported with an AGI bond on Base. /tx-check warns on pending reports and blocks finalized ones.",
