@@ -10,5 +10,6 @@ r = await kos({ keywords: ["data engineer"], maxResults: 150 }); assert.equal(r.
 r = await kos({ keywords: ["astronaut"] }); assert.equal(r.kod, 0); assert.equal(r.L.length, 0); assert.match(r.o, /No open jobs matched/);
 r = await kos({}); assert.equal(r.kod, 0); assert.match(r.o, /Nothing to search/);
 r = await kos({ keywords: ["data engineer"], maxResults: 1000 }, { ACTOR_TEST_PAY_PER_EVENT: "true", ACTOR_MAX_TOTAL_CHARGE_USD: "20" }); console.log("  ücret sınırı 20 $ (testte olay başı 1 $): yazılan", r.L.length); assert.equal(r.kod, 0, r.o); assert.ok(r.L.length <= 20, String(r.L.length)); assert.ok(r.L.length > 0);
+r = await kos({ keywords: ["data engineer"], maxResults: 250 }, { ACTOR_TEST_PAY_PER_EVENT: "true", ACTOR_MAX_TOTAL_CHARGE_USD: "100000" }); assert.equal(r.L.length, 250, "ücretli kipte istenen sayı yazılmalı: " + r.L.length); assert.match(r.o, /Done: 250 jobs saved/);
 acik = false; r = await kos({ keywords: ["data"] }); assert.notEqual(r.kod, 0); assert.match(r.o, /could not be loaded/);
 s.close(); console.log("calistir: tamam");

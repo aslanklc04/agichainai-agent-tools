@@ -13,8 +13,10 @@ const bosalt = async () => {
   while (kova.length && !bitti) {
     const parca = kova.splice(0, Math.min(100, azami - yazilan)); if (!parca.length) break;
     // Kayıt ve ücret aynı çağrıda: kullanıcının harcama sınırı aşılırsa fazlası ne yazılır ne ücretlenir.
-    const r = await Actor.pushData(parca, "job"); const ucretli = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
-    yazilan += ucretli ? (r?.chargedCount ?? parca.length) : parca.length;
+    // r.chargedCount SDK'nın iç olayını da sayar (iki kat görünür); yalnız "job" sayacına bakılır.
+    const yon = Actor.getChargingManager(), ucretli = yon.getPricingInfo().isPayPerEvent, once = ucretli ? yon.getChargedEventCount("job") : 0;
+    const r = await Actor.pushData(parca, "job");
+    yazilan += ucretli ? yon.getChargedEventCount("job") - once : parca.length;
     if (r?.eventChargeLimitReached || yazilan >= azami) bitti = true;
   }
 };
