@@ -156,12 +156,9 @@ await k("Kontrat olmayan adres → 400, ücret YOK", async () => {
 await k("ERC-20 olmayan kontrat → 400, ücret YOK", async () => {
   const once = await bak(odemeUsdc, ajan.address); const [s] = await lp(ode, uncx); assert.equal(s, 400); assert.equal(await bak(odemeUsdc, ajan.address), once);
 });
-await k("Gelirin yarısı AGI alıp yaktı (eşik aşıldı)", async () => {
-  await new Promise((r) => setTimeout(r, 4000));
-  const yak = await bak(AGI, YAKMA); const sb = await bak(odemeUsdc, servis.address);
-  // 0,20 + 7×0,01 = 0,27 → (0,27-0,05)/2 = 0,11 yakılır; sonra eşik altında kalır
-  assert.ok(sb < 200_000n, "servis USDC " + sb); assert.ok(yak > 0n);
-  console.log("      servis USDC:", Number(sb) / 1e6, "yakılan AGI toplam:", formatEther(yak));
+await k("Gelir hizmet cüzdanında birikir (yakma payı %10, yakma.mjs'de sınanır)", async () => {
+  await new Promise((r) => setTimeout(r, 4000)); const sb = await bak(odemeUsdc, servis.address);
+  assert.ok(sb >= 150_000n, "servis USDC " + sb); // eski kural burada bakiyenin yarısını yakardı
 });
 await k("openapi'de /lp-lock var", async () => { const o = await (await yerel("https://x402.test/openapi.json")).json(); assert.ok(o.paths["/lp-lock"].get["x-payment-info"]); });
 console.log(`${gecen}/13 geçti`);

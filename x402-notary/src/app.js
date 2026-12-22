@@ -16,6 +16,7 @@ import { mcpDenetle } from "./mcphazir.js";
 import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIstek } from "./ilan-ara.js";
 import { katalogKur } from "./katalog.js";
+import { yakilacak } from "./yakma.js";
 import { platformSayfasi } from "./platform.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
@@ -60,7 +61,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.27.1";
+export const SURUM = "1.27.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -667,15 +668,15 @@ export function uygulamaKur(ay) {
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
   });
 
-  // Gelirin yarısıyla AGI yak: hizmet cüzdanında biriken USDC, yedek (0,05) üstü 0,15'i geçince yarısı Uniswap'ta AGI alıp 0x…dEaD'e gönderir.
+  // Her Base ödemesinin %10'uyla AGI alınıp 0x…dEaD'e gönderilir (yakma.js); kalanı hizmet cüzdanında birikir.
   let yakiyor = false;
-  const yakmaDene = async () => {
-    if (yakiyor || !A.router02) return; yakiyor = true;
+  const yakmaDene = async (tahsil, sart) => {
+    if (yakiyor || !A.router02 || String(tahsil?.network || sart?.network) !== ay.network || String(sart?.asset || "").toLowerCase() !== A.usdc.toLowerCase()) return;
+    const miktar = yakilacak(sart.amount, tahsil.transaction); if (miktar === 0n) return;
+    yakiyor = true;
     try {
       const bakiye = await okur.readContract({ address: A.usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [hesap.address] });
-      const YEDEK = 50_000n, ESIK = 150_000n;
-      if (bakiye < ESIK) return;
-      const miktar = (bakiye - YEDEK) / 2n;
+      if (bakiye < miktar + 50_000n) return; // yedek
       const izin = await okur.readContract({ address: A.usdc, abi: ERC20_ABI, functionName: "allowance", args: [hesap.address, A.router02] });
       if (izin < miktar) {
         const h = await yazar.writeContract({ address: A.usdc, abi: ERC20_ABI, functionName: "approve", args: [A.router02, 5_000_000n] });
@@ -728,9 +729,9 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     katalogKaydet(c, tahsil);
     console.log("SETTLED_LP", JSON.stringify({ tx: tahsil.transaction, token }));
-    try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
-    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "Half of accumulated fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
+    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   app.get("/lp-lock", (c) => lpIsle(c, String(c.req.query("token") || "")));
   // ERC-8257 araç çağrısı: POST, JSON gövde {token}.
@@ -804,9 +805,9 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     katalogKaydet(c, tahsil);
     console.log("SETTLED_TC", JSON.stringify({ tx: tahsil.transaction, token, payer: tahsil.payer || dog.payer }));
-    try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
-    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "Half of accumulated fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
+    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   // Uyum: başka token kontrol servislerinden gelen ajanlar tokenAddress / address alanını kullanıyor.
   const tcGirdi = (g, q) => String((g && (g.token || g.tokenAddress || g.address)) || q("token") || q("tokenAddress") || q("address") || "").trim();
@@ -881,7 +882,7 @@ export function uygulamaKur(ay) {
     katalogKaydet(c, tahsil);
     if (tahsilSonrasi) { try { await tahsilSonrasi(sonuc); } catch (e) { console.error(etiket + "_AFTER_SETTLE_FAILED", String(e.message || e)); } }
     console.log("SETTLED_" + etiket, JSON.stringify({ tx: tahsil.transaction, payer: tahsil.payer || dog.payer }));
-    try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, sonuc, tahsil.payer || dog.payer);
     return json(c, { ...sonuc, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
@@ -1095,7 +1096,7 @@ export function uygulamaKur(ay) {
     const simdi = Math.floor(Date.now() / 1000);
     const { izleme, ilkOlaylar } = await izlemeEkle(c.env.WATCH_KV, { token, hedef: { webhook }, odeyen: tahsil.payer || dog.payer, odemeTx: tahsil.transaction }, ilk, simdi);
     console.log("SETTLED_WATCH", JSON.stringify({ tx: tahsil.transaction, token, id: izleme.id }));
-    try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
     return json(c, { watchId: izleme.id, token, webhook, expiresAt: new Date(izleme.bitis * 1000).toISOString(), status: ay.publicUrl + "/lp-watch/" + izleme.id, baseline: { verdict: izleme.son.verdict, rugRisk: izleme.son.rugRisk, protectedPct: izleme.son.protectedPct, liquidityUsd: izleme.son.liquidityUsd, locks: izleme.son.kilitler }, alreadyDue: ilkOlaylar, events: ["LIQUIDITY_DROP", "PROTECTION_DROP", "VERDICT_CHANGE", "UNLOCK_SOON", "UNLOCKED"], payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   });
   app.get("/lp-watch/:id", async (c) => {
@@ -1279,7 +1280,7 @@ export function uygulamaKur(ay) {
       if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
       katalogKaydet(c, tahsil);
       odeyen = tahsil.payer || dog.payer; odemeTx = tahsil.transaction; odeme = tahsil;
-      try { c.executionCtx.waitUntil(yakmaDene()); } catch { yakmaDene(); }
+      { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
     }
     const simdi = Math.floor(Date.now() / 1000);
     const { bekci, ilkOlaylar } = await bekciEkle(c.env.WATCH_KV, { cuzdan, webhook, tokenler: r.tokenler, sonBlok: r.sonBlok, olcum: r.olcum, odeyen, odemeTx, erisim }, simdi);
