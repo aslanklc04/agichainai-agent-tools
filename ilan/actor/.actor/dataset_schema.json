@@ -1,0 +1,1 @@
+{ "actorSpecification": 1, "fields": {}, "views": { "jobs": { "title": "Jobs", "transformation": { "fields": ["title", "company", "location", "remote", "salary", "postedAt", "url"] }, "display": { "component": "table", "properties": { "url": { "label": "Apply link", "format": "link" }, "remote": { "label": "Remote", "format": "boolean" } } } } } }

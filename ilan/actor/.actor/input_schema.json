@@ -1,0 +1,9 @@
+{ "title": "Search open jobs on company career sites", "type": "object", "schemaVersion": 1, "properties": {
+ "keywords": { "title": "Job title keywords", "type": "array", "editor": "stringList", "description": "Titles to match. A job matches if its title contains every word of at least one entry.", "prefill": ["data engineer"] },
+ "excludeKeywords": { "title": "Exclude titles with", "type": "array", "editor": "stringList", "description": "Skip jobs whose title contains every word of any entry, for example intern." },
+ "companies": { "title": "Companies", "type": "array", "editor": "stringList", "description": "Company names or domains (stripe, notion.so), or links to a Greenhouse, Lever, Ashby, SmartRecruiters or Recruitee job board. Linked boards are read live." },
+ "locations": { "title": "Locations", "type": "array", "editor": "stringList", "description": "City, state or country, for example Berlin, CA or United States. Any entry may match." },
+ "remoteOnly": { "title": "Remote only", "type": "boolean", "description": "Only jobs marked or described as remote.", "default": false },
+ "postedWithinDays": { "title": "Posted within days", "type": "integer", "description": "Only jobs published in the last N days.", "minimum": 1, "maximum": 365 },
+ "withSalaryOnly": { "title": "With salary only", "type": "boolean", "description": "Only jobs whose listing includes pay. Most listings don't.", "default": false },
+ "maxResults": { "title": "Maximum jobs", "type": "integer", "description": "Stop after this many jobs. You pay per job saved.", "default": 100, "prefill": 20, "minimum": 1, "maximum": 50000 } } }

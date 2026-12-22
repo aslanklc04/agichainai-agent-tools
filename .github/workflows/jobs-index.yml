@@ -1,0 +1,29 @@
+name: Jobs index
+on:
+  workflow_dispatch: {}
+  schedule: [{ cron: "17 4 * * *" }]
+permissions: { contents: write, actions: read }
+concurrency: { group: jobs-index }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "lts/*" }
+      - name: First run only - take the discovered board list
+        if: ${{ hashFiles('ilan/panolar.json') == '' }}
+        run: |
+          gh run download 51087697880 -n jobs-index -D onceki
+          cp onceki/panolar.json ilan/panolar.json
+          git config user.name aslanklc04
+          git config user.email 210013272+aslanklc04@users.noreply.github.com
+          git add ilan/panolar.json && git commit -m "data(jobs): discovered company job boards" && git pull --rebase && git push
+      - run: cmp ilan/kaynak.mjs ilan/actor/src/kaynak.mjs && node ilan/test/kaynak.mjs && node ilan/actor/test/ara.mjs && node ilan/tara.mjs
+      - name: Publish (keeps the previous index if this one looks broken)
+        run: |
+          n=$(gunzip -c cikti/dizin.jsonl.gz | wc -l); echo "jobs $n"; test "$n" -gt 100000
+          gh release view jobs-index >/dev/null 2>&1 || gh release create jobs-index --prerelease --title "Company jobs index (daily data)" --notes "Open jobs from public company job boards, rebuilt daily. Data for the company-career-jobs tool."
+          gh release upload jobs-index cikti/dizin.jsonl.gz --clobber
