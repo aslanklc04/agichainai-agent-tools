@@ -1,0 +1,14 @@
+name: Jobs index probe
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "lts/*" }
+      - run: node ilan/test/kaynak.mjs && node ilan/tara.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: jobs-index, path: cikti/, retention-days: 3 }
