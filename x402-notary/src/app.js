@@ -26,7 +26,7 @@ import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, G
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { huniSay, huniTopla, huniOku } from "./huni.js";
+import { huniSay, huniTopla, huniOku, kullanimSay } from "./huni.js";
 import { hediyeKur } from "./hediye.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
@@ -63,7 +63,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.28.1";
+export const SURUM = "1.28.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1617,6 +1617,7 @@ export function uygulamaKur(ay) {
       return { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + token };
     } });
   });
+  const kullan = (c, ne) => { const y = kullanimSay(c.env?.WATCH_KV, ne, c.req.header("user-agent")).catch(() => {}); try { c.executionCtx.waitUntil(y); } catch {} };
   // ───────── İş ilanı verisi: şirketlerin kendi kariyer sayfaları (günlük dizin) ─────────
   const J_FIYAT = ay.jobsPrice || "$0.005", JS_FIYAT = ay.jobsCompanyPrice || "$0.01", ilanFetch = ay.jobsFetch || ((u, i) => fetch(u, i));
   const jSema = { type: "object", properties: {
@@ -1654,7 +1655,7 @@ export function uygulamaKur(ay) {
     const s = await ipSiniri(c.env?.WATCH_KV, "jobs:" + (c.req.header("CF-Connecting-IP") || ""), 100);
     if (!s.ok) return json(c, { error: "free check limit reached (100 per day per IP)", code: "rate_limited", retryable: false }, 429);
     try {
-      const ist = await jGovde(c), { m, adet } = await ilanSay(ist, { fetchFn: ilanFetch });
+      const ist = await jGovde(c), { m, adet } = await ilanSay(ist, { fetchFn: ilanFetch }); kullan(c, "jobs/check");
       return json(c, { matches: adet, ...(ist.g.excludeKeywords.length ? { note: "exclude is applied in the paid search, so the final number can be lower." } : {}), ...(ist.g.companies.length === 1 ? { companyCovered: adet > 0 || undefined } : {}), index: { builtAt: m.zaman, jobs: m.ilan, companies: m.sirket }, get: { search: `${ay.publicUrl}/jobs/search`, price: J_FIYAT + " per call, up to 25 jobs" } });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: false, example: ay.publicUrl + "/jobs/check?q=data engineer&location=Berlin" }, 400);
@@ -1671,7 +1672,7 @@ export function uygulamaKur(ay) {
   app.get("/company/check", async (c) => {
     const l = await ipSiniri(c.env?.WATCH_KV, "co:" + (c.req.header("CF-Connecting-IP") || ""), 20);
     if (!l.ok) return json(c, { error: "free check limit reached (20 per day per IP)", code: "rate_limited", retryable: false }, 429);
-    try { const r = await profilAl(String(c.req.query("domain") || "")); return json(c, { domain: r.domain, name: r.name, available: { websiteDetails: r.website.readable, technologies: r.technologies.length, verifiedServices: r.dns.verifiedServices.length, socialLinks: Object.keys(r.social).length, hiring: r.hiring.match }, full: `${ay.publicUrl}/company/profile?domain=${r.domain}`, price: P_FIYAT, remainingToday: l.remaining }); }
+    try { const r = await profilAl(String(c.req.query("domain") || "")); kullan(c, "company/check"); return json(c, { domain: r.domain, name: r.name, available: { websiteDetails: r.website.readable, technologies: r.technologies.length, verifiedServices: r.dns.verifiedServices.length, socialLinks: Object.keys(r.social).length, hiring: r.hiring.match }, full: `${ay.publicUrl}/company/profile?domain=${r.domain}`, price: P_FIYAT, remainingToday: l.remaining }); }
     catch (e) { return e.kullanici ? json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400) : json(c, { error: "The domain could not be read right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   });
   // ───────── Uzak MCP sunucusu ─────────
@@ -1693,6 +1694,7 @@ export function uygulamaKur(ay) {
         cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
       });
       if (r.body === null) return c.body(null, r.status);
+      if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown"} ${r.sonuc}` : "mcp connect");
       if (govde?.method === "tools/call") console.log("MCP_CALL", JSON.stringify({ tool: mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown", error: !!r.body.result?.isError }));
       return json(c, r.body, r.status);
     } catch (e) { console.error("MCP_FAILED", String(e.message || e)); return json(c, { jsonrpc: "2.0", id: govde?.id ?? null, error: { code: -32603, message: "Internal error" } }, 500, { "X-Error-Stage": "internal" }); }

@@ -202,7 +202,20 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
         if (k && ek) k.paymentEvents = ek;
       } catch {}
     }
-    gunler.push({ date: g, ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
+    let m = null; if (kv) { try { m = JSON.parse((await kv.get("fm:" + g)) || "null"); } catch {} }
+    gunler.push({ date: g, ...(m ? { newServiceUse: m.uses, newServiceUseCapped: m.writes >= KULLANIM_TAVANI } : {}), ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
   }
   return gunler;
+}
+
+// 1.28.2: yeni ürünlerin gerçek kullanımı (MCP araç çağrıları ve ücretsiz sayımlar) ayrı günlük kayıtta tutulur.
+// Ortak kayıt botların 402 istekleriyle dolunca bunlar hiç görünmüyordu (22 Aralık). Yalnız sabit araç adları ve sonuç kelimeleri saklanır.
+export const KULLANIM_TAVANI = 100;
+export async function kullanimSay(kv, ne, ua, simdiMs = Date.now()) {
+  if (!kv || /agichainai-live-check/i.test(ua || "")) return false;
+  const a = "fm:" + gun(simdiMs); let k = null;
+  try { k = JSON.parse((await kv.get(a)) || "null"); } catch {}
+  k ||= { uses: {}, writes: 0 }; if (k.writes >= KULLANIM_TAVANI) return false;
+  k.uses[ne] = (k.uses[ne] || 0) + 1; k.writes++;
+  await kv.put(a, JSON.stringify(k), { expirationTtl: 120 * 86400 }); return true;
 }

@@ -28,7 +28,7 @@ const b64coz = (t) => { try { return JSON.parse(new TextDecoder().decode(Uint8Ar
 
 /** @param cagir (yontem, yol, govde, basliklar) → Response   @param denemeHakki () → {ok, remaining} */
 export async function mcpIstek({ govde, baslik, surum, liste, cagir, denemeHakki, kok }) {
-  const sunucu = { name: "agichainai", title: "AGIChainAI", version: surum }, yanit = (status, body) => ({ status, body });
+  const sunucu = { name: "agichainai", title: "AGIChainAI", version: surum }, yanit = (status, body) => ({ status, body, sonuc }); let sonuc = "free";
   const hata = (id, code, message, status = 200, data) => yanit(status, { jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data ? { data } : {}) } });
   if (govde === undefined) return hata(null, -32700, "Parse error", 400);
   if (Array.isArray(govde) || !govde || govde.jsonrpc !== "2.0" || typeof govde.method !== "string") return hata(null, -32600, Array.isArray(govde) ? "Batches are not supported" : "Invalid Request", 400);
@@ -52,19 +52,21 @@ export async function mcpIstek({ govde, baslik, surum, liste, cagir, denemeHakki
   const t = liste.find((x) => x.name === params?.name); if (!t) return hata(id, -32602, "Unknown tool: " + String(params?.name).slice(0, 60));
   const a = params.arguments ?? {}, yanlis = dogrula(a, t.inputSchema);
   const metin = (o, isError, ek = {}) => ok({ content: [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o) }], ...(typeof o === "string" ? {} : { structuredContent: o }), ...(isError ? { isError: true } : {}), ...ek });
-  if (yanlis) return metin(yanlis, true);
+  if (yanlis) { sonuc = "badInput"; return metin(yanlis, true); }
   const odeme = meta["x402/payment"];
   if (t.ucretli && !odeme) {
     const h = await denemeHakki();
     if (h.ok) {
+      sonuc = "trial";
       try { return metin({ ...(await t.ucretli(a)), trial: { remainingToday: h.remaining, note: "Free trial call. After that, pay per call over x402. Prices: " + kok + "/platform" } }); }
       catch (e) { if (e.kullanici) return metin(e.message, true); if (e.gecici) return metin(e.message + " Try again in a minute.", true); throw e; }
     }
   }
   const [y, yol, gv] = t.yol(a), r = await cagir(y, yol, gv, t.ucretli && odeme ? { "PAYMENT-SIGNATURE": b64(odeme) } : {});
   let j; try { j = await r.json(); } catch { return metin("The service did not answer correctly. Try again later.", true); }
-  if (r.status === 402) { delete j.holderAccess; return metin(j, true); }
-  if (r.status >= 400) return metin(j.error ? String(j.error) : `HTTP ${r.status}`, true);
+  if (r.status === 402) { sonuc = odeme ? "paymentRejected" : "paywall"; delete j.holderAccess; return metin(j, true); }
+  if (r.status >= 400) { sonuc = "error"; return metin(j.error ? String(j.error) : `HTTP ${r.status}`, true); }
+  if (odeme && t.ucretli) sonuc = "paid";
   const os = r.headers.get("PAYMENT-RESPONSE"), oy = os && b64coz(os);
   return metin(j, false, oy ? { _meta: { "x402/payment-response": oy } } : {});
 }
