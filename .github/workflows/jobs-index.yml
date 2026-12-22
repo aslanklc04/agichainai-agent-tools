@@ -21,9 +21,14 @@ jobs:
           git config user.name aslanklc04
           git config user.email 210013272+aslanklc04@users.noreply.github.com
           git add ilan/panolar.json && git commit -m "data(jobs): discovered company job boards" && git pull --rebase && git push
-      - run: cmp ilan/kaynak.mjs ilan/actor/src/kaynak.mjs && node ilan/test/kaynak.mjs && node ilan/actor/test/ara.mjs && node ilan/tara.mjs
+      - run: cmp ilan/kaynak.mjs ilan/actor/src/kaynak.mjs && node ilan/test/kaynak.mjs && node ilan/actor/test/ara.mjs && node ilan/test/parca.mjs && node ilan/tara.mjs
       - name: Publish (keeps the previous index if this one looks broken)
         run: |
           n=$(gunzip -c cikti/dizin.jsonl.gz | wc -l); echo "jobs $n"; test "$n" -gt 100000
           gh release view jobs-index >/dev/null 2>&1 || gh release create jobs-index --prerelease --title "Company jobs index (daily data)" --notes "Open jobs from public company job boards, rebuilt daily. Data for the company-career-jobs tool."
           gh release upload jobs-index cikti/dizin.jsonl.gz --clobber
+          node --max-old-space-size=6000 ilan/dizinle.mjs cikti/dizin.jsonl.gz cikti/parca
+          gh release upload jobs-index cikti/parca/ilan-*.bin
+          gh release upload jobs-index cikti/parca/manifest.json --clobber
+          # Keep the last three search files so requests in flight never lose theirs.
+          gh release view jobs-index --json assets -q '.assets[].name' | grep '^ilan-' | sort -r | tail -n +4 | xargs -r -I{} gh release delete-asset jobs-index {} -y

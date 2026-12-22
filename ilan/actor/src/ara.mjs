@@ -7,10 +7,10 @@ const EK = "(?:s|es|ed|er|ers|ing|ship|ships)?";
 // Varsayılan: kelimeler yan yana ("data engineer" → "Senior Data Engineer", "Software Engineer, Data" değil). genis: herhangi bir sırada.
 const terim = (genis) => (k) => { const w = duz(k).split(/[\s,/-]+/).filter(Boolean).map((x) => kacis(x) + EK); if (!w.length) return null; const p = (genis ? w : [w.join("[^a-z0-9]+")]).map((x) => new RegExp("(^|[^a-z0-9])" + x + "($|[^a-z0-9])")); return (t) => p.every((r) => r.test(t)); };
 const US = /(^|[^a-z])(us|usa|u\.s\.|united states)($|[^a-z])|,\s*(al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc)($|[^a-z])/;
-const ULKE = { "united states": US, usa: US, us: US, "united kingdom": /(^|[^a-z])(uk|united kingdom|england|scotland|wales|gb|london)($|[^a-z])/, uk: null, germany: /(^|[^a-z])(germany|deutschland|berlin|munich|munchen|hamburg)($|[^a-z])/ };
+export const ULKE = { "united states": US, usa: US, us: US, "united kingdom": /(^|[^a-z])(uk|united kingdom|england|scotland|wales|gb|london)($|[^a-z])/, uk: null, germany: /(^|[^a-z])(germany|deutschland|berlin|munich|munchen|hamburg)($|[^a-z])/ };
 ULKE.uk = ULKE["united kingdom"];
 const yer = (k) => { const d = duz(k).trim(); if (ULKE[d]) return (l) => ULKE[d].test(l); const r = new RegExp("(^|[^a-z0-9])" + kacis(d)); return d ? (l) => r.test(l) : null; };
-const sirketAd = (s) => duz(s).replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "").replace(/\.(com|io|ai|co|org|net|dev|app)$/, "").replace(/\b(inc|llc|ltd|gmbh|corp|corporation|co)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
+export const sirketAd = (s) => duz(s).replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "").replace(/\.(com|io|ai|co|org|net|dev|app)$/, "").replace(/\b(inc|llc|ltd|gmbh|corp|corporation|co)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
 export const dizi = (x) => (Array.isArray(x) ? x : x == null || x === "" ? [] : [x]).map((y) => String(y).trim()).filter(Boolean).slice(0, 200);
 
 /** Kullanıcının verdiği ilan panosu bağlantısını tanır (dizinde olmayan şirketler canlı okunur). */
