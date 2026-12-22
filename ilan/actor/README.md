@@ -52,7 +52,7 @@ You pay per job saved. A search with no matches saves no jobs, so no jobs are ch
 ## Limits
 
 - The index is rebuilt daily, so a job may have closed since then. Boards you link to are read live.
-- It does not cover every company, or career sites on Workday, iCIMS or Taleo. Lever boards work only when you paste the link.
+- It does not cover every company, or career sites on Workday, iCIMS or Taleo. Lever is covered for some well-known companies; for others, paste the link to the board.
 - `salary` appears only when the employer publishes it in a field we can read, which is a minority of jobs. `remote` relies on what the listing says.
 - Job descriptions are not included; follow `url` for the full text.
 

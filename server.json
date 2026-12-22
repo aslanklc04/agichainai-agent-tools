@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.aslanklc04/agichainai-agent-tools",
   "title": "AGIChainAI",
-  "description": "Pre-trade token checks and pre-sign tx checks for AI agents on Base (x402), plus AGI token tools.",
+  "description": "Hiring data, company profiles, seller and token checks for AI agents. Hosted server with free trial.",
   "repository": {
     "url": "https://github.com/aslanklc04/agichainai-agent-tools",
     "source": "github"
   },
-  "websiteUrl": "https://agichainai.com/exchange/agents.html",
-  "version": "0.15.0",
+  "websiteUrl": "https://agichainai.com/platform/",
+  "version": "0.15.1",
   "packages": [
     {
       "registryType": "npm",
@@ -47,6 +47,12 @@
           "isSecret": false
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agichainai-notary.aslanklc04.workers.dev/mcp"
     }
   ]
 }

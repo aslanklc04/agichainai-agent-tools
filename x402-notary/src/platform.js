@@ -25,7 +25,7 @@ button{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:10p
 .r{padding:12px 4px;border-top:1px solid var(--bd);overflow-wrap:anywhere}.r span{color:var(--mut);font-size:14px}.bad{color:var(--bad)}ul{padding-left:20px}li{margin:6px 0}footer{margin-top:56px;font-size:14px;color:var(--mut)}
 @media(max-width:560px){form{flex-direction:column}.s summary{gap:12px}h1{margin-top:32px}}
 </style></head><body><main>
-<div class="ust"><b>AGIChainAI</b><a href="${kok}/openapi.json">OpenAPI</a></div>
+<div class="ust"><b>AGIChainAI</b><nav><a href="#k">Prices</a> &nbsp; <a href="#mcp">Connect</a></nav></div>
 <h1>Paid tools your agent can use without signing up</h1>
 <p class="lead">Your agent calls a URL, pays for that one call in USDC on Base, and gets the answer. ${n} services here, and a search across thousands more from other sellers.</p>
 <form id="f" role="search"><input id="q" required minlength="2" maxlength="200" placeholder="e.g. jobs at a company, weather forecast" aria-label="What does your agent need?" autocomplete="off"><button id="b">Find a service</button></form>
@@ -34,7 +34,15 @@ button{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:10p
 <div id="k">${GRUPLAR.map(([id, ad]) => `<section><h3>${e(ad)}</h3>${k.services.filter((s) => s.group === id).map(satir).join("")}</section>`).join("")}</div>
 <h2>Try the job data for free</h2><p>Count the open jobs that match before you pay for the list.</p>
 <form id="jf"><input id="jq" required placeholder="Job title, e.g. data engineer" aria-label="Job title" autocomplete="off"><input id="jl" placeholder="Location (optional)" aria-label="Location" autocomplete="off"><button id="jb">Count jobs</button></form><div id="jo" aria-live="polite"></div>
-<h2>Make the first paid call</h2><p>Any x402 v2 client works. In JavaScript, with a wallet that holds a little USDC on Base:</p>
+<h2 id="mcp">Connect with MCP</h2><p>Add one address to any client that supports remote MCP servers. No key and no login.</p>
+<pre>${kok}/mcp</pre>
+<p>It has nine tools: job search and counts, company hiring, company profiles, seller, token and transaction checks, a search for paid APIs, and the price list. The paid tools give you 5 free calls a day, so you can try them without a wallet. After that, an agent with a wallet pays per call.</p>
+<details class="s"><summary><span class="ad"><b>Setup in a client</b><span>Claude Code, or any client with a JSON config</span></span></summary><div class="ic"><pre>claude mcp add --transport http agichainai ${kok}/mcp</pre><pre>{
+  "mcpServers": {
+    "agichainai": { "type": "http", "url": "${kok}/mcp" }
+  }
+}</pre></div></details>
+<h2>Pay per call from code</h2><p>Any x402 v2 client works. In JavaScript, with a wallet that holds a little USDC on Base:</p>
 <pre>npm i @x402/fetch @x402/evm viem
 
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
@@ -49,7 +57,7 @@ const r = await pay("${kok}/jobs/search?q=data%20engineer&amp;days=7");
 console.log(await r.json());</pre>
 <p>Use a separate wallet with a small balance for your agent. If a payment is refused, <a href="${kok}/x402-test/check">the free payment check</a> tells you why.</p>
 <h2>What you can count on</h2>
-<ul><li>Invalid input is not charged. Job searches with no match and companies we don't cover are not charged either.</li><li>The price is in the first answer, before your agent pays anything.</li><li>Job data is rebuilt once a day. It covers Greenhouse, Ashby, SmartRecruiters and Recruitee career sites, not Workday, iCIMS or Taleo.</li><li>A safety check can be wrong. It describes the chain at that moment and is not financial advice.</li></ul>
+<ul><li>Invalid input is not charged. Job searches with no match, companies we don't cover and domains that don't exist are not charged either.</li><li>The price is in the first answer, before your agent pays anything.</li><li>Job data is rebuilt once a day. It covers Greenhouse, Ashby, SmartRecruiters and Recruitee career sites, plus Lever for well-known companies. It does not cover Workday, iCIMS or Taleo.</li><li>Company profiles use public pages and DNS records. Some sites refuse automated visits; the free check shows what is available first.</li><li>A safety check can be wrong. It describes the chain at that moment and is not financial advice.</li></ul>
 <h2>For agents</h2><p><a href="${kok}/catalog.json">catalog.json</a> lists every service with price and example. <a href="${kok}/openapi.json">openapi.json</a> has the full schemas, and <a href="${kok}/llms.txt">llms.txt</a> is the short guide.</p>
 <footer>Run by AGIChainAI. Source on <a href="https://github.com/aslanklc04/agichainai-agent-tools">GitHub</a>. Questions: <a href="mailto:hello@agichainai.com">hello@agichainai.com</a></footer>
 </main><script>

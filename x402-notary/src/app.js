@@ -16,6 +16,8 @@ import { mcpDenetle } from "./mcphazir.js";
 import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIstek } from "./ilan-ara.js";
 import { katalogKur } from "./katalog.js";
+import { sirketProfili } from "./sirket-profil.js";
+import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
 import { platformSayfasi } from "./platform.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
@@ -61,7 +63,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.27.2";
+export const SURUM = "1.28.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -265,7 +267,7 @@ export function uygulamaKur(ay) {
   app.use("*", cors({
     origin: "*",
     allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowHeaders: ["content-type", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "Access-Control-Expose-Headers"],
+    allowHeaders: ["content-type", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "Access-Control-Expose-Headers"],
     exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"],
     maxAge: 86400,
   }));
@@ -361,6 +363,8 @@ export function uygulamaKur(ay) {
       },
       "/jobs/search": Object.fromEntries(["get", "post"].map((y) => [y, { operationId: y === "get" ? "searchJobs" : "searchJobsPost", summary: "Search open jobs on company career sites by title, location, company, remote, pay and date: up to 25 per call, newest first, direct apply links (no charge when nothing matches)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.jobsPrice || "$0.005").replace("$", "") } }, ...(y === "get" ? { parameters: Object.entries(jSema.properties).map(([name, x]) => { const { description, ...schema } = x; return { name, in: "query", required: false, ...(description ? { description } : {}), schema }; }) } : { requestBody: { required: true, content: { "application/json": { schema: jSema, example: { q: "data engineer", location: "Berlin", days: 7 } } } } }), responses: { "200": { description: "Matching jobs", content: { "application/json": { example: jOrnek } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "No open jobs match; nothing charged" }, "503": { description: "Index unreachable; nothing charged, retry later" } } }])),
       "/jobs/company": { get: { operationId: "companyHiring", summary: "Is this company hiring? Open jobs, new in 7 and 30 days, departments, locations and newest jobs from its own career site (no charge when not covered)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.jobsCompanyPrice || "$0.01").replace("$", "") } }, parameters: [{ name: "company", in: "query", required: true, description: "Company name, domain or job board link", schema: { type: "string" } }], responses: { "200": { description: "Hiring summary", content: { "application/json": { example: jsOrnek } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "Company not in the index; nothing charged" }, "503": { description: "Index unreachable; nothing charged, retry later" } } } },
+      "/company/profile": { get: { operationId: "companyProfile", summary: "Company profile from a domain: description, links, website technologies, email provider, verified services and hiring status, read live (no charge when the domain does not exist)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.companyPrice || "$0.02").replace("$", "") } }, parameters: [{ name: "domain", in: "query", required: true, description: "Company website domain, e.g. ramp.com", schema: { type: "string" } }], responses: { "200": { description: "Profile", content: { "application/json": { example: pOrnek } } }, "400": { description: "Invalid domain; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "Domain does not exist; nothing charged" }, "503": { description: "Could not be read; nothing charged, retry later" } } } },
+      "/company/check": { get: { operationId: "companyCheck", summary: "Free: what a company profile would contain for this domain (20/day/IP)", parameters: [{ name: "domain", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "What is available" } } } },
       "/jobs/check": { get: { operationId: "countJobs", summary: "Free: how many open jobs match a search, before paying for it (100/day/IP)", parameters: Object.entries(jSema.properties).filter(([k]) => !["limit", "cursor"].includes(k)).map(([name, x]) => { const { description, ...schema } = x; return { name, in: "query", required: false, ...(description ? { description } : {}), schema }; }), responses: { "200": { description: "Match count and index date" } } } },
       "/catalog.json": { get: { operationId: "catalog", summary: "Free: every service here with price, example call and free version", responses: { "200": { description: "Catalog" } } } },
       "/sol/token-check": { get: { operationId: "solanaTokenCheck", summary: "Solana token safety check (beta): authorities, Token-2022 traps, holders, liquidity and a live round-trip quote", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: String(STC_USD) } }, parameters: [{ name: "mint", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Verdict with reasons" }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" } } } },
@@ -405,7 +409,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/jobs/search", "/jobs/company", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/jobs/search", "/jobs/company", "/company/profile", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
   // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
@@ -464,6 +468,8 @@ export function uygulamaKur(ay) {
       "## Jobs and hiring data (company career sites, rebuilt daily)",
       `- GET /jobs/search?q=data engineer&location=Berlin&remote=true&days=7 -> up to 25 open jobs, newest first, apply links. ${J_FIYAT}, no charge if nothing matches. Free count: /jobs/check`,
       `- GET /jobs/company?company=ramp -> is it hiring: open jobs, new in 7/30 days, departments, locations. ${JS_FIYAT}`,
+      `- GET /company/profile?domain=ramp.com -> company description, links, website technologies, email provider, verified services, hiring status. ${P_FIYAT}. Free: /company/check`,
+      "- MCP server with these tools (5 free trial calls a day): " + ay.publicUrl + "/mcp",
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
@@ -1654,6 +1660,42 @@ export function uygulamaKur(ay) {
       if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: false, example: ay.publicUrl + "/jobs/check?q=data engineer&location=Berlin" }, 400);
       return json(c, { error: "The job index is not reachable right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" });
     }
+  });
+  // ───────── Şirket profili: alan adından ana sayfa + DNS + kendi ilan panosu ─────────
+  const P_FIYAT = ay.companyPrice || "$0.02", profilFetch = ay.profileFetch || ((u, i) => fetch(u, i));
+  const pOrnek = { domain: "example-company.com", name: "Example Company", title: "Example Company | Spend management", description: "Corporate cards and expense software.", language: "en", website: { url: "https://example-company.com/", status: 200, readable: true }, links: { careers: "https://example-company.com/careers", pricing: "https://example-company.com/pricing", docs: null, contact: null, about: "https://example-company.com/about" }, social: { linkedin: "https://www.linkedin.com/company/example" }, technologies: ["Next.js", "HubSpot"], dns: { emailProvider: "Google Workspace", dnsProvider: "Cloudflare", dmarcPolicy: "reject", verifiedServices: ["Atlassian", "DocuSign", "Stripe"] }, hiring: { company: "Example Company", openJobs: 42, postedLast7Days: 6, match: "confirmed", matchedBy: "linked from the careers page" } };
+  const pBazaar = bazaarIlan({ method: "GET", input: { domain: "ramp.com" }, inputSchema: { type: "object", properties: { domain: { type: "string", description: "Company website domain" } }, required: ["domain"] }, output: { example: pOrnek } });
+  const pKaynak = () => qKaynak("/company/profile", `Company profile from a domain, read live from public sources: description, careers, pricing and social links, website technologies, email provider, services verified in DNS, and hiring status from the company's own job board. For sales research and lead qualification. No personal data. ${P_FIYAT} USDC per call; no charge when the domain does not exist. Free check: /company/check.`, "AGIChainAI Company profile", ["company-data", "enrichment", "tech-stack", "leads", "hiring-signal"]);
+  const profilAl = (d) => sirketProfili(d, { fetchFn: profilFetch, ilanFetch });
+  app.get("/company/profile", (c) => { const d = String(c.req.query("domain") || c.req.query("company") || c.req.query("url") || ""); return odemeli(c, { etiket: "COMPANY_PROFILE", fiyat: P_FIYAT, gunluk: 50, onek: "cp", bazaar: pBazaar, kaynak: pKaynak(), uret: () => profilAl(d) }); });
+  app.get("/company/check", async (c) => {
+    const l = await ipSiniri(c.env?.WATCH_KV, "co:" + (c.req.header("CF-Connecting-IP") || ""), 20);
+    if (!l.ok) return json(c, { error: "free check limit reached (20 per day per IP)", code: "rate_limited", retryable: false }, 429);
+    try { const r = await profilAl(String(c.req.query("domain") || "")); return json(c, { domain: r.domain, name: r.name, available: { websiteDetails: r.website.readable, technologies: r.technologies.length, verifiedServices: r.dns.verifiedServices.length, socialLinks: Object.keys(r.social).length, hiring: r.hiring.match }, full: `${ay.publicUrl}/company/profile?domain=${r.domain}`, price: P_FIYAT, remainingToday: l.remaining }); }
+    catch (e) { return e.kullanici ? json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400) : json(c, { error: "The domain could not be read right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
+  });
+  // ───────── Uzak MCP sunucusu ─────────
+  const MCP_DENEME = 5, MCP_GENEL = 200;
+  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, deneme: {
+    is: async (a) => { const r = await ilanAra(ilanIstek((k) => ({ q: a.title, location: a.location, company: a.company, exclude: a.exclude, remote: a.remote, salary: a.salary, days: a.days, limit: Math.min(5, a.limit || 5), cursor: a.cursor })[k]), { fetchFn: ilanFetch }); if (!r.count) throw yok("No open jobs match. Try fewer words, a wider location or more days."); return r; },
+    sirket: async (a) => { const { m, L } = await ilanSirket(a.company, { fetchFn: ilanFetch }); if (!L.length) throw yok("This company is not in the index. It may use another hiring system or have no open jobs."); return { ...L[0], index: { builtAt: m.zaman } }; },
+    profil: (a) => profilAl(a.domain),
+  } });
+  app.get("/mcp", (c) => (/text\/html/i.test(c.req.header("accept") || "") ? c.redirect("/platform#mcp", 302) : json(c, { error: "This is an MCP server (Streamable HTTP, stateless). Send JSON-RPC by POST.", tools: mcpListe.map((t) => t.name) }, 405, { Allow: "POST" })));
+  app.delete("/mcp", (c) => json(c, { error: "This server has no sessions." }, 405, { Allow: "POST" }));
+  app.post("/mcp", async (c) => {
+    let govde; const ham = await c.req.text(); if (ham.length > AZAMI_GOVDE) return json(c, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request is too large" } }, 413);
+    try { govde = JSON.parse(ham); } catch {}
+    const ip = c.req.header("CF-Connecting-IP") || "", kv = c.env?.WATCH_KV;
+    try {
+      const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl,
+        denemeHakki: async () => { const k = await ipSiniri(kv, "mcp:" + ip, MCP_DENEME); return k.ok && !(await ipSiniri(kv, "mcp-genel", MCP_GENEL)).ok ? { ok: false, remaining: 0 } : k; },
+        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
+      });
+      if (r.body === null) return c.body(null, r.status);
+      if (govde?.method === "tools/call") console.log("MCP_CALL", JSON.stringify({ tool: mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown", error: !!r.body.result?.isError }));
+      return json(c, r.body, r.status);
+    } catch (e) { console.error("MCP_FAILED", String(e.message || e)); return json(c, { jsonrpc: "2.0", id: govde?.id ?? null, error: { code: -32603, message: "Internal error" } }, 500, { "X-Error-Stage": "internal" }); }
   });
   // ───────── Platform: tek sayfa + makine okunur katalog (fiyatlar OpenAPI'den gelir, elle yazılmaz) ─────────
   let katalogB = null;

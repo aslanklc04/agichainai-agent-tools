@@ -1,6 +1,6 @@
 // Şirket profili: bir alan adından herkese açık bilgiler (ana sayfa, DNS kayıtları, kendi ilan panosu). Kişi bilgisi toplanmaz.
 import { manifest, sirket as ilanSirket } from "./ilan-ara.js";
-import { panoTani } from "../../ilan/parca.mjs";
+import { panoTani, sirketAd } from "../../ilan/parca.mjs";
 import { panoOku } from "../../ilan/actor/src/kaynak.mjs";
 const UA = "Mozilla/5.0 (compatible; AGIChainAI-company-profile/1; +https://agichainai.com/platform/)", AZAMI = 1_500_000;
 const hata = (m, ek) => Object.assign(new Error(m), ek);
@@ -41,7 +41,7 @@ export function sayfaOku(html, taban) {
   const ad = temiz(meta(html, "og:site_name"), 100);
   return { siteName: ad, title: temiz(/<title[^>]*>([\s\S]{0,600}?)<\/title>/i.exec(html)?.[1], 200), description: temiz(meta(html, "description") || meta(html, "og:description"), 400), language: /<html[^>]*\blang\s*=\s*["']?([a-zA-Z-]{2,10})/i.exec(html)?.[1]?.toLowerCase() || null, social: sosyal, pages: { careers: bul(/\/(careers?|jobs|join-us|work-with-us|karriere)(\/|$|\?)/i, /^(careers?|jobs|join us|we.?re hiring|work with us|open (roles|positions))\b/i, true), pricing: bul(/\/(pricing|plans)(\/|$|\?)/i, /^(pricing|plans)\b/i), docs: bul(/\/(docs|documentation|developers?)(\/|$|\?)|\/\/(docs|developers?)\./i, /^(docs|documentation|developers?|api)\b/i), contact: bul(/\/contact/i, /^contact( us| sales)?$/i), about: bul(/\/(about|company)(\/|-us|$|\?)/i, /^about( us)?$/i) }, technologies: WEB.filter(([, r]) => r.test(html)).map(([a]) => a), boards: panolar };
 }
-const engel = (p) => [401, 403, 429, 503].includes(p.http) || (p.http === 200 && /just a moment\.\.\.|attention required|verify you are human|enable javascript and cookies/i.test(p.html.slice(0, 6000)));
+const engel = (p) => [202, 401, 403, 405, 429, 503].includes(p.http) || (p.http === 200 && /just a moment\.\.\.|attention required|verify you are human|enable javascript and cookies/i.test(p.html.slice(0, 6000)));
 export async function sirketProfili(ham, { fetchFn = fetch, ilanFetch = fetchFn, simdi = Date.now() } = {}) {
   const d = alanAdi(ham); if (!d) throw hata("add ?domain=<company website domain>, e.g. ramp.com", { kullanici: true, kod: "bad_domain" });
   let [p, mx, txt, ns, dm] = await Promise.all([sayfa("https://" + d + "/", fetchFn), dns(d, "MX", fetchFn), dns(d, "TXT", fetchFn), dns(d, "NS", fetchFn), dns("_dmarc." + d, "TXT", fetchFn)]);
@@ -59,14 +59,14 @@ export async function sirketProfili(ham, { fetchFn = fetch, ilanFetch = fetchFn,
       if (x) hiring = { ...x, match: "confirmed", matchedBy: nereden };
       else { const o = await panoOku(a, pano, { fetchFn, sureMs: 8000 }); if (o.http === 200) { const g = (n) => new Date(simdi - n * 864e5).toISOString().slice(0, 10), say = (n) => o.ilan.filter((y) => y.p >= g(n)).length; hiring = { company: o.ilan[0]?.c || pano, board: { source: a, id: pano }, openJobs: o.ilan.length, postedLast7Days: say(7), postedLast30Days: say(30), newestJobs: o.ilan.sort((q, w) => (w.p || "").localeCompare(q.p || "")).slice(0, 5).map((y) => ({ title: y.t, location: y.l ?? null, postedAt: y.p ?? null, url: y.u })), match: "confirmed", matchedBy: nereden + ", read live" }; } }
     }
-    if (!hiring) { const { L } = await ilanSirket(d, { fetchFn: ilanFetch, simdi }); if (L[0]) hiring = { ...L[0], match: "possible", matchedBy: "same name only; check that it is the same company" }; }
+    if (!hiring) { const { L } = await ilanSirket(d, { fetchFn: ilanFetch, simdi }); if (L[0]) { const ayni = s.siteName && sirketAd(s.siteName) === sirketAd(L[0].company); hiring = { ...L[0], match: ayni ? "likely" : "possible", matchedBy: ayni ? "the job board has the same company name as the website" : "same name as the domain only; check that it is the same company" }; } }
   } catch (e) { if (!e.gecici && !e.kullanici) console.error("PROFILE_HIRING", String(e.message || e)); }
   const saglayan = (L, T) => { for (const x of L || []) for (const [r, a] of T) if (r.test(x)) return a; return L?.length ? "Other" : null; };
   const politika = /\bp\s*=\s*(none|quarantine|reject)/i.exec((dm?.v || []).find((x) => /^v=DMARC1/i.test(x)) || "")?.[1]?.toLowerCase() || null;
   const servis = [...new Set((txt?.v || []).flatMap((x) => TXT.filter(([r]) => r.test(x)).map(([, a]) => a)))];
   return {
     domain: d, name: s.siteName || (hiring?.match === "confirmed" ? hiring.company : null), title: s.title, description: s.description, language: s.language,
-    website: { url: p.url || null, status: p.http || null, readable: !!p.html && !kapali, ...(kapali ? { note: "The site refuses automated visits, so page details are missing. DNS and hiring data are still included." } : {}) },
+    website: { url: p.url || null, status: p.http || null, readable: !!p.html && !kapali && p.http < 300 && p.http !== 202, ...(kapali ? { note: "The site refuses automated visits, so page details are missing. DNS and hiring data are still included." } : {}) },
     links: s.pages, social: s.social, technologies: s.technologies,
     dns: { emailProvider: mx ? saglayan(mx.v.map((x) => x.split(" ").pop()), EPOSTA) : null, dnsProvider: ns ? saglayan(ns.v, NSADI) : null, dmarcPolicy: politika, verifiedServices: servis },
     hiring: hiring || { match: "none", note: "No job board found on Greenhouse, Lever, Ashby, SmartRecruiters or Recruitee. The company may still be hiring elsewhere." },
