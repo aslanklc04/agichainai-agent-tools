@@ -24,6 +24,10 @@ await Promise.all(Object.entries(P).map(async ([a, S]) => { const L = [...S], o 
   await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length && Date.now() - T1 < 2400e3) { const s = L[i++]; try { let r = await panoOku(a, s); if (r.http === 429) { o.sinirlandi++; await bekle(10000); r = await panoOku(a, s); }
     if (r.http === 404) o.yok++; else if (r.http !== 200) o.hata++; else if (!r.ilan.length) o.bos++; else { o.canli++; for (const x of r.ilan) { const k = a + x.i; if (gor.has(k)) continue; gor.add(k); const y = JSON.stringify(x) + "\n"; ham += y.length; o.ilan++; top++; if (x.r) uzakta++; if (x.m) ucret++; if (x.p >= sinir) yeni7++; if (!gz.write(y)) await new Promise((q) => gz.once("drain", q)); } } } catch { o.hata++; } await bekle(60); } })); o.islenen = i; console.log(`bitti ${sn()}s ${a} ${JSON.stringify(o)}`); }));
 await new Promise((r) => { dosya.on("finish", r); gz.end(); });
+// Örnek arama: gerçek bir isteğin hızını ve kaç sonuç bulduğunu ölçer.
+{ const t = Date.now(), L = zlib.gunzipSync(fs.readFileSync("cikti/dizin.jsonl.gz")).toString().split("\n"); const ac = L.filter(Boolean).map((x) => JSON.parse(x)); const son = {};
+  for (const q of ["data engineer", "product manager", "registered nurse", "account executive"]) son[q] = ac.filter((x) => q.split(" ").every((k) => x.t.toLowerCase().includes(k))).length;
+  console.log("ORNEK " + JSON.stringify({ ms: Date.now() - t, sirket: new Set(ac.map((x) => x.c)).size, son, ornek: ac.filter((x) => x.m).slice(0, 2) })); }
 const boy = fs.statSync("cikti/dizin.jsonl.gz").size;
 fs.writeFileSync("cikti/panolar.json", JSON.stringify(Object.fromEntries(Object.entries(P).map(([a, S]) => [a, [...S].sort()]))));
 console.log("OZET " + JSON.stringify({ ilan: top, uzakta, ucret, son7gun: yeni7, hamMB: +(ham / 1e6).toFixed(1), gzMB: +(boy / 1e6).toFixed(1), sure: sn(), O }));
