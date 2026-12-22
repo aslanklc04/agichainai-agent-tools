@@ -5,6 +5,17 @@ import { karar, KURAL } from "../takas/korumali.js";
 import { SOL_MINT, SOL_USDC, SOL_USDT, solMintGecerli, jupiterTeklif } from "./kontrol.js";
 
 const JUP = "https://lite-api.jup.ag";
+/** Jupiter lite-api hız sınırı (429) için tek, kısa yeniden deneme (Retry-After en fazla 2 sn). Diğer adresler aynen geçer. */
+export function jupiterYenidenDene(fetchFn, bekle = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  return async (url, opt) => {
+    const r = await fetchFn(url, opt);
+    if (r.status !== 429 || !String(url).startsWith(JUP)) return r;
+    const ra = Number(r.headers && r.headers.get ? r.headers.get("retry-after") : NaN);
+    await bekle(Number.isFinite(ra) && ra > 0 ? Math.min(2000, ra * 1000) : 700);
+    return fetchFn(url, opt);
+  };
+}
+
 export const SOL_KARSILIK = { SOL: { mint: SOL_MINT, ondalik: 9 }, USDC: { mint: SOL_USDC, ondalik: 6 }, USDT: { mint: SOL_USDT, ondalik: 6 } };
 
 /** Kurucunun bu mint için token hesabı (yoksa null). */
@@ -18,6 +29,7 @@ export async function ucretHesabi(fetchFn, rpcUrl, sahip, mint) {
 }
 
 export async function solKorumaliTakas(p, { kontrolEt, fetchFn = fetch, rpcUrl = "https://api.mainnet-beta.solana.com" }) {
+  fetchFn = jupiterYenidenDene(fetchFn);
   const mint = String(p.mint || ""), taker = String(p.taker || "");
   if (!solMintGecerli(mint) || !solMintGecerli(taker)) throw Object.assign(new Error("mint and taker must be Solana addresses (base58)"), { kullanici: true });
   const yon = p.side === "sell" ? "sell" : "buy";
