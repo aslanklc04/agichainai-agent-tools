@@ -7,8 +7,8 @@
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
 const UCRETLI = new Set(["/agent-check", "/verify-seller", "/buy", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
-const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite"]);
-const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts"]);
+const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check"]);
+const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts", "/mcp-ready"]);
 
 // Bir yanıtı huni basamağına çevirir; sayılmayacaksa null.
 // 1.20.1: guarded swaps (free; our fee is taken inside the swap) were not counted at all. Now counted by decision.

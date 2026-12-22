@@ -18,4 +18,6 @@ const b = await app.request("/verified/00000000-0000-0000-0000-000000000000/badg
 const p = await app.request("/verified/00000000-0000-0000-0000-000000000000"); assert.equal(p.status, 404);
 const bad = await app.request("/verify-seller", { method: "POST", headers: { "content-type": "application/json", "PAYMENT-SIGNATURE": "x" }, body: JSON.stringify({ url: "http://localhost/x" }) }); assert.equal(bad.status, 400);
 console.log("  ✔ info, criteria, lookup, badge and 404 routes; paid call with a private URL is refused before charging");
+const mr = await app.request("/mcp-ready"); assert.equal(mr.status, 200); assert.equal((await app.request("/mcp-ready/check")).status, 400); assert.equal((await app.request("/mcp-ready/check?url=http://localhost")).status, 400);
+console.log("  ✔ MCP Ready page and input checks");
 console.log("dogrulama-yol: 2/2");

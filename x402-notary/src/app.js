@@ -11,6 +11,8 @@ import { OFAC_EVM as DOG_OFAC } from "../../src/ofac-evm.js";
 import { korumaliTakas, KURAL as TAKAS_KURAL } from "../takas/korumali.js";
 import { solTokenKontrol } from "../solana/kontrol.js";
 import { solKorumaliTakas } from "../solana/takas.js";
+import { mcpDenetle } from "./mcphazir.js";
+import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
 // AGIChainAI x402 Notary — ajanlar USDC ile öder, kayıt Base'deki AGI noterine yazılır ve ücretin bir kısmı AGI alıp yakar.
 // Akış (ödeme ÖNCE tahsil edilir): istek → doğrulama → (ödeme yoksa 402) → ödeme doğrula → ödemeyi tahsil et → zincire yaz.
@@ -54,7 +56,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.24.6";
+export const SURUM = "1.25.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -373,6 +375,7 @@ export function uygulamaKur(ay) {
         },
       },
       "/verify-seller/lite": { get: { operationId: "verifySellerLite", summary: "Free self-check of an x402 seller endpoint (no purchase, no certificate, 10/day/IP)", parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }, { name: "method", in: "query", required: false, schema: { type: "string", enum: ["GET", "POST"] } }], responses: { "200": { description: "Checks" }, "429": { description: "Daily free limit" } } } },
+      "/mcp-ready/check": { get: { operationId: "mcpReadyCheck", summary: "Free: is a remote MCP server ready for the stateless 2026-07-28 revision? Discovery and list requests only, no tool calls (20/day/IP)", parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "READY, PARTIAL, LEGACY, AUTH_REQUIRED, NOT_MCP or UNREACHABLE, with each check" }, "429": { description: "Daily free limit" } } } },
       "/verified": { get: { operationId: "verifiedLookup", summary: "Free: does this x402 URL or payTo hold a Verified Seller certificate? (status, last real test purchase)", parameters: [{ name: "url", in: "query", required: false, schema: { type: "string" } }, { name: "payTo", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Certificate summary or UNKNOWN" } } } },
       "/notarize": {
         post: {
@@ -443,6 +446,8 @@ export function uygulamaKur(ay) {
       `- GET ${ay.publicUrl}/borrow/health?address=0x...[&market=base-cbbtc] -> any Morpho Blue loan in these markets (whichever app opened it): loan-to-value, liquidation price, risk level and what to do. Free, read-only.`,
       `- POST ${ay.publicUrl}/borrow/alerts {address, market} -> free phone alerts (ntfy) at 72/78/82% loan-to-value; liquidation at 86%.`,
       "  Non-custodial on Morpho Blue: AGIChainAI never holds funds; the owner opens the link, checks the numbers and signs (one signature with a smart wallet). Liquidation risk is real; not financial advice.",
+      "",
+      `- GET ${ay.publicUrl}/mcp-ready/check?url=<remote MCP URL> -> is it ready for MCP 2026-07-28? Free, no tool calls.`,
       "",
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
@@ -1721,6 +1726,17 @@ b.onclick = async () => {
   } catch (e) { b.disabled = false; yaz("İşlem yapılmadı: " + (e && e.message ? e.message : e)); }
 };
 </script>`);
+  });
+  // MCP Ready: uzak MCP sunucusunun 2026-07-28 sürümüne hazırlığını ücretsiz ölçer (araç çağırmaz).
+  app.get("/mcp-ready", (c) => c.html(mcpHazirSayfasi(ay.publicUrl)));
+  app.get("/mcp-ready/check", async (c) => {
+    if (!c.req.query("url")) return json(c, { error: "url is required: /mcp-ready/check?url=https://your-server/mcp" }, 400);
+    const s = await ipSiniri(c.env?.WATCH_KV, "mr:" + (c.req.header("CF-Connecting-IP") || "yok"), 20);
+    if (!s.ok) return json(c, { error: "free check limit reached (20 per day per IP)" }, 429);
+    const tum = await ipSiniri(c.env?.WATCH_KV, "mr:tum", 1000);
+    if (!tum.ok) return json(c, { error: "the free check is busy today; try tomorrow" }, 429);
+    try { return json(c, { ...(await mcpDenetle({ url: c.req.query("url"), fetchFn: ay.mcpFetch || ((u, i) => fetch(u, i)) })), help: ay.publicUrl + "/mcp-ready" }); }
+    catch (e) { return json(c, { error: e.kullanici ? e.message : "check failed" }, e.kullanici ? 400 : 503); }
   });
   app.get("/sellers", (c) => c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)));
   app.get("/verify-seller", (c) => (c.req.header("accept") || "").includes("text/html") ? c.html(saticiSayfasi(ay.publicUrl, DOG_FIYAT)) : json(c, { what: "Verified Seller: an audit for x402 sellers with a REAL paid test purchase, on-chain settlement proof, customer history and a signed 30-day certificate + live badge.", how: `POST ${ay.publicUrl}/verify-seller with JSON {"url":"https://your-endpoint","method":"GET|POST","body":{…}} and pay ${DOG_FIYAT} USDC over x402 (the unpaid POST returns 402 with the terms).`, free: `${ay.publicUrl}/verify-seller/lite?url=… (checks without the purchase, no certificate)`, lookup: `${ay.publicUrl}/verified?url=… or ?payTo=0x…`, criteria: DOG_KRITER, page: ay.publicUrl + "/sellers" }, 200));
