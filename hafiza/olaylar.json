@@ -1,8 +1,87 @@
 {
- "guncelleme": "2026-12-21T11:16:54.655Z",
+ "guncelleme": "2026-12-22T07:40:10.745Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-21",
+   "ad": "SynFutures V3",
+   "tutarUsd": 610000,
+   "zincir": [
+    "Base"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-21",
+   "ad": "TAC Cross Chain Layer",
+   "tutarUsd": 4970000,
+   "zincir": [
+    "TAC"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-20",
+   "ad": "DexFi Aggregator",
+   "tutarUsd": 1200000,
+   "zincir": [
+    "Base",
+    "Arbitrum",
+    "Robinhood Chain"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Proxy Upgrade Hijack",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-20",
+   "ad": "Kai Finance",
+   "tutarUsd": 448000,
+   "zincir": [
+    "Sui"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-20",
+   "ad": "Doge.gay Bridge",
+   "tutarUsd": 4900000,
+   "zincir": [
+    "Ethereum",
+    "BSC",
+    "Dogecoin"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Unbacked Cross-Chain Mint",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-19",
+   "ad": "QuipuSwap V3",
+   "tutarUsd": null,
+   "zincir": [
+    "Tezos"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-19",
+   "ad": "Gate Web3",
+   "tutarUsd": 50000,
+   "zincir": [],
+   "sinif": "Access Control",
+   "teknik": "Token Approval Abuse",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-19",
    "ad": "Panoptic V2",
@@ -20,6 +99,17 @@
    "tutarUsd": 1171793,
    "zincir": [
     "TON"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-18",
+   "ad": "Supra",
+   "tutarUsd": 200000,
+   "zincir": [
+    "Supra"
    ],
    "sinif": null,
    "teknik": null,
@@ -895,17 +985,6 @@
    ],
    "sinif": "Input Validation",
    "teknik": "Missing Input Validation",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-07",
-   "ad": "LiquidCore",
-   "tutarUsd": 136664,
-   "zincir": [
-    "Hyperliquid L1"
-   ],
-   "sinif": "Key Compromise",
-   "teknik": "Deployer Key Compromised",
    "kaynak": ""
   }
  ]
