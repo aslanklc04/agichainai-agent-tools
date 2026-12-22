@@ -1705,8 +1705,18 @@ b.onclick = async () => {
     const [from] = await ethereum.request({ method: "eth_requestAccounts" });
     if (from.toLowerCase() !== "${KURUCU.toLowerCase()}") { b.disabled = false; return yaz("Bağlanan cüzdan " + from + ". Kayıt kurucu cüzdanından (${KURUCU}) yapılmalı; cüzdanda o hesabı seçip tekrar deneyin."); }
     try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] }); } catch { b.disabled = false; return yaz("Lütfen cüzdanı Base ağına geçirip tekrar deneyin."); }
-    yaz("Cüzdanda işlemi onaylayın…");
-    const tx = await ethereum.request({ method: "eth_sendTransaction", params: [{ from, to: "${KAYIT}", data: "${data}", value: "0x0" }] });
+    // Düşük ETH bakiyesinde cüzdanın varsayılan (yüksek) ücret tahmini "yetersiz bakiye" diye onayı kilitleyebilir: ücreti açıkça ve düşük veriyoruz.
+    yaz("Ücret hesaplanıyor…");
+    const txb = { from, to: "${KAYIT}", data: "${data}", value: "0x0" };
+    const est = BigInt(await ethereum.request({ method: "eth_estimateGas", params: [txb] }));
+    const blk = await ethereum.request({ method: "eth_getBlockByNumber", params: ["latest", false] });
+    const taban = BigInt(blk.baseFeePerGas || "0x0"), oncelik = 1000000n; // 0,001 gwei
+    const gas = (est * 12n) / 10n, maxFee = taban * 2n + oncelik;
+    const bak = BigInt(await ethereum.request({ method: "eth_getBalance", params: [from, "latest"] }));
+    const ust = gas * maxFee;
+    if (bak < ust) { b.disabled = false; return yaz("ETH yetersiz: en fazla " + (Number(ust) / 1e18).toFixed(9) + " ETH gerekiyor, cüzdanda " + (Number(bak) / 1e18).toFixed(9) + " ETH var."); }
+    yaz("Cüzdanda işlemi onaylayın… (en fazla " + (Number(ust) / 1e18).toFixed(9) + " ETH gas)");
+    const tx = await ethereum.request({ method: "eth_sendTransaction", params: [{ ...txb, gas: "0x" + gas.toString(16), maxFeePerGas: "0x" + maxFee.toString(16), maxPriorityFeePerGas: "0x" + oncelik.toString(16) }] });
     yaz('Gönderildi ✓<br><a href="https://basescan.org/tx/' + tx + '">' + tx + "</a><br>Bu bağlantıyı Claude'a gönderin.");
   } catch (e) { b.disabled = false; yaz("İşlem yapılmadı: " + (e && e.message ? e.message : e)); }
 };
