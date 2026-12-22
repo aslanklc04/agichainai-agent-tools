@@ -32,3 +32,5 @@ jobs:
           gh release upload jobs-index cikti/parca/manifest.json --clobber
           # Keep the last three search files so requests in flight never lose theirs.
           gh release view jobs-index --json assets -q '.assets[].name' | grep '^ilan-' | sort -r | tail -n +4 | xargs -r -I{} gh release delete-asset jobs-index {} -y
+      - name: Live check (no payment is made)
+        run: node ilan/canli.mjs
