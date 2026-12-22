@@ -11,6 +11,7 @@ import { OFAC_EVM as DOG_OFAC } from "../../src/ofac-evm.js";
 import { korumaliTakas, KURAL as TAKAS_KURAL } from "../takas/korumali.js";
 import { solTokenKontrol } from "../solana/kontrol.js";
 import { solKorumaliTakas } from "../solana/takas.js";
+import { odemeTeshis, baslikCoz, yerelDenetim } from "./istemcitest.js";
 import { mcpDenetle } from "./mcphazir.js";
 import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, GECIS_GUN, tutmaDurumu } from "./holder.js";
@@ -56,7 +57,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.25.0";
+export const SURUM = "1.26.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -356,6 +357,8 @@ export function uygulamaKur(ay) {
       },
       "/quick/find": { get: { operationId: "quickFind", summary: "Find an x402 API for any task across the whole Bazaar catalog, ranked by real buyers and seller record ($0.001)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.quickPrice || "$0.001").replace("$", "") } }, parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }, { name: "maxUsd", in: "query", required: false, schema: { type: "number" } }, { name: "limit", in: "query", required: false, schema: { type: "integer", maximum: 10 } }], responses: { "200": { description: "Ranked sellers" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" } } } },
       "/quick/agent-check": { get: { operationId: "quickAgentCheck", summary: "Is this x402 seller or agent safe to pay? Quick verdict from real customers and scam lists ($0.001)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.quickPrice || "$0.001").replace("$", "") } }, parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Verdict" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" } } } },
+      "/x402-test": { get: { operationId: "x402ClientTest", summary: "Test your x402 client with a real $0.001 payment on Base", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: "0.001" } }, responses: { "200": { description: "What the server received, the checks and the settlement transaction" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" } } } },
+      "/x402-test/check": { get: { operationId: "x402ClientDryRun", summary: "Free: would this signed x402 payment settle, and if not, why? Nothing is submitted or charged (100/day/IP)", responses: { "200": { description: "WOULD_SETTLE, WOULD_FAIL with the cause and fix, or UNKNOWN" } } } },
       "/quick/token-check": { get: { operationId: "quickTokenCheck", summary: "Is this Base token a scam or honeypot? Quick pre-trade verdict ($0.001)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.quickPrice || "$0.001").replace("$", "") } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Verdict" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" } } } },
       "/find": { get: { operationId: "findSellers", summary: "Free: find x402 sellers for any need (ranked by match, real demand, agent record, liveness) with price, record and example input", parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }, { name: "maxUsd", in: "query", required: false, schema: { type: "number" } }, { name: "method", in: "query", required: false, schema: { type: "string" } }, { name: "limit", in: "query", required: false, schema: { type: "integer", maximum: 25 } }], responses: { "200": { description: "Ranked sellers" } } } },
       "/buy": {
@@ -393,7 +396,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
   // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
@@ -449,6 +452,7 @@ export function uygulamaKur(ay) {
       "",
       `- GET ${ay.publicUrl}/mcp-ready/check?url=<remote MCP URL> -> is it ready for MCP 2026-07-28? Free, no tool calls.`,
       "",
+      `- GET ${ay.publicUrl}/x402-test -> test your x402 client with a real $0.001 payment. Payment refused? Free cause: /x402-test/check`,
       "## Before signing",
       `- POST /tx-check {from, to, data?, value?} -> ALLOW / WARN / BLOCK with reasons, simulated from the signer. ${d(T_USD)}`,
       "- POST /tx-check/lite {from, to, data?, value?} -> verdict and codes only. Free, daily limit.",
@@ -579,6 +583,8 @@ export function uygulamaKur(ay) {
     let onceki, eth;
     try { [onceki, eth] = await Promise.all([kayitBul(ozet), okur.getBalance({ address: hesap.address })]); }
     catch (e) { console.error("NOTARIZE_READ_FAILED", String(e.shortMessage || e.message || e)); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
+    // Belgelerdeki örnek hash zaten kayıtlı: onunla gelen ödemesiz keşif denemesi 409 değil ödeme koşullarını görür.
+    if (onceki && !baslik && ozet === "0x" + "ab".repeat(32)) return odemeIste("this is the documentation example and is already recorded; send your own SHA-256 hash");
     if (onceki) return json(c, { error: "This hash is already recorded; nothing was charged.", record: onceki }, 409);
 
     if (eth < ASGARI_ETH) return json(c, { error: "Service temporarily unavailable (low gas balance); nothing was charged." }, 503);
@@ -829,7 +835,7 @@ export function uygulamaKur(ay) {
     const holder = holderYok ? null : c.req.header("AGI-HOLDER");
     await hazirla();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: fiyat, network: ay.network, maxTimeoutSeconds: 120 });
-    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, ...(holderYok ? {} : { holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }) }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
+    const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, ...(hata && c.req.path !== "/x402-test" ? { diagnose: `Payment refused; nothing was charged. Find out why, free: ${ay.publicUrl}/x402-test/check` } : {}), ...(holderYok ? {} : { holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }) }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     if (!baslik && !holder) return odemeIste();
     let sonuc;
     try { sonuc = await uret(); if (makbuz) sonuc = await makbuzEkle(c, makbuz.servis, makbuz.istek(), sonuc); }
@@ -1354,6 +1360,7 @@ export function uygulamaKur(ay) {
   const YALNIZ_POST = {
     "/tx-check": { free: "/tx-check/lite (POST, same body)", example: { from: "0x…", to: "0x…", data: "0x…", value: "0" } },
     "/notarize": { example: { hash: "0x<64 hex>", label: "optional note" } },
+    "/buy": { free: "/find?q=<what you need> (GET)", example: { url: "<url from /find>", method: "GET", input: { query: {} } } },
     "/lp-watch": { example: { token: "0x…", webhook: "https://…" } },
     "/exit-guard": { free: "/exit-check/lite?wallet=0x… (GET)", example: { wallet: "0x…", webhook: "https://…" } },
   };
@@ -1585,6 +1592,23 @@ export function uygulamaKur(ay) {
       const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur });
       return { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + token };
     } });
+  });
+  // ───────── x402 istemci testi: gerçek küçük ödeme ($0.001) + tahsil etmeden ücretsiz teşhis ─────────
+  const ctKaynak = () => qKaynak("/x402-test", "Test your x402 client with a real payment: the smallest end-to-end test on Base. Pay $0.001 USDC and get back exactly what the server received (version, offer match, signature format, time window) plus the settlement transaction. Payment refused? The free dry run at /x402-test/check names the cause, such as a wrong EIP-712 domain, expired window, used nonce or low balance, without charging.", "x402 client test", ["x402 test", "test payment", "debug", "payment client", "echo"]);
+  const ctBazaar = bazaarIlan({ method: "GET", input: {}, output: { example: { ok: true, message: "Your x402 client works.", received: { x402Version: 2, header: "PAYMENT-SIGNATURE", checks: [{ id: "offerMatches", ok: true, detail: "accepted matches our offer" }] }, payment: { transaction: "0x…", network: "eip155:8453" } } } });
+  const ctSart = async () => { await hazirla(); return (await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: Q_FIYAT, network: ay.network, maxTimeoutSeconds: 120 }))[0]; };
+  app.get("/x402-test", (c) => odemeli(c, { etiket: "CLIENT_TEST", fiyat: Q_FIYAT, holderYok: true, bazaar: ctBazaar, kaynak: ctKaynak(), uret: async () => {
+    const ad = c.req.header("PAYMENT-SIGNATURE") ? "PAYMENT-SIGNATURE" : "X-PAYMENT", { j } = baslikCoz(c.req.header(ad));
+    const checks = j ? yerelDenetim(j, await ctSart()).checks : [];
+    return { ok: true, message: "Your x402 client works: this payment was verified and settled on Base.", received: { x402Version: j?.x402Version ?? null, header: ad, checks } };
+  } }));
+  app.on(["GET", "POST"], "/x402-test/check", async (c) => {
+    let g = null; if (c.req.method === "POST") { try { g = await c.req.json(); } catch {} }
+    const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT") || (typeof g?.payment === "string" ? g.payment : null);
+    if (!baslik) return json(c, { what: "Free dry run for x402 clients: send the payment header you built for /x402-test and learn whether it would settle, and if not, why. Nothing is submitted, charged or stored.", steps: [`GET ${ay.publicUrl}/x402-test and read the offer in the 402 response`, "sign it with your client", `send the same PAYMENT-SIGNATURE header to GET ${ay.publicUrl}/x402-test/check (or POST {"payment": "<header value>"})`, `when the verdict is WOULD_SETTLE, send it to ${ay.publicUrl}/x402-test for a real $0.001 payment`], note: "Only authorizations made out to this test endpoint are examined. Do not send us payments signed for someone else.", limit: "100 per day per IP" });
+    const s = await ipSiniri(c.env?.WATCH_KV, "ct:" + (c.req.header("CF-Connecting-IP") || "yok"), 100);
+    if (!s.ok) return json(c, { error: "free dry-run limit reached (100 per day per IP)" }, 429);
+    return json(c, { ...(await odemeTeshis({ baslik, sart: await ctSart(), okur })), charged: false });
   });
   // ───────── Satıcı Doğrulaması (Verified Seller): ödeme koşulları + gerçek test alımı + zincir kaydı, imzalı sertifika ─────────
   const DOG_FIYAT = ay.verifyPrice || "$1";

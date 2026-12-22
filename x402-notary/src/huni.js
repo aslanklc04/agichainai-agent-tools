@@ -6,8 +6,8 @@
 
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
-const UCRETLI = new Set(["/agent-check", "/verify-seller", "/buy", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
-const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check"]);
+const UCRETLI = new Set(["/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
+const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check", "/x402-test/check"]);
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts", "/mcp-ready"]);
 
 // Bir yanıtı huni basamağına çevirir; sayılmayacaksa null.
@@ -30,6 +30,7 @@ export function huniSinifi({ path, status, odemeli, karar }) {
     if (status >= 200 && status < 300) return odemeli ? "paid" : "free";
     if (status === 400) return "invalidInput";
     if (status === 405) return "wrongMethod"; // GET/HEAD on a POST-only tool (crawlers, indexers): not a failure
+    if (!odemeli && status === 409) return "invalidInput"; // no payment was sent: a probe with a recorded hash, not a failed payment
     return "paidError";
   }
   if (KESIF.has(path) && status < 400) return "discovery";
