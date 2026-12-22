@@ -1,0 +1,16 @@
+name: MCP readiness survey
+on:
+  workflow_dispatch:
+    inputs:
+      max: { description: "Servers to check", default: "500" }
+permissions: { contents: read }
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/mcp-tarama.mjs
+        env: { AZAMI: "${{ inputs.max }}" }
