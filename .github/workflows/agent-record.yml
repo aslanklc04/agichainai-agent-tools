@@ -32,7 +32,7 @@ jobs:
           node-version: "lts/*"
       - run: npm install --no-audit --no-fund --no-save --omit=dev --ignore-scripts
       - name: Build record
-        run: if [ "${{ github.event.inputs.mod }}" = "dogrula" ]; then node sicil/dogrula.mjs; elif [ "${{ github.event.inputs.mod }}" = "geri-test" ]; then node sicil/geri-test.mjs; else node sicil/gunluk.mjs; fi
+        run: if [ "${{ github.event.inputs.mod }}" = "dogrula" ]; then node sicil/dogrula.mjs; elif [ "${{ github.event.inputs.mod }}" = "geri-test" ]; then node sicil/geri-test.mjs; elif [ "${{ github.event.inputs.mod }}" = "rakip" ]; then node sicil/rakip.mjs; else node sicil/gunluk.mjs; fi
       - name: Commit
         if: always()
         working-directory: .

@@ -97,7 +97,7 @@ await k("llms.txt: VerdictBond güvencesi yalnızca BOND ayarlıysa anlatılır"
   assert.doesNotMatch(t0, /VerdictBond/);
   const t1 = await (await al(kur({ bond: "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37" }), "/llms.txt")).text();
   assert.match(t1, /## Guarantee/); assert.match(t1, /0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37/); assert.match(t1, /not insurance/);
-  assert.ok(t1.length < 6000);
+  assert.ok(t1.length < 8000); // llms.txt 1.20–1.23 ile ~6,7 bin karaktere çıktı (yeni ürünler); bütçe 8 bin
 });
 await k("İletişim e-postası yalnızca ayarlanınca yayınlanır (CONTACT_EMAIL)", async () => {
   assert.equal(oa.info.contact?.email, undefined);
