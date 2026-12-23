@@ -1,6 +1,7 @@
 import assert from "node:assert"; import { epostalar, telefonlar, robots, siteTara } from "../iletisim/src/bul.mjs";
 const h = `<a href="mailto:info@acme.com?subject=x">m</a> sales@acme.com jane.doe@acme.com support-de@acme.com x@2x.png you@example.com <script>"a@b.com"</script> press&#64;acme.com hello@agency.io <a href="tel:+1%20(415)%20555-0100">c</a><a href="tel:0000000">x</a>`;
 const e = epostalar(h, "acme.com"); assert.deepEqual(e.genel.sort(), ["hello@agency.io", "info@acme.com", "press@acme.com", "sales@acme.com", "support-de@acme.com"]); assert.equal(e.kisisel, 1); assert.ok(epostalar("team.smith@acme.com maria@acme.com", "acme.com").genel.length === 0);
+assert.deepEqual(epostalar(String.raw`<a href="mailto:press@acme.com\\\">x</a> press@acme.com`, "acme.com").genel, ["press@acme.com"]);
 assert.deepEqual(telefonlar(h), ["+14155550100"]);
 const R = "User-agent: Bad\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /private/ok\nDisallow: /*.pdf$"; assert.ok(robots(R, "/")); assert.ok(!robots(R, "/private/x")); assert.ok(robots(R, "/private/ok")); assert.ok(!robots(R, "/a.pdf")); assert.ok(!robots("User-agent: *\nDisallow: /", "/x")); assert.ok(robots("", "/x"));
 const S = { "/robots.txt": ["User-agent: *\nDisallow: /about", "text/plain"], "/": [`<title>Acme</title><a href="/contact-us">Contact us</a><a href="/about">About</a><a href="https://www.linkedin.com/company/acme">l</a>`, "text/html"], "/contact-us": ["info@acme.com", "text/html"], "/about": ["sales@acme.com", "text/html"] }; const ist = [];

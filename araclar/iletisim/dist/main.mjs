@@ -170,8 +170,8 @@ function epostalar(html, kok) {
   const genel = /* @__PURE__ */ new Set();
   let kisisel = 0;
   for (const h of s) {
-    const e = h.trim().toLowerCase().replace(/[.,;:]+$/, ""), p = e.split("@");
-    if (p.length !== 2 || !/^[a-z0-9][a-z0-9._+-]*$/.test(p[0]) || !alanAdi(p[1]) || COP.test(e) || SAHTE.test(e)) continue;
+    const e = h.trim().toLowerCase().replace(/[^a-z0-9]+$/, ""), p = e.split("@");
+    if (p.length !== 2 || !/^[a-z0-9][a-z0-9._+-]*$/.test(p[0]) || !/^[a-z0-9.-]+$/.test(p[1]) || !alanAdi(p[1]) || COP.test(e) || SAHTE.test(e)) continue;
     const ayni = p[1] === kok || p[1].endsWith("." + kok) || kok.endsWith("." + p[1]) || p[1].split(".")[0] === kok.split(".")[0];
     if (ROL.test(p[0]) && !/[._-](?!uk|us|de|fr|es|it|nl|tr|eu|sales|support|team|desk|care|service)[a-z]{3,}$/.test(p[0]) || p[0] === kok.split(".")[0]) {
       if (ayni || genel.size < 10) genel.add(e);
