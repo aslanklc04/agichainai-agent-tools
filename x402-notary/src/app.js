@@ -67,7 +67,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.31.1";
+export const SURUM = "1.32.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -515,6 +515,7 @@ export function uygulamaKur(ay) {
       `- GET /company/profile?domain=ramp.com -> company description, links, website technologies, email provider, verified services, hiring status. ${P_FIYAT}. Free: /company/check`,
       "## Everyday tools (add trial=1 for 3 free calls a day; no charge without a result)",
       ...Object.entries(ALETLER).map(([y, a]) => `- GET ${y}?${new URLSearchParams(Object.fromEntries(Object.keys(a.girdi).filter((k) => a.gerekli.includes(k)).map((k) => [k, "…"]))).toString().replace(/%E2%80%A6/g, "…")} -> ${a.kisa}. ${a.fiyat}`),
+      ...(ay.yukleme ? ["- No x402 wallet? Prepay in BTC, ETH, SOL, USDC or USDT: GET /pay, then send the AGI-KEY header"] : []),
       "- Start here, free: GET /ask?need=<plain words> -> a request ready to send. Everything in one JSON: GET /agent",
       "- MCP server with these tools (5 free trial calls a day): " + ay.publicUrl + "/mcp",
       "",
@@ -1788,7 +1789,7 @@ export function uygulamaKur(ay) {
   app.get("/platform", sayfaVer);
   // ───────── Yalnız ajanlar için: /agent (tek JSON kılavuz) ve /ask (ihtiyaç → hazır istek). /platform'a dokunmaz. ─────────
   const cors600 = { "cache-control": "public, max-age=600" };
-  app.get("/agent", async (c) => c.body(JSON.stringify(kilavuz(await katalogAl(), ay.publicUrl, SURUM), null, 2), 200, { "content-type": "application/json; charset=utf-8", ...cors600, link: `<${ay.publicUrl}/openapi.json>; rel="service-desc"; type="application/json"` }));
+  app.get("/agent", async (c) => c.body(JSON.stringify(kilavuz(await katalogAl(), ay.publicUrl, SURUM, kasaAcik(c) ? kasa(c).secenekler().map((x) => x.network + ": " + x.assets.map((y) => y.send).join(", ")) : null), null, 2), 200, { "content-type": "application/json; charset=utf-8", ...cors600, link: `<${ay.publicUrl}/openapi.json>; rel="service-desc"; type="application/json"` }));
   app.get("/.well-known/api-catalog", (c) => c.body(JSON.stringify({ linkset: [{ anchor: ay.publicUrl + "/", "service-desc": [{ href: ay.publicUrl + "/openapi.json", type: "application/json" }], "service-doc": [{ href: ay.publicUrl + "/agent", type: "application/json" }, { href: ay.publicUrl + "/llms.txt", type: "text/plain" }] }] }), 200, { "content-type": "application/linkset+json", ...cors600 }));
   app.on(["GET", "POST"], "/ask", async (c) => {
     let g = {}; if (c.req.method === "POST") { try { g = (await c.req.json()) || {}; } catch {} }

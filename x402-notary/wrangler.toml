@@ -18,7 +18,7 @@ SOLANA_PAY_TO = "3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C"
 # Base x402 payments go straight to the founder's public address. /notarize, /route, /buy and /verify-seller still use the service wallet, because they spend from it.
 PAY_TO = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426"
 # Prepaid balance paid in BTC, ETH, SOL, USDC or USDT (src/kasa.js). "on" opens it; anything else keeps the /pay endpoints closed.
-TOPUP = "off"
+TOPUP = "on"
 
 # Same KV namespace the dashboard binds (lp-watch-x402): watches, receipts, Exit Guard, borrow alerts.
 [[kv_namespaces]]
