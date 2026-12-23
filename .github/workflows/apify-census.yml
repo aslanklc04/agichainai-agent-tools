@@ -7,6 +7,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - run: node arastirma/apify-sayim.mjs && python3 arastirma/apify-ozet.py
+      - run: node arastirma/apify-sayim.mjs && python3 arastirma/apify-ozet.py >/dev/null && node arastirma/apify-nis.mjs
       - uses: actions/upload-artifact@v4
         with: { name: apify, path: apify.json, retention-days: 7 }
