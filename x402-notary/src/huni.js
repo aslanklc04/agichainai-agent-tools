@@ -203,6 +203,7 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
       } catch {}
     }
     let m = null; if (kv) { try { m = JSON.parse((await kv.get("fm:" + g)) || "null"); } catch {} }
+    if (kv) { try { const c = JSON.parse((await kv.get("fc:" + g)) || "null"); if (c) { m ||= { uses: {}, writes: 0 }; m.uses["mcp connect"] = (m.uses["mcp connect"] || 0) + (c.uses["mcp connect"] || 0); } } catch {} }
     gunler.push({ date: g, ...(m ? { newServiceUse: m.uses, newServiceUseCapped: m.writes >= KULLANIM_TAVANI } : {}), ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
   }
   return gunler;
@@ -213,7 +214,8 @@ export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
 export const KULLANIM_TAVANI = 100;
 export async function kullanimSay(kv, ne, ua, simdiMs = Date.now()) {
   if (!kv || /agichainai-live-check/i.test(ua || "")) return false;
-  const a = "fm:" + gun(simdiMs); let k = null;
+  // Bağlantılar (çoğu dizin ve sağlık yoklaması) ayrı kayıtta: araç kullanımının yerini doldurmasınlar.
+  const a = (ne === "mcp connect" ? "fc:" : "fm:") + gun(simdiMs); let k = null;
   try { k = JSON.parse((await kv.get(a)) || "null"); } catch {}
   k ||= { uses: {}, writes: 0 }; if (k.writes >= KULLANIM_TAVANI) return false;
   k.uses[ne] = (k.uses[ne] || 0) + 1; k.writes++;
