@@ -3,10 +3,17 @@
 const ETH = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/, H32 = /0x[0-9a-fA-F]{64}(?![0-9a-fA-F])/, SOL = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/, URLR = /https?:\/\/[^\s"'<>]+/i, ALAN = /(?<![@\w.-])((?:[a-z0-9-]{1,63}\.)+(?:com|io|ai|dev|org|net|co|app|xyz|so|tech|cloud|me|de|fr|uk|eu|tr|es|it|nl|ch|us|in|ca|au|jp|br|pl|se|finance|exchange|markets|fun|gg|sh))(?![\w-])/i;
 // yol: [[ağırlık, desen]…]. Birden çok desen toplanır.
 const K = {
+  "/web/read": [[8, /\b(scrape|crawl|extract|read|fetch|markdown|open|get|summari[sz]e)\b.*(https?:\/\/|\b(page|url|website|webpage|article|link)\b)|\b(webpage|web page|url|website|html)\b.*\b(to|as|into) (markdown|text)/]],
+  "/package/check": [[10, /\b(npm|pypi|pip|node|python)\b.*\b(package|librar(y|ies)|module|dependenc(y|ies)|install)\b|\b(package|librar(y|ies)|dependenc(y|ies))\b.*\b(safe|malicious|malware|vulnerab\w*|cves?|exists?|typosquat\w*|npm|pypi|pip)\b|\b(npm|pip) install\b|\b(cves?|vulnerab\w*|malware)\b.*\b(package|librar(y|ies)|dependenc(y|ies))\b/]],
+  "/domain/check": [[9, /\b(whois|domain (age|check|info|registration|expir\w*)|how old is|registrar|dnssec|name ?servers?|dns records?|when was .* registered|phishing)\b/]],
+  "/email/check": [[10, /\b(valid(ate|ity)?|verif(y|ication)|check|deliverab\w*|disposable|exists?|real)\b.*(\be-?mails?\b|[\w.+-]+@[\w-]+\.)|(\be-?mails?\b|[\w.+-]+@[\w-]+\.\w+).*\b(valid|deliverable|disposable|real|exist)/]],
+  "/company/contacts": [[9, /\b(contacts?|contact (details|info\w*)|e-?mail address(es)?|phone numbers?)\b.*\b(for|of|from|at|on)\b|\b(find|get)\b.*\b(contact|e-?mail|phone)\b.*\b(company|website|business|site)\b/]],
+  "/sanctions/check": [[12, /\b(sanction\w*|ofac|sdn list|blacklisted (wallet|address))\b/]],
+  "/fx": [[9, /\b(exchange rates?|forex|fx rates?|currency (rates?|conver\w+))\b|\b(usd|eur|gbp|try|jpy|chf|cad|aud|cny|inr|euros?|dollars?|pounds?|lira|yen)\b.*\b(to|in|into)\b.*\b(usd|eur|gbp|try|jpy|chf|cad|aud|cny|inr|euros?|dollars?|pounds?|lira|yen)\b/]],
   "/jobs/search": [[5, /\b(jobs?|vacanc(y|ies)|openings?|positions?|job postings?|career opportunit|roles (in|at|for|near)|open roles)/], [2, /\b(find|search|list|remote|open|apply|role|engineer|developer|manager|nurse|designer)\b/]],
   "/jobs/company": [[6, /\b(hiring|recruiting|headcount growth|hire)\b/], [3, /\b(company|is|does|signal|intent|departments?)\b/], [2, /\bopen (roles|positions|jobs)\b.*\b(at|by)\b/]],
   "/company/profile": [[6, /\b(tech ?stack|technolog(y|ies)|firmographic|company (profile|info|information|data|details)|enrich|email provider|dmarc|what does .* do|about (the|this) company|lead qualif)/], [2, /\b(domain|company|lead|account)\b/]],
-  "/route/web-search": [[6, /\b(web search|search (the )?(web|internet|online)|google|look ?up online|latest news|news about)\b/], [2, /\b(search|find information|research|news)\b/]],
+  "/route/web-search": [[4, /\b(web search|search (the )?(web|internet|online))\b/], [6, /\b(web search|search (the )?(web|internet|online)|google|look ?up online|latest news|news about)\b/], [2, /\b(search|find information|research|news)\b/]],
   "/route/web-extract": [[6, /\b(scrape|crawl|extract|read|fetch|markdown|page text|page content|article text)\b.*\b(page|url|site|website|article|link|http)|https?:\/\/.*\b(markdown|text|content)|\b(webpage|web page|url|website|html)\b.*\b(to|as|into) (markdown|text)/]],
   "/route/token-price": [[5, /\b(price|worth|quote)\b.*\b(btc|bitcoin|eth|ethereum|sol|solana|doge|usdt|xrp|crypto|coin|symbol)\b|\b(btc|bitcoin|eth|ethereum|sol|solana|doge|xrp|crypto|coin)\b.*\b(price|worth|usd)\b/]],
   "/base/gas": [[7, /\b(gas|gwei|priority fee|base fee)\b/]],
@@ -42,6 +49,12 @@ function doldur(yol, metin, s) {
   }
   if (yol === "/jobs/company") { const m = a || /\b(?:[Ii]s|[Dd]oes|at|by|[Hh]as|[Dd]id|[Ff]or) ([A-Z0-9][\w.&-]*(?: [A-Z][\w.&-]*)*)/.exec(metin)?.[1] || /^([A-Z][\w.&-]*(?: [A-Z][\w.&-]*)*) (?:is |hiring)/.exec(metin)?.[1]; if (m) g.company = m; return g; }
   if (yol === "/company/profile") { if (a) g.domain = a; return g; }
+  if (yol === "/web/read") { if (u || a) g.url = u || "https://" + a; return g; }
+  if (yol === "/domain/check" || yol === "/company/contacts") { if (a) g.domain = a; return g; }
+  if (yol === "/email/check") { const m = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(metin)?.[0]; if (m) g.email = m; return g; }
+  if (yol === "/sanctions/check") { if (e) g.address = e; return g; }
+  if (yol === "/package/check") { if (/\b(pypi|pip|python)\b/i.test(metin)) g.registry = "pypi"; const m = /\b(?:npm|pip3?) (?:install|i|add) ([@\w./-]+)/i.exec(metin)?.[1] || /["'`]([@\w./-]+)["'`]/.exec(metin)?.[1] || /\b(?:package|library|module|dependency|dependencies) (?:called |named )?(?!safe|on|in|from|is|for|exists?|to|before|malicious|vulnerab)([@\w./-]+)/i.exec(metin)?.[1] || /\b(?:is|does|check) (?:the )?(?!npm|pypi|pip|python|node|this|that|a |an )([@\w./-]+)/i.exec(metin)?.[1]; if (m) g.name = m.replace(/[.,]+$/, ""); return g; }
+  if (yol === "/fx") { const D = { euro: "EUR", euros: "EUR", dollar: "USD", dollars: "USD", pound: "GBP", pounds: "GBP", lira: "TRY", yen: "JPY" }, L = [...metin.matchAll(/\b(USD|EUR|GBP|TRY|JPY|CHF|CAD|AUD|CNY|INR|SEK|NOK|DKK|PLN|CZK|HUF|RON|BRL|MXN|ZAR|KRW|SGD|HKD|NZD|THB|IDR|MYR|PHP|ILS|euros?|dollars?|pounds?|lira|yen)\b/gi)].map((x) => D[x[1].toLowerCase()] || x[1].toUpperCase()), n = /\b(\d+(?:\.\d+)?)\b/.exec(metin.replace(/(\d),(?=\d{3})/g, "$1"))?.[1]; if (L.length > 1) { g.from = L[0]; g.to = [...new Set(L.slice(1))].join(","); if (n) g.amount = Number(n); } return g; }
   if (yol === "/agent-check" || yol === "/quick/agent-check") { if (u || a || e) g.q = u || a || e; return g; }
   if (yol === "/notarize") { if (h) g.hash = h; return g; }
   if (yol === "/sol/token-check") { if (so) g.mint = so; return g; }
@@ -72,7 +85,7 @@ export function hazirIstek({ yol, s }, metin) {
   const govde = { ...(dolu ? {} : ornek), ...g }; for (const k of gerekli) if (!(k in govde)) govde[k] = ornek[k] ?? "";
   const degistir = Object.keys(govde).filter((k) => !(k in g));
   const url = s.method === "GET" ? s.url + (Object.keys(govde).length ? "?" + sorgu(govde) : "") : s.url;
-  const ucretsiz = s.free && dolu && /\/(jobs\/check|company\/check|agent-check\/lite|token-check\/lite)/.test(s.free) ? (() => { const x = new URL(s.free); x.search = ""; const f = yol.startsWith("/company") ? { domain: g.domain } : g; return x.href + "?" + sorgu(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined))); })() : s.free;
+  const ucretsiz = s.free && dolu && /\/(web\/read|package\/check|domain\/check|email\/check|company\/contacts|sanctions\/check|fx|jobs\/check|company\/check|agent-check\/lite|token-check\/lite)/.test(s.free) ? (() => { const x = new URL(s.free), dn = x.searchParams.has("trial"); x.search = ""; const f = yol === "/company/profile" ? { domain: g.domain } : g; return x.href + (dn ? "?trial=1&" : "?") + sorgu(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined))); })() : s.free;
   return { id: s.id, does: s.does, priceUsd: s.price.fixed ?? s.price, request: { method: s.method, url, ...(s.method === "GET" ? {} : { headers: { "content-type": "application/json" }, body: govde }) }, ready: degistir.length === 0, ...(degistir.length ? { replaceBeforeSending: degistir } : {}), ...(ucretsiz ? { freeFirst: ucretsiz } : {}), inputSchema: s.inputSchema };
 }
 /** OpenAPI'deki girdiyi tek JSON Schema'ya indirger; ajan ikinci bir dosya okumadan istek kurabilir. */

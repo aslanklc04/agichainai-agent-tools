@@ -1,11 +1,13 @@
 // Platform kataloğu: adlar ve örnekler burada, fiyat ve yöntem OpenAPI'den gelir (tek kaynak, sapma olmaz).
 import { girdiSemasi } from "./ajan.js";
+import { ALETLER } from "./aletler.js";
 export const GRUPLAR = [["data", "Data"], ["trust", "Check who you pay"], ["safety", "Check before you sign or trade"], ["work", "Buy from any seller"], ["tools", "Agent tools"]];
 // yol: [grup, ad, ne işe yarar, örnek (sorgu dizesi ya da gövde), ücretsiz sürüm]
 const U = {
   "/jobs/search": ["data", "Job search", "Open jobs from about 5,000 company career sites. Up to 25 per call, newest first, with apply links.", "?q=data%20engineer&location=United%20States&days=7", "/jobs/check?q=data%20engineer"],
   "/jobs/company": ["data", "Company hiring", "Whether a company is hiring, for which departments and where, and how many jobs are new.", "?company=ramp", "/jobs/check?company=ramp"],
   "/company/profile": ["data", "Company profile", "From a domain: what the company does, its links, website technologies, email provider and hiring status.", "?domain=ramp.com", "/company/check?domain=ramp.com"],
+  ...Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, [a.grup, a.ad, a.ne, "?" + new URLSearchParams(a.ornek), y + "?trial=1&" + new URLSearchParams(a.ornek)]])),
   "/route/web-search": ["data", "Web search", "Search the live web. If one provider fails we try the next, and you pay only for a valid result.", { input: { query: "x402 protocol" } }],
   "/route/web-extract": ["data", "Web page text", "A public web page as clean Markdown. You pay only for a valid result.", { input: { url: "https://example.com" } }],
   "/route/token-price": ["data", "Token price", "USD price of a crypto token by symbol. You pay only for a valid result.", { input: { symbol: "ETH" } }],

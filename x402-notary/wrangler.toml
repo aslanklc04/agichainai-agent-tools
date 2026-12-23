@@ -15,6 +15,11 @@ HEDIYE_ADDRESS = "0x755b6954d846bd5fa89648bbfbea7864a024824a"
 # Solana USDC receiving address (public address of the founder's Solana wallet). x402 tools offer Solana as a second payment option.
 SOLANA_PAY_TO = "3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C"
 
+# Base x402 payments go straight to the founder's public address. /notarize, /route, /buy and /verify-seller still use the service wallet, because they spend from it.
+PAY_TO = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426"
+# Prepaid balance paid in BTC, ETH, SOL, USDC or USDT (src/kasa.js). "on" opens it; anything else keeps the /pay endpoints closed.
+TOPUP = "off"
+
 # Same KV namespace the dashboard binds (lp-watch-x402): watches, receipts, Exit Guard, borrow alerts.
 [[kv_namespaces]]
 binding = "WATCH_KV"
@@ -28,6 +33,15 @@ class_name = "Ziyaret"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Ziyaret"]
+
+# Prepaid balances: one single-threaded ledger, so a payment or a credit can never be used twice.
+[[durable_objects.bindings]]
+name = "KASA"
+class_name = "Kasa"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Kasa"]
 
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]

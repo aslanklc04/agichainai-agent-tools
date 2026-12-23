@@ -6,6 +6,7 @@ import { createFacilitatorConfig } from "@coinbase/x402";
 import { uygulamaKur } from "./app.js";
 import { BASE_LP } from "./lplock.js";
 export { Ziyaret } from "./ziyaret.js";
+export { Kasa } from "./kasa.js";
 
 const BASE = {
   noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc",
@@ -55,6 +56,8 @@ function kur(env, url) {
     contactEmail: env.CONTACT_EMAIL || "hello@agichainai.com",
     hediye: env.HEDIYE_ADDRESS || null, // HediyeDagitici (AGI promotional gift); unset = gift off
     projeCuzdanlari: ["0x0F3A5d0f1977c2b3863a6903eD18568C55700426", "0xd92c9311941e486a1cE7Ef7f33e5Eb6ae67159d7", "0x3FdF54A1D7379Ab484AFdc1Fb3574F67BcC7CaAD", "0xB4D2dBa940336B131a067c4093B1e7Bc845106CD"],
+    gelirCuzdani: env.PAY_TO || null, // founder wallet: x402 payments on Base go straight there (services that spend first keep the service wallet)
+    yukleme: env.TOPUP === "on", bitcoinPayTo: env.BTC_PAY_TO || null, // prepaid balance in BTC/ETH/SOL/USDC/USDT (src/kasa.js)
     solanaPayTo: env.SOLANA_PAY_TO || null, // Solana address for USDC x402 payments; unset = Base only
     bond: env.BOND_ADDRESS || null, // VerdictBond contract on Base; unset until it is deployed
     bondMaxAgi: env.BOND_MAX_AGI || "50000",

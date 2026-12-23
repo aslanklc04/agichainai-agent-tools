@@ -17,6 +17,8 @@ import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIstek } from "./ilan-ara.js";
 import { katalogKur } from "./katalog.js";
 import { olay as ziyaretOlayi } from "./ziyaret.js";
+import { ALETLER } from "./aletler.js";
+import { kasaKur, anahtarMi, ozetAl } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
@@ -65,7 +67,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.30.0";
+export const SURUM = "1.31.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -160,7 +162,11 @@ export function uygulamaKur(ay) {
   const solanaAlici = ay.solanaPayTo && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ay.solanaPayTo) ? ay.solanaPayTo : null;
   if (solanaAlici) sunucu.register(SOLANA, new ExactSvmScheme());
   const evmSartlari = sunucu.buildPaymentRequirements.bind(sunucu);
-  sunucu.buildPaymentRequirements = async (o, ...rest) => {
+  // Base ödemeleri doğrudan kurucunun cüzdanına gider. Parayı önce kendisi harcayan hizmetler (solana:false: /notarize, /route, /buy; ve
+  // hizmetCuzdani: /verify-seller) hizmet cüzdanında kalır.
+  const gelir = ay.gelirCuzdani && /^0x[0-9a-fA-F]{40}$/.test(ay.gelirCuzdani) ? getAddress(ay.gelirCuzdani) : hesap.address;
+  sunucu.buildPaymentRequirements = async ({ hizmetCuzdani, ...o }, ...rest) => {
+    if (o.payTo === hesap.address && o.solana !== false && !hizmetCuzdani) o.payTo = gelir;
     const a = await evmSartlari(o, ...rest);
     if (!solanaAlici || o.solana === false || typeof o.price !== "string" || o.network !== ay.network) return a;
     try {
@@ -168,6 +174,16 @@ export function uygulamaKur(ay) {
       const b = await evmSartlari({ ...temel, network: SOLANA, payTo: solanaAlici }, ...rest);
       return [...a, ...b.filter((x) => x.extra?.feePayer)];
     } catch (e) { console.error("SOLANA_REQ_SKIPPED", String(e.message || e).slice(0, 160)); return a; }
+  };
+  // Ön ödemeli bakiye: AGI-KEY ile gelen istek, yalnız bu süreçte bilinen tek kullanımlık bir işaretle normal ödeme akışından geçer.
+  const onOdeme = new Map(), dogrulaX = sunucu.verifyPayment.bind(sunucu), tahsilX = sunucu.settlePayment.bind(sunucu);
+  sunucu.verifyPayment = async (y, s, ...r) => {
+    const n = y?.payload?.prepaid; if (n === undefined) return dogrulaX(y, s, ...r); const o = onOdeme.get(n); if (!o) return { isValid: false, invalidReason: "invalid prepaid request" };
+    const b = (await o.cag("bakiye", { sahip: o.sahip })).bakiye; return b === null || b < Number(s.amount) ? { isValid: false, invalidReason: `prepaid balance is too low ($${((b || 0) / 1e6).toFixed(6)})` } : { isValid: true, payer: "prepaid" };
+  };
+  sunucu.settlePayment = async (y, s, ...r) => {
+    const n = y?.payload?.prepaid; if (n === undefined) return tahsilX(y, s, ...r); const o = onOdeme.get(n); if (!o || o.bitti) return { success: false, errorReason: "invalid prepaid request" }; o.bitti = true;
+    const h = await o.cag("harca", { sahip: o.sahip, mikro: Number(s.amount) }); if (h.hata) return { success: false, errorReason: "prepaid balance is too low" }; o.kalan = h.bakiye; return { success: true, transaction: "prepaid:" + h.no, network: "prepaid", payer: "prepaid" };
   };
   sunucu.registerExtension(bazaarResourceServerExtension);
   const fiyatUsd = (Number(ay.fiyatHam) / 1e6).toFixed(2);
@@ -269,10 +285,19 @@ export function uygulamaKur(ay) {
   app.use("*", cors({
     origin: "*",
     allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowHeaders: ["content-type", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "Access-Control-Expose-Headers"],
-    exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"],
+    allowHeaders: ["content-type", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "AGI-KEY", "Access-Control-Expose-Headers"],
+    exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE", "AGI-BALANCE"],
     maxAge: 86400,
   }));
+  const kasaCag = (c) => (y, g) => c.env.KASA.get(c.env.KASA.idFromName("kasa")).fetch("https://k/" + y, { method: "POST", body: JSON.stringify(g) }).then((r) => r.json());
+  const kasaAcik = (c) => !!(ay.yukleme && c.env?.KASA);
+  const BAKIYESIZ = /^\/(notarize|route|buy|verify-seller|pay)(\/|$)/; // hizmet cüzdanından harcayanlar bakiyeyle alınamaz
+  app.use("*", async (c, next) => {
+    const k = c.req.header("AGI-KEY"); if (!k || !kasaAcik(c) || c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT") || !UCRETLI.has(c.req.path) || BAKIYESIZ.test(c.req.path)) return next();
+    if (!anahtarMi(k)) return json(c, { error: "the AGI-KEY header is not a valid key; nothing was charged.", code: "bad_key", retryable: false }, 401);
+    const n = crypto.randomUUID(), o = { sahip: await ozetAl(k), cag: kasaCag(c) }, h = new Headers(c.req.raw.headers); onOdeme.set(n, o); h.set("PAYMENT-SIGNATURE", btoa(JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: ay.network }, payload: { prepaid: n } }))); c.req.raw = new Request(c.req.raw, { headers: h });
+    try { await next(); } finally { onOdeme.delete(n); } if (o.kalan !== undefined) c.header("AGI-BALANCE", (o.kalan / 1e6).toFixed(6));
+  });
   // AGI tanıtım hediyesi (isteğe bağlı): yalnızca HEDIYE_ADDRESS ayarlıyken ve kontenjan sürerken etkin.
   const hediye = ay.hediye ? hediyeKur({ okur, yazar, adres: ay.hediye, haric: [hesap.address, ...(ay.projeCuzdanlari || [])], publicUrl: ay.publicUrl }) : null;
   if (hediye) app.use("*", hediye);
@@ -297,6 +322,10 @@ export function uygulamaKur(ay) {
         if (z) { const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ekle", { method: "POST", body: JSON.stringify(z) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y; }
       }
     } catch {}
+  });
+  app.get("/burn", async (c) => {
+    const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "not enabled here" }, 503);
+    try { return json(c, { note: "10% of each x402 payment on Base that goes to the project wallet is set aside to buy and burn AGI. The project buys and burns it by hand when the sum is worth the network fee. This page shows what has been set aside since 24 December 2026. Fees of the notary burn AGI by themselves in the same transaction.", ...(await (await zb.get(zb.idFromName("hepsi")).fetch("https://z/payoku")).json()), burnAddress: YAKMA_ADRESI, token: A.agi }); } catch { return json(c, { error: "not available right now", retryable: true }, 503); }
   });
   app.get("/visitors", async (c) => {
     const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "visitor counting is not enabled here" }, 503);
@@ -376,6 +405,7 @@ export function uygulamaKur(ay) {
       "/jobs/search": Object.fromEntries(["get", "post"].map((y) => [y, { operationId: y === "get" ? "searchJobs" : "searchJobsPost", summary: "Search open jobs on company career sites by title, location, company, remote, pay and date: up to 25 per call, newest first, direct apply links (no charge when nothing matches)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.jobsPrice || "$0.005").replace("$", "") } }, ...(y === "get" ? { parameters: Object.entries(jSema.properties).map(([name, x]) => { const { description, ...schema } = x; return { name, in: "query", required: false, ...(description ? { description } : {}), schema }; }) } : { requestBody: { required: true, content: { "application/json": { schema: jSema, example: { q: "data engineer", location: "Berlin", days: 7 } } } } }), responses: { "200": { description: "Matching jobs", content: { "application/json": { example: jOrnek } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "No open jobs match; nothing charged" }, "503": { description: "Index unreachable; nothing charged, retry later" } } }])),
       "/jobs/company": { get: { operationId: "companyHiring", summary: "Is this company hiring? Open jobs, new in 7 and 30 days, departments, locations and newest jobs from its own career site (no charge when not covered)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.jobsCompanyPrice || "$0.01").replace("$", "") } }, parameters: [{ name: "company", in: "query", required: true, description: "Company name, domain or job board link", schema: { type: "string" } }], responses: { "200": { description: "Hiring summary", content: { "application/json": { example: jsOrnek } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "Company not in the index; nothing charged" }, "503": { description: "Index unreachable; nothing charged, retry later" } } } },
       "/company/profile": { get: { operationId: "companyProfile", summary: "Company profile from a domain: description, links, website technologies, email provider, verified services and hiring status, read live (no charge when the domain does not exist)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (ay.companyPrice || "$0.02").replace("$", "") } }, parameters: [{ name: "domain", in: "query", required: true, description: "Company website domain, e.g. ramp.com", schema: { type: "string" } }], responses: { "200": { description: "Profile", content: { "application/json": { example: pOrnek } } }, "400": { description: "Invalid domain; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "Domain does not exist; nothing charged" }, "503": { description: "Could not be read; nothing charged, retry later" } } } },
+      ...Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { get: { operationId: a.id, summary: a.ne + " No charge without a result.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: a.fiyat.replace("$", "") } }, parameters: [...Object.entries(a.girdi).map(([name, x]) => { const { description, ...schema } = x; return { name, in: "query", required: a.gerekli.includes(name), description, schema }; }), { name: "trial", in: "query", required: false, description: "1 = free trial call (3 a day)", schema: { type: "string", enum: ["1"] } }], responses: { "200": { description: "Result", content: { "application/json": { example: a.sonuc } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "404": { description: "No result; nothing charged" }, "503": { description: "Temporarily unavailable; nothing charged" } } } }])),
       "/company/check": { get: { operationId: "companyCheck", summary: "Free: what a company profile would contain for this domain (20/day/IP)", parameters: [{ name: "domain", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "What is available" } } } },
       "/jobs/check": { get: { operationId: "countJobs", summary: "Free: how many open jobs match a search, before paying for it (100/day/IP)", parameters: Object.entries(jSema.properties).filter(([k]) => !["limit", "cursor"].includes(k)).map(([name, x]) => { const { description, ...schema } = x; return { name, in: "query", required: false, ...(description ? { description } : {}), schema }; }), responses: { "200": { description: "Match count and index date" } } } },
       "/ask": { get: { operationId: "ask", summary: "Free: describe what you need in plain words and get a request that is ready to send, with price, input schema and other sellers (300/day/IP)", parameters: [{ name: "need", in: "query", required: true, schema: { type: "string" } }, { name: "maxUsd", in: "query", required: false, schema: { type: "number" } }], responses: { "200": { description: "Best service with a ready request, alternatives and other sellers" } } } },
@@ -423,7 +453,7 @@ export function uygulamaKur(ay) {
     "x-agentcash-provenance": { ownershipProofs: [] },
   })));
   // Eski biçim (x402scan artık okumuyor; başka dizinler için tutuluyor). Yalnızca ücretli kaynaklar; ayrıntı OpenAPI'de.
-  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/jobs/search", "/jobs/company", "/company/profile", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
+  app.get("/.well-known/x402", (c) => json(c, { version: 1, name: "AGIChainAI", description: "Pay-per-call safety checks and Base data for AI agents (x402, USDC on Base).", openapi: ay.publicUrl + "/openapi.json", resources: ["/compress", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/exit-check", "/exit-guard", "/token-check", "/agent-check", "/verify-seller", "/buy", "/jobs/search", "/jobs/company", "/company/profile", ...Object.keys(ALETLER), "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/base/gas", "/base/price", "/base/balance", "/notarize", "/lp-lock", "/lp-watch"].map((y) => ay.publicUrl + y), ownershipProofs: [] }));
   // Ajanlar için kısa rehber (x-agentcash-guidance.llmsTxtUrl). Fiyatlar yapılandırmadan gelir, elle güncellenmez.
   // Ödeme aracısının desteklediği ödeme türleri (şema, ağ, eip3009 / permit2, uzantılar): AGI ile x402 ödemesinin
   // mümkün olup olmadığını görmek için. Salt okuma, herkese açık bilgi; 10 dakika bellekte tutulur.
@@ -483,6 +513,8 @@ export function uygulamaKur(ay) {
       `- GET /jobs/search?q=data engineer&location=Berlin&remote=true&days=7 -> up to 25 open jobs, newest first, apply links. ${J_FIYAT}, no charge if nothing matches. Free count: /jobs/check`,
       `- GET /jobs/company?company=ramp -> is it hiring: open jobs, new in 7/30 days, departments, locations. ${JS_FIYAT}`,
       `- GET /company/profile?domain=ramp.com -> company description, links, website technologies, email provider, verified services, hiring status. ${P_FIYAT}. Free: /company/check`,
+      "## Everyday tools (add trial=1 for 3 free calls a day; no charge without a result)",
+      ...Object.entries(ALETLER).map(([y, a]) => `- GET ${y}?${new URLSearchParams(Object.fromEntries(Object.keys(a.girdi).filter((k) => a.gerekli.includes(k)).map((k) => [k, "…"]))).toString().replace(/%E2%80%A6/g, "…")} -> ${a.kisa}. ${a.fiyat}`),
       "- Start here, free: GET /ask?need=<plain words> -> a request ready to send. Everything in one JSON: GET /agent",
       "- MCP server with these tools (5 free trial calls a day): " + ay.publicUrl + "/mcp",
       "",
@@ -691,7 +723,10 @@ export function uygulamaKur(ay) {
 
   // Her Base ödemesinin %10'uyla AGI alınıp 0x…dEaD'e gönderilir (yakma.js); kalanı hizmet cüzdanında birikir.
   let yakiyor = false;
-  const yakmaDene = async (tahsil, sart) => {
+  const yakmaDene = async (tahsil, sart, env) => {
+    if (sart?.payTo && sart.payTo === gelir && gelir !== hesap.address) { // kurucuya giden ödeme: %10 yakma payı açık deftere yazılır (/burn)
+      if (tahsil?.network === ay.network && env?.ZIYARET) await env.ZIYARET.get(env.ZIYARET.idFromName("hepsi")).fetch("https://z/pay", { method: "POST", body: JSON.stringify({ tx: tahsil.transaction, mikro: Number(sart.amount) / 10 }) }).catch(() => {}); return;
+    }
     if (yakiyor || !A.router02 || String(tahsil?.network || sart?.network) !== ay.network || String(sart?.asset || "").toLowerCase() !== A.usdc.toLowerCase()) return;
     const miktar = yakilacak(sart.amount, tahsil.transaction); if (miktar === 0n) return;
     yakiyor = true;
@@ -750,9 +785,9 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     katalogKaydet(c, tahsil);
     console.log("SETTLED_LP", JSON.stringify({ tx: tahsil.transaction, token }));
-    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
+    { const y = yakmaDene(tahsil, sart, c.env); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
-    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
+    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of this fee is set aside to buy and burn AGI: " + ay.publicUrl + "/burn" }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   app.get("/lp-lock", (c) => lpIsle(c, String(c.req.query("token") || "")));
   // ERC-8257 araç çağrısı: POST, JSON gövde {token}.
@@ -826,9 +861,9 @@ export function uygulamaKur(ay) {
     if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
     katalogKaydet(c, tahsil);
     console.log("SETTLED_TC", JSON.stringify({ tx: tahsil.transaction, token, payer: tahsil.payer || dog.payer }));
-    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
+    { const y = yakmaDene(tahsil, sart, c.env); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
-    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of fees buy AGI on Uniswap and burn it." }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
+    return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of this fee is set aside to buy and burn AGI: " + ay.publicUrl + "/burn" }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
   // Uyum: başka token kontrol servislerinden gelen ajanlar tokenAddress / address alanını kullanıyor.
   const tcGirdi = (g, q) => String((g && (g.token || g.tokenAddress || g.address)) || q("token") || q("tokenAddress") || q("address") || "").trim();
@@ -868,13 +903,15 @@ export function uygulamaKur(ay) {
     const yaz = kararKaydet(c.env?.WATCH_KV, sonuc.receipt, odeyen).catch(() => {});
     try { c.executionCtx.waitUntil(yaz); } catch {}
   };
-  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null, holderYok = false, tahsilSonrasi = null }) => {
+  const odemeli = async (c, { kaynak, bazaar, uret, etiket, fiyat = D_FIYAT, gunluk = D_GUN, onek = "d", makbuz = null, holderYok = false, tahsilSonrasi = null, onceDogrula = false, hizmetCuzdani = false }) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = holderYok ? null : c.req.header("AGI-HOLDER");
     await hazirla();
-    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: fiyat, network: ay.network, maxTimeoutSeconds: 120 });
+    const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: fiyat, network: ay.network, maxTimeoutSeconds: 120, hizmetCuzdani });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bazaar); return json(c, { ...pr, ...(hata && c.req.path !== "/x402-test" ? { diagnose: `Payment refused; nothing was charged. Find out why, free: ${ay.publicUrl}/x402-test/check` } : {}), ...(holderYok ? {} : { holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate for ${GECIS_GUN} days`, header: "AGI-HOLDER", burnAgi: String(H_MIN / 10n ** 18n), days: GECIS_GUN, dailyLimit: gunluk, ...tutmaBilgi(gunluk), docs: "https://agichainai.com/pages/agi.html" } }) }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     if (!baslik && !holder) return odemeIste();
+    // Başka sitelere istek atan araçlar: sahte ya da karşılıksız ödemeyle bizi çalıştıramasınlar diye ödeme işten ÖNCE doğrulanır.
+    if (onceDogrula) { let y; try { y = paketTemizle(decodePaymentSignatureHeader(baslik)); } catch { return odemeIste("invalid payment header"); } try { const d = await sunucu.verifyPayment(y, sartlar.find((x) => x.scheme === y.accepted?.scheme && x.network === y.accepted?.network) || sartlar[0], bazaar); if (!d.isValid) return odemeIste(d.invalidReason || "payment invalid"); } catch (e) { return odemeIste("verification failed: " + (e.message || e)); } }
     let sonuc;
     try { sonuc = await uret(); if (makbuz) sonuc = await makbuzEkle(c, makbuz.servis, makbuz.istek(), sonuc); }
     catch (e) {
@@ -903,7 +940,7 @@ export function uygulamaKur(ay) {
     katalogKaydet(c, tahsil);
     if (tahsilSonrasi) { try { await tahsilSonrasi(sonuc); } catch (e) { console.error(etiket + "_AFTER_SETTLE_FAILED", String(e.message || e)); } }
     console.log("SETTLED_" + etiket, JSON.stringify({ tx: tahsil.transaction, payer: tahsil.payer || dog.payer }));
-    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
+    { const y = yakmaDene(tahsil, sart, c.env); try { c.executionCtx.waitUntil(y); } catch {} }
     makbuzKaydet(c, sonuc, tahsil.payer || dog.payer);
     return json(c, { ...sonuc, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
@@ -1117,7 +1154,7 @@ export function uygulamaKur(ay) {
     const simdi = Math.floor(Date.now() / 1000);
     const { izleme, ilkOlaylar } = await izlemeEkle(c.env.WATCH_KV, { token, hedef: { webhook }, odeyen: tahsil.payer || dog.payer, odemeTx: tahsil.transaction }, ilk, simdi);
     console.log("SETTLED_WATCH", JSON.stringify({ tx: tahsil.transaction, token, id: izleme.id }));
-    { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
+    { const y = yakmaDene(tahsil, sart, c.env); try { c.executionCtx.waitUntil(y); } catch {} }
     return json(c, { watchId: izleme.id, token, webhook, expiresAt: new Date(izleme.bitis * 1000).toISOString(), status: ay.publicUrl + "/lp-watch/" + izleme.id, baseline: { verdict: izleme.son.verdict, rugRisk: izleme.son.rugRisk, protectedPct: izleme.son.protectedPct, liquidityUsd: izleme.son.liquidityUsd, locks: izleme.son.kilitler }, alreadyDue: ilkOlaylar, events: ["LIQUIDITY_DROP", "PROTECTION_DROP", "VERDICT_CHANGE", "UNLOCK_SOON", "UNLOCKED"], payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network } }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   });
   app.get("/lp-watch/:id", async (c) => {
@@ -1301,7 +1338,7 @@ export function uygulamaKur(ay) {
       if (!tahsil.success) return odemeIste(tahsil.errorReason || "settlement failed");
       katalogKaydet(c, tahsil);
       odeyen = tahsil.payer || dog.payer; odemeTx = tahsil.transaction; odeme = tahsil;
-      { const y = yakmaDene(tahsil, sart); try { c.executionCtx.waitUntil(y); } catch {} }
+      { const y = yakmaDene(tahsil, sart, c.env); try { c.executionCtx.waitUntil(y); } catch {} }
     }
     const simdi = Math.floor(Date.now() / 1000);
     const { bekci, ilkOlaylar } = await bekciEkle(c.env.WATCH_KV, { cuzdan, webhook, tokenler: r.tokenler, sonBlok: r.sonBlok, olcum: r.olcum, odeyen, odemeTx, erisim }, simdi);
@@ -1683,16 +1720,44 @@ export function uygulamaKur(ay) {
   const pBazaar = bazaarIlan({ method: "GET", input: { domain: "ramp.com" }, inputSchema: { type: "object", properties: { domain: { type: "string", description: "Company website domain" } }, required: ["domain"] }, output: { example: pOrnek } });
   const pKaynak = () => qKaynak("/company/profile", `Company profile from a domain, read live from public sources: description, careers, pricing and social links, website technologies, email provider, services verified in DNS, and hiring status from the company's own job board. For sales research and lead qualification. No personal data. ${P_FIYAT} USDC per call; no charge when the domain does not exist. Free check: /company/check.`, "AGIChainAI Company profile", ["company-data", "enrichment", "tech-stack", "leads", "hiring-signal"]);
   const profilAl = (d) => sirketProfili(d, { fetchFn: profilFetch, ilanFetch });
-  app.get("/company/profile", (c) => { const d = String(c.req.query("domain") || c.req.query("company") || c.req.query("url") || ""); return odemeli(c, { etiket: "COMPANY_PROFILE", fiyat: P_FIYAT, gunluk: 50, onek: "cp", bazaar: pBazaar, kaynak: pKaynak(), uret: () => profilAl(d) }); });
+  app.get("/company/profile", (c) => { const d = String(c.req.query("domain") || c.req.query("company") || c.req.query("url") || ""); return odemeli(c, { etiket: "COMPANY_PROFILE", fiyat: P_FIYAT, holderYok: true, onceDogrula: true, bazaar: pBazaar, kaynak: pKaynak(), uret: () => profilAl(d) }); });
   app.get("/company/check", async (c) => {
     const l = await ipSiniri(c.env?.WATCH_KV, "co:" + (c.req.header("CF-Connecting-IP") || ""), 20);
     if (!l.ok) return json(c, { error: "free check limit reached (20 per day per IP)", code: "rate_limited", retryable: false }, 429);
     try { const r = await profilAl(String(c.req.query("domain") || "")); kullan(c, "company/check"); return json(c, { domain: r.domain, name: r.name, available: { websiteDetails: r.website.readable, technologies: r.technologies.length, verifiedServices: r.dns.verifiedServices.length, socialLinks: Object.keys(r.social).length, hiring: r.hiring.match }, full: `${ay.publicUrl}/company/profile?domain=${r.domain}`, price: P_FIYAT, remainingToday: l.remaining }); }
     catch (e) { return e.kullanici ? json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400) : json(c, { error: "The domain could not be read right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   });
+  // ───────── Ajan araçları (aletler.js): tek listeden uç, deneme, MCP ─────────
+  const aletF = { fetchFn: ay.toolFetch || ((u, i) => fetch(u, i)), OFAC: DOG_OFAC };
+  const denemeSinir = async (c, ad, azami, genel) => { const zb = c.env?.ZIYARET, ip = c.req.header("CF-Connecting-IP") || ""; if (!zb || !ip) return { ok: true, remaining: azami }; return (await zb.get(zb.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [[ad, ip, azami], [ad + "-genel", null, genel]] }) })).json(); };
+  const DENEME_GUN = 3, DENEME_GENEL = 300;
+  for (const [yol, a] of Object.entries(ALETLER)) {
+    const usd = a.fiyat, bz = bazaarIlan({ method: "GET", input: a.ornek, inputSchema: { type: "object", properties: a.girdi, required: a.gerekli }, output: { example: a.sonuc } });
+    app.get(yol, async (c) => {
+      const g = Object.fromEntries(Object.keys(a.girdi).map((k) => [k, c.req.query(k)]).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v).slice(0, 2000)])), uret = () => a.calis(g, aletF);
+      if (c.req.query("trial") && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT")) {
+        let l; try { l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); } catch { l = { ok: false }; }
+        if (!l.ok) return json(c, { error: `free trial limit reached (${DENEME_GUN} calls a day in total for these tools)`, code: "rate_limited", retryable: false, paid: ay.publicUrl + yol, price: usd }, 429);
+        try { const r = await uret(); c.set("mcpKullanim", true); kullan(c, yol.slice(1) + " trial"); return json(c, { ...r, trial: { remainingToday: l.remaining, price: usd, paid: ay.publicUrl + yol } }); }
+        catch (e) { if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400); if (!e.gecici) console.error("TOOL_FAILED", yol, String(e.message || e)); return json(c, { error: e.gecici ? e.message : "This could not be done right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
+      }
+      return odemeli(c, { etiket: "TOOL_" + a.id, fiyat: usd, holderYok: true, onceDogrula: true, bazaar: bz, kaynak: qKaynak(yol, `${a.ne} ${usd} USDC per call; no charge without a result. ${DENEME_GUN} free trial calls a day: add trial=1.`, "AGIChainAI " + a.ad, a.etiket), uret });
+    });
+  }
+  // ───────── Bakiye yükleme (BTC, ETH, SOL, USDC, USDT → doğrudan kurucunun cüzdanı) ─────────
+  const kasa = (c) => kasaKur({ cag: kasaCag(c), alicilar: { evm: gelir, solana: solanaAlici, bitcoin: ay.bitcoinPayTo }, okur, ethOkur, fetchFn: ay.toolFetch, kok: ay.publicUrl });
+  const kasaUc = (is) => async (c) => {
+    if (!kasaAcik(c)) return json(c, { error: "Prepaid balance is not open yet. Pay per call over x402 instead.", code: "not_open", retryable: false }, 404);
+    try { return json(c, await is(c, kasa(c), c.req.method === "POST" ? (await c.req.json().catch(() => ({}))) || {} : {})); }
+    catch (e) { if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: !!e.tekrar, ...(e.ek || {}) }, e.durum || 400, e.tekrar ? { "Retry-After": "60" } : {}); if (!e.gecici) console.error("PAY_FAILED", String(e.message || e).slice(0, 200)); return json(c, { error: e.gecici ? e.message : "This could not be done right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
+  };
+  app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
+  app.post("/pay/start", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "yukleme", 20, 500); if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
+  app.post("/pay/confirm", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "onay", 100, 3000); if (!l.ok) throw Object.assign(new Error("too many confirmations today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.onayla(g, c.req.header("AGI-KEY")); }));
+  app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
   const MCP_DENEME = 5, MCP_GENEL = 200;
-  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, deneme: {
+  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, aletler: Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { ...a, dene: (g) => a.calis(g, aletF) }])), deneme: {
     is: async (a) => { const r = await ilanAra(ilanIstek((k) => ({ q: a.title, location: a.location, company: a.company, exclude: a.exclude, remote: a.remote, salary: a.salary, days: a.days, limit: Math.min(5, a.limit || 5), cursor: a.cursor })[k]), { fetchFn: ilanFetch }); if (!r.count) throw yok("No open jobs match. Try fewer words, a wider location or more days."); return r; },
     sirket: async (a) => { const { m, L } = await ilanSirket(a.company, { fetchFn: ilanFetch }); if (!L.length) throw yok("This company is not in the index. It may use another hiring system or have no open jobs."); return { ...L[0], index: { builtAt: m.zaman } }; },
     profil: (a) => profilAl(a.domain),
@@ -1706,7 +1771,7 @@ export function uygulamaKur(ay) {
     try {
       const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl,
         denemeHakki: async () => { const k = await ipSiniri(kv, "mcp:" + ip, MCP_DENEME); return k.ok && !(await ipSiniri(kv, "mcp-genel", MCP_GENEL)).ok ? { ok: false, remaining: 0 } : k; },
-        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
+        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(c.req.header("AGI-KEY") ? { "AGI-KEY": c.req.header("AGI-KEY") } : {}), ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
       });
       if (r.body === null) return c.body(null, r.status);
       if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown"} ${r.sonuc}` : "mcp connect");
@@ -1838,7 +1903,7 @@ export function uygulamaKur(ay) {
       const cert = await dogSertifika(kv, d, { ...onceki, freeReauditUntil: null, freeReauditUsed: true });
       return json(c, { ...cert, note: "Free re-audit (within 7 days of a failed audit)." });
     }
-    return odemeli(c, { etiket: "VERIFY_SELLER", fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), tahsilSonrasi: (cert) => dogYaz(kv, cert), uret: async () => {
+    return odemeli(c, { etiket: "VERIFY_SELLER", hizmetCuzdani: true, fiyat: DOG_FIYAT, gunluk: 50, onek: "v", holderYok: true, bazaar: dogBazaar, kaynak: dogKaynak(), tahsilSonrasi: (cert) => dogYaz(kv, cert), uret: async () => {
       if (!urlGecerli(g.url)) { const e = new Error("url must be a public https URL"); e.kullanici = true; throw e; }
       const d = await dogDenetle(kv, g);
       return dogSertifika(kv, d, null, false); // KV'ye yalnız tahsilat başarılı olunca yazılır (tahsilSonrasi)

@@ -4,9 +4,10 @@
 // KV ücretsiz planı günde 1.000 yazma verir: sayaç günde en çok YAZMA_TAVANI yazma yapar, sonra "capped" olur.
 // Eşzamanlı isteklerde birkaç sayım kaybolabilir (oku-yaz); sayılar alt sınırdır. Ödeme basamakları (1.14.4) ayrı anahtarlara anında yazılır ve kaybolmaz.
 
+import { ALETLER } from "./aletler.js";
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
-export const UCRETLI = new Set(["/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
+export const UCRETLI = new Set(["/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance", ...Object.keys(ALETLER)]);
 const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check", "/x402-test/check", "/jobs/check", "/company/check"]);
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts", "/mcp-ready", "/platform", "/catalog.json", "/mcp", "/agent", "/ask", "/.well-known/api-catalog"]);
 
@@ -29,7 +30,7 @@ export function huniSinifi({ path, status, odemeli, karar }) {
     if (status === 402) return odemeli ? "paymentRejected" : "paywall402";
     if (status >= 200 && status < 300) return odemeli ? "paid" : "free";
     if (status === 400) return "invalidInput";
-    if (status === 404 && (path.startsWith("/jobs/") || path === "/company/profile")) return "noMatch"; // nothing to sell, not charged
+    if (status === 404 && (path.startsWith("/jobs/") || path === "/company/profile" || Object.hasOwn(ALETLER, path))) return "noMatch"; // nothing to sell, not charged
     if (status === 405) return "wrongMethod"; // GET/HEAD on a POST-only tool (crawlers, indexers): not a failure
     if (!odemeli && status === 409) return "invalidInput"; // no payment was sent: a probe with a recorded hash, not a failed payment
     return "paidError";
