@@ -1,0 +1,17 @@
+name: Apify tools probe
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: |
+          for a in iletisim profil; do (cd araclar/$a && npm install --omit=dev --omit=optional --no-audit --no-fund >/dev/null 2>&1); done
+          node araclar/test/iletisim.mjs
+          node araclar/test/calistir.mjs iletisim basecamp.com thoughtbot.com getyourguide.com bitovi.com toptal.com netguru.com ideo.com pentagram.com trendyol.com n11.com kariyer.net koctas.com.tr arcelik.com.tr hotelpera.com sorbillo.it dishoom.com katzsdelicatessen.com bluebottlecoffee.com moz.com buffer.com ghost.org plausible.io fathomhq.com wildbit.com postmarkapp.com sipgate.de jimdo.com contao.org hetzner.com ovhcloud.com infomaniak.com proton.me mullvad.net joinmastodon.org krautreporter.de spiegel.de lush.com patagonia.com bellroy.com aesop.com fjallraven.com vitra.com hay.dk normann-copenhagen.com usm.com rimowa.com stripe.com ramp.com zapier.com gitlab.com yok-boyle-bir-site-zzz.com
+          BUTCE=5 node araclar/test/calistir.mjs iletisim basecamp.com hetzner.com sipgate.de postmarkapp.com ghost.org bellroy.com hay.dk usm.com | head -3
+          node araclar/test/calistir.mjs profil ramp.com linear.app doctolib.fr stripe.com hetzner.com trendyol.com yok-boyle-bir-site-zzz.com

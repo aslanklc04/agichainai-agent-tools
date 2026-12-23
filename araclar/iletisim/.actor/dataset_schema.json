@@ -1,0 +1,29 @@
+{
+ "actorSpecification": 1,
+ "fields": {},
+ "views": {
+  "v": {
+   "title": "Contacts",
+   "transformation": {
+    "fields": [
+     "domain",
+     "companyName",
+     "emails",
+     "phones",
+     "social",
+     "contactPage",
+     "status"
+    ]
+   },
+   "display": {
+    "component": "table",
+    "properties": {
+     "contactPage": {
+      "label": "Contact page",
+      "format": "link"
+     }
+    }
+   }
+  }
+ }
+}

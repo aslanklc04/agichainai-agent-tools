@@ -1,0 +1,11 @@
+{
+ "actorOutputSchemaVersion": 1,
+ "title": "Company Profile by Domain: Tech Stack, Email Provider & Hiring",
+ "properties": {
+  "results": {
+   "type": "string",
+   "title": "Profiles",
+   "template": "{{links.apiDefaultDatasetUrl}}/items"
+  }
+ }
+}

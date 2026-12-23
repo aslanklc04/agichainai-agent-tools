@@ -1,0 +1,21 @@
+{
+ "title": "Company Profile by Domain",
+ "type": "object",
+ "schemaVersion": 1,
+ "properties": {
+  "domains": {
+   "title": "Company domains",
+   "type": "array",
+   "description": "Domains or links, one per line, for example ramp.com. Up to 20,000.",
+   "editor": "stringList",
+   "prefill": [
+    "ramp.com",
+    "linear.app",
+    "doctolib.fr"
+   ]
+  }
+ },
+ "required": [
+  "domains"
+ ]
+}

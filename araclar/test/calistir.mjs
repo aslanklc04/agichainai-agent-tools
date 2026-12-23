@@ -1,0 +1,9 @@
+// Uçtan uca: gerçek Apify SDK'sı ile derlenmiş aracı canlı sitelerde çalıştırır.
+import { spawnSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
+const [a, ...L] = process.argv.slice(2), kok = fs.mkdtempSync(path.join(os.tmpdir(), "k-")), kv = path.join(kok, "key_value_stores/default"); fs.mkdirSync(kv, { recursive: true });
+fs.writeFileSync(path.join(kv, "INPUT.json"), JSON.stringify({ [a === "profil" ? "domains" : "websites"]: L })); const t = Date.now();
+const r = spawnSync("node", ["dist/main.mjs"], { cwd: new URL("../" + a, import.meta.url).pathname, env: { ...process.env, CRAWLEE_STORAGE_DIR: kok, APIFY_LOCAL_STORAGE_DIR: kok, ...(process.env.BUTCE ? { ACTOR_TEST_PAY_PER_EVENT: "true", ACTOR_MAX_TOTAL_CHARGE_USD: process.env.BUTCE } : {}) } }); console.log(String(r.stdout + r.stderr).split("\n").filter((x) => /Done|WARN|rror/.test(x)).slice(0, 12).join("\n"));
+const d = path.join(kok, "datasets/default"), R = (fs.existsSync(d) ? fs.readdirSync(d) : []).filter((x) => /^\d/.test(x)).map((x) => JSON.parse(fs.readFileSync(path.join(d, x)))); const y = (f) => R.filter(f).length;
+if (a === "iletisim") { console.log("ILETISIM", JSON.stringify({ site: L.length, satir: R.length, bulunan: y((x) => x.found), eposta: y((x) => x.emails?.length), telefon: y((x) => x.phones?.length), sosyal: y((x) => Object.keys(x.social || {}).length), sn: Math.round((Date.now() - t) / 1000) })); for (const x of R) console.log("S", x.domain || x.website, "|", x.status, "|", (x.emails || []).slice(0, 5).join(" "), "|", (x.phones || []).slice(0, 2).join(" "), "| kişisel", x.personalEmailsSkipped, "| sayfa", x.pagesRead); }
+else { console.log("PROFIL", JSON.stringify({ alan: L.length, satir: R.length, bulunan: y((x) => x.found), okunan: y((x) => x.website?.readable), iseAlim: y((x) => x.hiring && x.hiring.match !== "none"), sn: Math.round((Date.now() - t) / 1000) })); }
+process.exit(R.length ? 0 : 1);

@@ -10,7 +10,7 @@ export function alanAdi(ham) {
   return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/.test(s) && !/(^|\.)(localhost|local|internal|localdomain|test|invalid|example|onion|arpa|workers\.dev)$/.test(s) ? s : null;
 }
 const temiz = (s, n) => { const x = String(s || "").replace(/&(amp|quot|#0?39|#x27|apos|lt|gt|nbsp);/gi, (_, k) => ({ amp: "&", quot: '"', "#39": "'", "#039": "'", "#x27": "'", apos: "'", lt: "<", gt: ">", nbsp: " " })[k.toLowerCase()] ?? " ").replace(/&#(\d{2,5});/g, (_, k) => String.fromCodePoint(+k)).replace(/&#x([0-9a-f]{2,5});/gi, (_, k) => String.fromCodePoint(parseInt(k, 16))).replace(/\s+/g, " ").trim(); return x ? x.slice(0, n) : null; };
-async function sayfa(url, fetchFn, ms = 9000) {
+export async function sayfa(url, fetchFn, ms = 9000) {
   try {
     const r = await fetchFn(url, { headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml", "accept-language": "en" }, redirect: "follow", signal: AbortSignal.timeout(ms) });
     if (!/html/i.test(r.headers.get("content-type") || "")) { try { await r.body?.cancel(); } catch {} return { http: r.status, url: r.url || url, html: "", h: r.headers }; }
@@ -41,7 +41,7 @@ export function sayfaOku(html, taban) {
   const ad = temiz(meta(html, "og:site_name"), 100);
   return { siteName: ad, title: temiz(/<title[^>]*>([\s\S]{0,600}?)<\/title>/i.exec(html)?.[1], 200), description: temiz(meta(html, "description") || meta(html, "og:description"), 400), language: /<html[^>]*\blang\s*=\s*["']?([a-zA-Z-]{2,10})/i.exec(html)?.[1]?.toLowerCase() || null, social: sosyal, pages: { careers: bul(/\/(careers?|jobs|join-us|work-with-us|karriere)(\/|$|\?)/i, /^(careers?|jobs|join us|we.?re hiring|work with us|open (roles|positions))\b/i, true), pricing: bul(/\/(pricing|plans)(\/|$|\?)/i, /^(pricing|plans)\b/i), docs: bul(/\/(docs|documentation|developers?)(\/|$|\?)|\/\/(docs|developers?)\./i, /^(docs|documentation|developers?|api)\b/i), contact: bul(/\/contact/i, /^contact( us| sales)?$/i), about: bul(/\/(about|company)(\/|-us|$|\?)/i, /^about( us)?$/i) }, technologies: WEB.filter(([, r]) => r.test(html)).map(([a]) => a), boards: panolar };
 }
-const engel = (p) => [202, 401, 403, 405, 429, 503].includes(p.http) || (p.http === 200 && /just a moment\.\.\.|attention required|verify you are human|enable javascript and cookies/i.test(p.html.slice(0, 6000)));
+export const engel = (p) => [202, 401, 403, 405, 429, 503].includes(p.http) || (p.http === 200 && /just a moment\.\.\.|attention required|verify you are human|enable javascript and cookies/i.test(p.html.slice(0, 6000)));
 export async function sirketProfili(ham, { fetchFn = fetch, ilanFetch = fetchFn, simdi = Date.now() } = {}) {
   const d = alanAdi(ham); if (!d) throw hata("add ?domain=<company website domain>, e.g. ramp.com", { kullanici: true, kod: "bad_domain" });
   let [p, mx, txt, ns, dm] = await Promise.all([sayfa("https://" + d + "/", fetchFn), dns(d, "MX", fetchFn), dns(d, "TXT", fetchFn), dns(d, "NS", fetchFn), dns("_dmarc." + d, "TXT", fetchFn)]);

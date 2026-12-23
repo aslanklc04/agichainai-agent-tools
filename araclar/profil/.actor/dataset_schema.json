@@ -1,0 +1,24 @@
+{
+ "actorSpecification": 1,
+ "fields": {},
+ "views": {
+  "v": {
+   "title": "Profiles",
+   "transformation": {
+    "fields": [
+     "domain",
+     "name",
+     "description",
+     "technologies",
+     "dns",
+     "social",
+     "hiring"
+    ]
+   },
+   "display": {
+    "component": "table",
+    "properties": {}
+   }
+  }
+ }
+}

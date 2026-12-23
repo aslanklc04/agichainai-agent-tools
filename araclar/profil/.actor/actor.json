@@ -1,0 +1,17 @@
+{
+ "actorSpecification": 1,
+ "name": "company-profile-by-domain",
+ "title": "Company Profile by Domain: Tech Stack, Email Provider & Hiring",
+ "version": "0.1",
+ "buildTag": "latest",
+ "minMemoryMbytes": 256,
+ "maxMemoryMbytes": 1024,
+ "defaultMemoryMbytes": 512,
+ "dockerfile": "../Dockerfile",
+ "readme": "../README.md",
+ "input": "./input_schema.json",
+ "output": "./output_schema.json",
+ "storages": {
+  "dataset": "./dataset_schema.json"
+ }
+}

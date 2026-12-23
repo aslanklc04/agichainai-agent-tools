@@ -1,0 +1,29 @@
+{
+ "title": "Website Contact Finder",
+ "type": "object",
+ "schemaVersion": 1,
+ "properties": {
+  "websites": {
+   "title": "Websites",
+   "type": "array",
+   "description": "Domains or links, one per line, for example ramp.com. Up to 20,000.",
+   "editor": "stringList",
+   "prefill": [
+    "basecamp.com",
+    "thoughtbot.com",
+    "getyourguide.com"
+   ]
+  },
+  "maxPagesPerWebsite": {
+   "title": "Pages to read per website",
+   "type": "integer",
+   "description": "The home page comes first, then contact, imprint and about pages.",
+   "default": 5,
+   "minimum": 1,
+   "maximum": 10
+  }
+ },
+ "required": [
+  "websites"
+ ]
+}
