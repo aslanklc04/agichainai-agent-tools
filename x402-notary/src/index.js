@@ -58,6 +58,7 @@ function kur(env, url) {
     projeCuzdanlari: ["0x0F3A5d0f1977c2b3863a6903eD18568C55700426", "0xd92c9311941e486a1cE7Ef7f33e5Eb6ae67159d7", "0x3FdF54A1D7379Ab484AFdc1Fb3574F67BcC7CaAD", "0xB4D2dBa940336B131a067c4093B1e7Bc845106CD"],
     gelirCuzdani: env.PAY_TO || null, // founder wallet: x402 payments on Base go straight there (services that spend first keep the service wallet)
     yukleme: env.TOPUP === "on", bitcoinPayTo: env.BTC_PAY_TO || null, // prepaid balance in BTC/ETH/SOL/USDC/USDT (src/kasa.js)
+    solanaRpc: /^https:\/\//.test(env.SOLANA_RPC_URL || "") ? env.SOLANA_RPC_URL : null, // secret: our own Solana server; opens Solana top-ups
     solanaPayTo: env.SOLANA_PAY_TO || null, // Solana address for USDC x402 payments; unset = Base only
     bond: env.BOND_ADDRESS || null, // VerdictBond contract on Base; unset until it is deployed
     bondMaxAgi: env.BOND_MAX_AGI || "50000",

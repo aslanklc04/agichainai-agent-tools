@@ -18,7 +18,7 @@ import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIste
 import { katalogKur } from "./katalog.js";
 import { olay as ziyaretOlayi } from "./ziyaret.js";
 import { ALETLER } from "./aletler.js";
-import { kasaKur, anahtarMi, ozetAl, solTani } from "./kasa.js";
+import { kasaKur, anahtarMi, ozetAl } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
@@ -67,7 +67,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.32.2";
+export const SURUM = "1.32.3";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -515,7 +515,7 @@ export function uygulamaKur(ay) {
       `- GET /company/profile?domain=ramp.com -> company description, links, website technologies, email provider, verified services, hiring status. ${P_FIYAT}. Free: /company/check`,
       "## Everyday tools (add trial=1 for 3 free calls a day; no charge without a result)",
       ...Object.entries(ALETLER).map(([y, a]) => `- GET ${y}?${new URLSearchParams(Object.fromEntries(Object.keys(a.girdi).filter((k) => a.gerekli.includes(k)).map((k) => [k, "…"]))).toString().replace(/%E2%80%A6/g, "…")} -> ${a.kisa}. ${a.fiyat}`),
-      ...(ay.yukleme ? ["- No x402 wallet? Prepay in BTC, ETH, SOL, USDC or USDT: GET /pay, then send the AGI-KEY header"] : []),
+      ...(ay.yukleme ? ["- No x402 wallet? Prepay in BTC, ETH, USDC or USDT: GET /pay, then send the AGI-KEY header"] : []),
       "- Start here, free: GET /ask?need=<plain words> -> a request ready to send. Everything in one JSON: GET /agent",
       "- MCP server with these tools (5 free trial calls a day): " + ay.publicUrl + "/mcp",
       "",
@@ -1746,7 +1746,7 @@ export function uygulamaKur(ay) {
     });
   }
   // ───────── Bakiye yükleme (BTC, ETH, SOL, USDC, USDT → doğrudan kurucunun cüzdanı) ─────────
-  const kasa = (c) => kasaKur({ cag: kasaCag(c), alicilar: { evm: gelir, solana: solanaAlici, bitcoin: ay.bitcoinPayTo }, okur, ethOkur, fetchFn: ay.toolFetch, kok: ay.publicUrl });
+  const kasa = (c) => kasaKur({ cag: kasaCag(c), alicilar: { evm: gelir, solana: solanaAlici, bitcoin: ay.bitcoinPayTo }, okur, ethOkur, fetchFn: ay.toolFetch, solRpc: ay.solanaRpc || null, kok: ay.publicUrl });
   const kasaUc = (is) => async (c) => {
     if (!kasaAcik(c)) return json(c, { error: "Prepaid balance is not open yet. Pay per call over x402 instead.", code: "not_open", retryable: false }, 404);
     try { return json(c, await is(c, kasa(c), c.req.method === "POST" ? (await c.req.json().catch(() => ({}))) || {} : {})); }
@@ -1755,7 +1755,6 @@ export function uygulamaKur(ay) {
   app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
   app.post("/pay/start", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "yukleme", 20, 500); if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
   app.post("/pay/confirm", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "onay", 100, 3000); if (!l.ok) throw Object.assign(new Error("too many confirmations today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.onayla(g, c.req.header("AGI-KEY")); }));
-  let solSon = null; app.get("/diag/solana", async (c) => { if (!solSon || Date.now() - solSon.t > 6e5) solSon = { t: Date.now(), r: await solTani((u, i) => fetch(u, i)) }; return json(c, solSon.r); });
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
   const MCP_DENEME = 5, MCP_GENEL = 200;
