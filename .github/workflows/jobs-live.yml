@@ -7,4 +7,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+      - run: npm install --prefix /tmp/v viem >/dev/null && mkdir -p x402-notary/node_modules && cp -r /tmp/v/node_modules/. x402-notary/node_modules/
       - run: node ilan/canli.mjs
