@@ -64,8 +64,9 @@ export async function zincirdeBak({ ag, varlik, tutar, tx, alici }, { okur, ethO
     const [son, blok] = await Promise.all([k.getBlockNumber(), k.getBlock({ blockNumber: r.blockNumber })]).catch(() => { throw gec("The chain could not be read right now."); }); if (son - r.blockNumber + 1n < BigInt(AGLAR[ag].onay)) throw bekle("waiting for a few more blocks; try again in a minute"); return { zaman: Number(blok.timestamp) };
   }
   if (ag === "solana") {
-    if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(tx)) throw kul("tx must be a Solana transaction signature"); let j; try { const r = await f(solRpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTransaction", params: [tx, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }] }), signal: AbortSignal.timeout(9000) }); j = await r.json(); } catch { throw gec("Solana could not be read right now."); }
-    if (j.error) throw gec("Solana could not be read right now."); if (!j.result) throw bekle("this transaction is not final yet; try again in a minute"); const { meta, transaction, blockTime } = j.result; if (!meta || meta.err) throw kul("this transaction failed on the network", "payment_mismatch", 422);
+    if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(tx)) throw kul("tx must be a Solana transaction signature"); let j = null, okundu = false; // birden çok sunucu: biri engellerse ya da işlemi henüz görmediyse diğerine sorulur
+    for (const u of [].concat(solRpc)) { try { const r = await f(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTransaction", params: [tx, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }] }), signal: AbortSignal.timeout(7000) }), y = await r.json(); if (y.error?.code === -32602) throw kul("tx must be a Solana transaction signature"); if (y.error || !("result" in y)) { console.error("SOL_RPC", new URL(u).host, r.status, String(y.error?.code)); continue; } okundu = true; if (y.result) { j = y; break; } } catch (e) { if (e.kullanici) throw e; console.error("SOL_RPC", new URL(u).host, String(e.name)); } }
+    if (!okundu) throw gec("Solana could not be read right now."); if (!j) throw bekle("this transaction is not final yet; try again in a minute"); const { meta, transaction, blockTime } = j.result; if (!meta || meta.err) throw kul("this transaction failed on the network", "payment_mismatch", 422);
     let gelen; if (v.kontrat) { const top = (L) => (L || []).filter((x) => x.owner === alici && x.mint === v.kontrat).reduce((a, x) => a + BigInt(x.uiTokenAmount.amount), 0n); gelen = top(meta.postTokenBalances) - top(meta.preTokenBalances); } else { const i = transaction.message.accountKeys.findIndex((x) => (x.pubkey || x) === alici); gelen = i < 0 ? 0n : BigInt(meta.postBalances[i]) - BigInt(meta.preBalances[i]); }
     if (gelen !== t) throw tutmuyor(); return { zaman: blockTime };
   }
@@ -74,7 +75,7 @@ export async function zincirdeBak({ ag, varlik, tutar, tx, alici }, { okur, ethO
 }
 
 /** Uçların iş mantığı. cag(yol, gövde) → Kasa. alicilar: { evm, solana, bitcoin } */
-export function kasaKur({ cag, alicilar, okur, ethOkur, fetchFn = (u, i) => fetch(u, i), solRpc = "https://api.mainnet-beta.solana.com", kok }) {
+export function kasaKur({ cag, alicilar, okur, ethOkur, fetchFn = (u, i) => fetch(u, i), solRpc = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"], kok }) {
   const alici = (ag) => (ag === "solana" ? alicilar.solana : ag === "bitcoin" ? alicilar.bitcoin : alicilar.evm);
   const secenekler = () => Object.entries(AGLAR).filter(([a]) => alici(a)).map(([ag, x]) => ({ network: ag, assets: Object.entries(x.V).map(([k, v]) => ({ asset: k, send: v.sembol, contract: v.kontrat, minUsd: v.asgari, ...(v.not ? { note: v.not } : {}) })) }));
   return {
