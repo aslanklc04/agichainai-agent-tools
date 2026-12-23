@@ -18,7 +18,7 @@ import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIste
 import { katalogKur } from "./katalog.js";
 import { olay as ziyaretOlayi } from "./ziyaret.js";
 import { ALETLER } from "./aletler.js";
-import { kasaKur, anahtarMi, ozetAl } from "./kasa.js";
+import { kasaKur, anahtarMi, ozetAl, solTani } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
@@ -67,7 +67,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.32.1";
+export const SURUM = "1.32.2";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -1755,6 +1755,7 @@ export function uygulamaKur(ay) {
   app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
   app.post("/pay/start", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "yukleme", 20, 500); if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
   app.post("/pay/confirm", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "onay", 100, 3000); if (!l.ok) throw Object.assign(new Error("too many confirmations today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.onayla(g, c.req.header("AGI-KEY")); }));
+  let solSon = null; app.get("/diag/solana", async (c) => { if (!solSon || Date.now() - solSon.t > 6e5) solSon = { t: Date.now(), r: await solTani((u, i) => fetch(u, i)) }; return json(c, solSon.r); });
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
   const MCP_DENEME = 5, MCP_GENEL = 200;

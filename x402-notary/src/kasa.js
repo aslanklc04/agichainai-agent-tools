@@ -10,6 +10,10 @@ export const AGLAR = {
   solana: { ad: "Solana", V: { USDC: S("USDC", 6, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", 1), USDT: S("USDT", 6, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", 1), SOL: S("SOL", 9, null, 1, { fiyat: "SOL" }) } },
   bitcoin: { ad: "Bitcoin", V: { BTC: S("BTC", 8, null, 10, { fiyat: "BTC" }) } },
 };
+export const SOL_RPCLER = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com", "https://solana.drpc.org", "https://solana.api.onfinality.io/public", "https://public.rpc.solanavibestation.com", "https://solana.leorpc.com/?api_key=FREE"];
+/** Tanı: Worker'dan hangi Solana sunucusu işlem okuyabiliyor? Girdi almaz, yalnız durum kodlarını verir. */
+export const solTani = (f) => Promise.all(SOL_RPCLER.map(async (u) => { const c = async (method, params) => { try { const r = await f(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(7000) }), t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {} return { http: r.status, hata: j?.error ? j.error.code + " " + String(j.error.message).slice(0, 80) : j ? null : t.slice(0, 80), result: j?.result }; } catch (e) { return { hata: e.name }; } };
+  const o = { commitment: "finalized", encoding: "jsonParsed", maxSupportedTransactionVersion: 0 }, a = await c("getTransaction", ["5".repeat(87), o]), l = await c("getSignaturesForAddress", ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", { limit: 1, commitment: "finalized" }]), sg = l.result?.[0]?.signature, g = sg ? await c("getTransaction", [sg, o]) : null; return { host: new URL(u).host, unknownTx: { http: a.http, error: a.hata, nullResult: a.result === null }, list: { http: l.http, error: l.hata }, realTx: g && { http: g.http, error: g.hata, found: !!g.result?.meta } }; }));
 const kul = (m, kod = "bad_input", durum = 400) => Object.assign(new Error(m), { kullanici: true, kod, durum }), gec = (m) => Object.assign(new Error(m), { gecici: true });
 export const ozetAl = async (k) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const anahtarUret = () => "agk_" + [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -75,7 +79,7 @@ export async function zincirdeBak({ ag, varlik, tutar, tx, alici }, { okur, ethO
 }
 
 /** Uçların iş mantığı. cag(yol, gövde) → Kasa. alicilar: { evm, solana, bitcoin } */
-export function kasaKur({ cag, alicilar, okur, ethOkur, fetchFn = (u, i) => fetch(u, i), solRpc = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"], kok }) {
+export function kasaKur({ cag, alicilar, okur, ethOkur, fetchFn = (u, i) => fetch(u, i), solRpc = SOL_RPCLER, kok }) {
   const alici = (ag) => (ag === "solana" ? alicilar.solana : ag === "bitcoin" ? alicilar.bitcoin : alicilar.evm);
   const secenekler = () => Object.entries(AGLAR).filter(([a]) => alici(a)).map(([ag, x]) => ({ network: ag, assets: Object.entries(x.V).map(([k, v]) => ({ asset: k, send: v.sembol, contract: v.kontrat, minUsd: v.asgari, ...(v.not ? { note: v.not } : {}) })) }));
   return {
