@@ -1,8 +1,50 @@
 {
- "guncelleme": "2026-12-22T10:53:21.953Z",
+ "guncelleme": "2026-12-23T07:32:34.560Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-22",
+   "ad": "Symbiosis",
+   "tutarUsd": 124993,
+   "zincir": [
+    "TON"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-22",
+   "ad": "Paribu",
+   "tutarUsd": null,
+   "zincir": [],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-22",
+   "ad": "Jasper Vault PPO",
+   "tutarUsd": 21000,
+   "zincir": [
+    "Jasper Vault"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-22",
+   "ad": "CoTrader (Bancor LM fund)",
+   "tutarUsd": 13976.79,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-21",
    "ad": "SynFutures V3",
@@ -958,33 +1000,6 @@
    ],
    "sinif": "Bridge & Cross-Chain",
    "teknik": "Cross-Chain Message Spoofing",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-08",
-   "ad": "LNbits",
-   "tutarUsd": null,
-   "zincir": [
-    "Bitcoin",
-    "Lightning Network"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-08",
-   "ad": "ACryptoS",
-   "tutarUsd": 665429,
-   "zincir": [
-    "Arbitrum",
-    "BSC",
-    "Polygon",
-    "Base",
-    "Optimism"
-   ],
-   "sinif": "Input Validation",
-   "teknik": "Missing Input Validation",
    "kaynak": ""
   }
  ]
