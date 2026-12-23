@@ -186,7 +186,7 @@ try {
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
   out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
   // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the token the agent
-  // receives. ERC-20 fees: Transfer logs with from = Augustus and to = founder, any token (address-less scan; some public RPCs
+  // receives. ERC-20 fees: Transfer logs with from = Augustus and to = founder, any token (address + topic filtered scan; some public RPCs
   // refuse it, so several are tried in 1,000-block steps). ETH fees are internal transfers with no log and are NOT counted.
   // (Blockscout's API answers Actions runners with a Cloudflare challenge, so it is not used.)
   {
@@ -197,19 +197,14 @@ try {
     // as far as we list them. A fee paid in an unlisted bought token is missed (limitation, stated in the output).
     const UCRET_TOKENLARI = [USDC, WETH, "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2", "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", "0x940181a94a35a4569e4529a3cdfb74e38fd98631", AGI];
     ucret.tokensScanned = "USDC, WETH, USDT, cbBTC, AERO, AGI";
-    for (const u of ["https://base-rpc.publicnode.com", "https://1rpc.io/base", "https://mainnet.base.org"]) {
-      try {
-        const bulunan = [];
-        for (let b = head - 7 * GUN; b <= head; b += 1000) {
-          const r = await get(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ address: UCRET_TOKENLARI, topics: konu, fromBlock: "0x" + b.toString(16), toBlock: "0x" + Math.min(b + 999, head).toString(16) }] }) });
-          if (r.status !== 200 || !Array.isArray(r.body?.result)) throw new Error(`HTTP ${r.status} ${JSON.stringify(r.body?.error || "").slice(0, 60)}`);
-          bulunan.push(...r.body.result);
-        }
-        for (const l of bulunan) { const t = l.address.toLowerCase(); ucret.byToken[t] = ucret.byToken[t] || { count: 0, raw: "0" }; ucret.byToken[t].count++; ucret.byToken[t].raw = (BigInt(ucret.byToken[t].raw) + BigInt(l.data)).toString(); }
-        ucret.transfers = bulunan.length; ucret.rpc = u; break;
-      } catch (e) { (ucret.tried = ucret.tried || []).push(u.replace("https://", "") + ": " + String(e.message).slice(0, 70)); }
-    }
-    if (!ucret.rpc) ucret.error = "no RPC answered the address-less scan";
+    // 23 Dec: the old loop sent ~3,000 requests of 1,000 blocks to one RPC at a time and was rate-limited every day.
+    // Same address + topic filter through logs() (9,000-block steps, rotating over RPC like every other scan here).
+    try {
+      const bulunan = await logs(UCRET_TOKENLARI, konu, head - 7 * GUN, head);
+      for (const l of bulunan) { const t = l.address.toLowerCase(); ucret.byToken[t] = ucret.byToken[t] || { count: 0, raw: "0" }; ucret.byToken[t].count++; ucret.byToken[t].raw = (BigInt(ucret.byToken[t].raw) + BigInt(l.data)).toString(); }
+      ucret.transfers = bulunan.length; ucret.rpc = "rotating";
+    } catch (e) { ucret.tried = [String(e.message).slice(0, 90)]; }
+    if (!ucret.rpc) ucret.error = "the 7-day fee log scan failed";
     out.chain.founder.veloraFees7d = ucret;
   }
   // Service wallet: USDC received in the last ~2 days, by class only (customer addresses and tx hashes are never written here).
