@@ -6,7 +6,7 @@
 
 export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
 
-const UCRETLI = new Set(["/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
+export const UCRETLI = new Set(["/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance"]);
 const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check", "/x402-test/check", "/jobs/check", "/company/check"]);
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts", "/mcp-ready", "/platform", "/catalog.json", "/mcp", "/agent", "/ask", "/.well-known/api-catalog"]);
 

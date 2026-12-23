@@ -16,6 +16,7 @@ import { mcpDenetle } from "./mcphazir.js";
 import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIstek } from "./ilan-ara.js";
 import { katalogKur } from "./katalog.js";
+import { olay as ziyaretOlayi } from "./ziyaret.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
@@ -27,7 +28,7 @@ import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, G
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { huniSay, huniTopla, huniOku, kullanimSay } from "./huni.js";
+import { huniSay, huniTopla, huniOku, kullanimSay, UCRETLI } from "./huni.js";
 import { hediyeKur } from "./hediye.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
@@ -64,7 +65,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.29.0";
+export const SURUM = "1.30.0";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -290,7 +291,17 @@ export function uygulamaKur(ay) {
       // On Workers: batched + sampled (huniTopla, flushed via waitUntil). Without an execution context (local tests): one write per event.
       if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
       else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
+      const zb = c.env?.ZIYARET;
+      if (zb && !c.req.header("x-ic")) {
+        const uz = Number(c.req.header("content-length")) || 0, z = ziyaretOlayi({ ip: c.req.header("CF-Connecting-IP"), ua: olay.ua, path: olay.path, method: olay.method, status: olay.status, odemeli: olay.odemeli, girdi: new URL(c.req.url).search.length > 1 || (olay.method === "POST" && uz > 2), kullanildi: c.get("mcpKullanim") === true, ucretli: UCRETLI.has(olay.path) });
+        if (z) { const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ekle", { method: "POST", body: JSON.stringify(z) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y; }
+      }
     } catch {}
+  });
+  app.get("/visitors", async (c) => {
+    const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "visitor counting is not enabled here" }, 503);
+    try { return json(c, { note: "Distinct visitors per day, estimated. IP addresses are not stored: a code is made with a secret key, kept 30 days, and only totals are shown. Agents that share an address (such as those run by large AI apps) count as one, and a changed address counts as new. Our own checks are left out.", behaviour: { scanner: "known crawler, 4 or more paid endpoints in a day, or repeated price requests without input", looked: "read a guide or asked one or two prices, without input", askedWithInput: "asked a price with real input but did not pay", used: "used a free check, /ask or an MCP tool", triedToPay: "sent a payment that did not go through", paid: "paid" }, ...(await (await zb.get(zb.idFromName("hepsi")).fetch("https://z/ozet")).json()) }, 200, { "cache-control": "public, max-age=300" }); }
+    catch { return json(c, { error: "not available right now", retryable: true }, 503); }
   });
   app.get("/funnel", async (c) => json(c, { note: "Daily aggregate request counts per funnel step (no IPs, addresses or bodies). lite = free verdict served; paywall402 = payment terms returned to an unpaid call; paid = paid call served; clients = step by coarse client class from the User-Agent (x402Client, crawler, script, browser, none, other; the UA itself is not stored); paidError/liteError/invalidInput paths carry method and HTTP status; wrongMethod = GET/HEAD on a POST-only tool; ownLiveCheck = the operator's daily health check, not customers. Since 1.20.1 guarded swaps (/swap/guarded, /sol/swap/guarded) are counted as swapAllow / swapFlag / swapBlock / swapInvalid / swapLimited / swapError, and quotedUsd sums the quoted USD size of allowed swaps per path (quotes, not executed trades). Since 1.13.6 events are batched per worker instance (~20 s) and, once the day passes 60 KV writes, high-volume steps (paywall402, discovery, wrongMethod) are sampled and re-weighted (sampled: true = those counts are estimates); lite, paid, paymentRejected, invalidInput and error steps are always counted exactly. Counts stop at a daily write cap (capped: true).", days: await huniOku(c.env?.WATCH_KV, 14) }));
 
@@ -1695,10 +1706,11 @@ export function uygulamaKur(ay) {
     try {
       const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl,
         denemeHakki: async () => { const k = await ipSiniri(kv, "mcp:" + ip, MCP_DENEME); return k.ok && !(await ipSiniri(kv, "mcp-genel", MCP_GENEL)).ok ? { ok: false, remaining: 0 } : k; },
-        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
+        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
       });
       if (r.body === null) return c.body(null, r.status);
       if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown"} ${r.sonuc}` : "mcp connect");
+      if (govde?.method === "tools/call" && /^(trial|free|paid)$/.test(r.sonuc)) c.set("mcpKullanim", true);
       if (govde?.method === "tools/call") console.log("MCP_CALL", JSON.stringify({ tool: mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown", error: !!r.body.result?.isError }));
       return json(c, r.body, r.status);
     } catch (e) { console.error("MCP_FAILED", String(e.message || e)); return json(c, { jsonrpc: "2.0", id: govde?.id ?? null, error: { code: -32603, message: "Internal error" } }, 500, { "X-Error-Stage": "internal" }); }

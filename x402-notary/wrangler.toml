@@ -20,6 +20,15 @@ SOLANA_PAY_TO = "3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C"
 binding = "WATCH_KV"
 id = "02e1ba00017641749fccd93ced8538e7"
 
+# Visitor counting without IP addresses (src/ziyaret.js): keyed codes, deleted after 30 days, only totals are published.
+[[durable_objects.bindings]]
+name = "ZIYARET"
+class_name = "Ziyaret"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ziyaret"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]
