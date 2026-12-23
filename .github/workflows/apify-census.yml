@@ -1,0 +1,12 @@
+name: Apify store census
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: node arastirma/apify-sayim.mjs && python3 arastirma/apify-ozet.py
+      - uses: actions/upload-artifact@v4
+        with: { name: apify, path: apify.json, retention-days: 7 }
