@@ -17,7 +17,7 @@ One shared set of 34 tools, five ways to plug in:
 Most used: `agi_find` + `agi_buy` (Find & Buy), `agi_agent_check` (counterparty record), `agi_verify_seller` (Verified Seller), `agi_token_check`, `agi_tx_check`, `agi_guarded_swap`. ERC-8004 agent #1240547 on Base.
 
 
-**One page for everything:** [agichainai-notary.aslanklc04.workers.dev](https://agichainai-notary.aslanklc04.workers.dev/platform) lists every paid service with its price and an example. Agents can read [catalog.json](https://agichainai-notary.aslanklc04.workers.dev/catalog.json). Any MCP client can connect to `https://agichainai-notary.aslanklc04.workers.dev/mcp` (nine tools, no key, 5 free trial calls a day). New: company profile from a domain ($0.02), job search ($0.005 per call) and company hiring data ($0.01) from about 5,000 company career sites, rebuilt daily.
+**One page for everything:** [agichainai-notary.aslanklc04.workers.dev](https://agichainai-notary.aslanklc04.workers.dev/platform) lists every paid service with its price and an example. Agents can read [catalog.json](https://agichainai-notary.aslanklc04.workers.dev/catalog.json). For agents only: [`GET /agent`](https://agichainai-notary.aslanklc04.workers.dev/agent) is the whole platform as one JSON file, and `GET /ask?need=<plain words>` (free) returns a request that is ready to send. Any MCP client can connect to `https://agichainai-notary.aslanklc04.workers.dev/mcp` (nine tools, no key, 5 free trial calls a day). New: company profile from a domain ($0.02), job search ($0.005 per call) and company hiring data ($0.01) from about 5,000 company career sites, rebuilt daily.
 
 ## Borrow against BTC/ETH without selling (free tools)
 

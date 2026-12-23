@@ -1,4 +1,5 @@
 // Platform kataloğu: adlar ve örnekler burada, fiyat ve yöntem OpenAPI'den gelir (tek kaynak, sapma olmaz).
+import { girdiSemasi } from "./ajan.js";
 export const GRUPLAR = [["data", "Data"], ["trust", "Check who you pay"], ["safety", "Check before you sign or trade"], ["work", "Buy from any seller"], ["tools", "Agent tools"]];
 // yol: [grup, ad, ne işe yarar, örnek (sorgu dizesi ya da gövde), ücretsiz sürüm]
 const U = {
@@ -36,8 +37,8 @@ export function katalogKur(oa, kok) {
     const m = oa.paths[yol]; if (!m) continue;
     const y = m.get?.["x-payment-info"] ? "get" : Object.keys(m).find((k) => m[k]["x-payment-info"]); if (!y) continue;
     const [group, name, does, ornek, ucretsiz] = u, dize = typeof ornek === "string";
-    services.push({ id: m[y].operationId, group, name, does, method: y.toUpperCase(), url: kok + yol, price: fiyat(m[y]["x-payment-info"].price), example: dize ? { url: kok + yol + ornek } : { url: kok + yol, body: ornek }, ...(ucretsiz ? { free: kok + ucretsiz } : {}) });
+    services.push({ id: m[y].operationId, group, name, does, method: y.toUpperCase(), url: kok + yol, price: fiyat(m[y]["x-payment-info"].price), inputSchema: girdiSemasi(m[y]), example: dize ? { url: kok + yol + ornek } : { url: kok + yol, body: ornek }, ...(ucretsiz ? { free: kok + ucretsiz } : {}) });
   }
-  return { name: "AGIChainAI", currency: "USDC", network: "Base (eip155:8453)", payment: "x402 v2, scheme exact", account: "none needed", mcp: kok + "/mcp", schemas: kok + "/openapi.json", groups: GRUPLAR.map(([id, name]) => ({ id, name })), services };
+  return { name: "AGIChainAI", currency: "USDC", network: "Base (eip155:8453)", payment: "x402 v2, scheme exact", account: "none needed", ask: kok + "/ask?need=", agentGuide: kok + "/agent", mcp: kok + "/mcp", schemas: kok + "/openapi.json", groups: GRUPLAR.map(([id, name]) => ({ id, name })), services };
 }
 export const katalogYollari = Object.keys(U);
