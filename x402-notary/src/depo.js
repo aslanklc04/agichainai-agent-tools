@@ -10,6 +10,7 @@ export class Depo {
     if (op === "get") { const r = [...this.sql.exec("SELECT v, b FROM d WHERE k=?", k)][0]; if (!r) return { var: false }; return { var: true, v: r.b !== null && r.b <= simdi ? null : r.v }; }
     if (op === "put") { this.sql.exec("INSERT INTO d VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, b=excluded.b", k, v ?? null, b ?? null); return { ok: true }; }
     if (op === "list") return { L: [...this.sql.exec("SELECT k, v IS NULL s, b FROM d WHERE k >= ? AND k < ? ORDER BY k", k, k + "\uffff")].map((r) => [r.k, r.s || (r.b !== null && r.b <= simdi) ? 1 : 0, r.b]) };
+    if (op === "degerler") return { L: [...this.sql.exec("SELECT k, CASE WHEN b IS NOT NULL AND b <= ? THEN NULL ELSE v END v FROM d WHERE k >= ? AND k < ? ORDER BY k", simdi, k, k + "\uffff")].map((r) => [r.k, r.v]) };
     throw new Error("bilinmeyen işlem");
   }
   async fetch(ist) { return Response.json(this.islem(await ist.json())); }
@@ -22,6 +23,12 @@ export function depoKv(ns, eski) {
     async get(k, tip) { const r = await cagir({ op: "get", k }), v = r.var ? r.v : await eski.get(k); return v !== null && v !== undefined && (tip === "json" || tip?.type === "json") ? JSON.parse(v) : v ?? null; },
     async put(k, v, s = {}) { v = String(v); if (v.length * 3 > AZAMI && new TextEncoder().encode(v).length > AZAMI) throw new Error("value too large"); await cagir({ op: "put", k, v, b: s.expiration ? Math.floor(s.expiration) : s.expirationTtl ? an() + Math.floor(s.expirationTtl) : null }); },
     async delete(k) { await cagir({ op: "put", k, v: null, b: an() + UZUN }); try { await eski.delete(k); } catch {} },
+    /** Önekli bütün değerler: buradakiler tek çağrıda, KV'de kalan eskiler toplu okunur (tek tek get çok yavaştı). */
+    async degerler(prefix) {
+      const { L } = await cagir({ op: "degerler", k: prefix }), bizde = new Set(L.map((x) => x[0])), ad = []; let cursor;
+      do { const e = await eski.list({ prefix, ...(cursor ? { cursor } : {}) }); ad.push(...e.keys.map((x) => x.name).filter((x) => !bizde.has(x))); cursor = e.list_complete ? null : e.cursor; } while (cursor);
+      return [...L.map((x) => x[1]), ...(await Promise.all(ad.map((x) => eski.get(x))))].filter((x) => x !== null && x !== undefined);
+    },
     async list({ prefix = "", cursor, limit } = {}) {
       const { L } = await cagir({ op: "list", k: prefix }), bizde = new Set(L.map((x) => x[0])), e = await eski.list({ prefix, ...(cursor ? { cursor } : {}), ...(limit ? { limit } : {}) });
       return { ...e, keys: [...(cursor ? [] : L.filter((x) => !x[1]).map(([name, , b]) => ({ name, ...(b ? { expiration: b } : {}) }))), ...e.keys.filter((x) => !bizde.has(x.name))] };

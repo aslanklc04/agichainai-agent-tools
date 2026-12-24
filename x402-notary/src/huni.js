@@ -189,33 +189,34 @@ async function odemeOlayiYaz(kv, g, olay, simdiMs) {
 export function huniSifirla() { tampon.gunler = new Map(); tampon.soz = null; tampon.adet = 0; tampon.bilinenYazma = new Map(); odemeSayac.clear(); }
 
 export async function huniOku(kv, gunSayisi = 14, simdiMs = Date.now()) {
-  const gunler = [];
-  for (let i = 0; i < gunSayisi; i++) {
+  // Günler birlikte okunur; biten günün ödeme olayları bir kez toplanıp "fz:" kaydında saklanır.
+  return Promise.all(Array.from({ length: gunSayisi }, async (_, i) => {
     const g = gun(simdiMs - i * 86400000);
     let k = null;
     if (kv) { try { k = JSON.parse((await kv.get("f:" + g)) || "null"); } catch { k = null; } }
     // Merge the per-event payment keys of the day (see odemeOlayiYaz).
     if (kv?.list) {
       try {
-        let imlec, ek = 0;
-        do {
-          const l = await kv.list({ prefix: "fx:" + g + ":", cursor: imlec });
-          for (const a of l.keys) { try { const o = JSON.parse((await kv.get(a.name)) || "null"); if (o) { if (!k) k = bosOzet(); topla(k, o); ek++; } } catch {} }
-          imlec = l.list_complete ? null : l.cursor;
-        } while (imlec);
-        if (k && ek) k.paymentEvents = ek;
+        let z = i > 0 ? JSON.parse((await kv.get("fz:" + g)) || "null") : null;
+        if (!z) {
+          const D = []; z = { ...bosOzet(), n: 0 };
+          if (kv.degerler) D.push(...(await kv.degerler("fx:" + g + ":")));
+          else { let imlec; do { const l = await kv.list({ prefix: "fx:" + g + ":", cursor: imlec }); for (const a of l.keys) D.push(await kv.get(a.name)); imlec = l.list_complete ? null : l.cursor; } while (imlec); }
+          for (const d of D) { try { const o = JSON.parse(d || "null"); if (o) { topla(z, o); z.n++; } } catch {} }
+          if (i > 0 && kv.degerler) await kv.put("fz:" + g, JSON.stringify(z), { expirationTtl: 120 * 86400 });
+        }
+        if (z.n) { if (!k) k = bosOzet(); topla(k, z); k.paymentEvents = z.n; }
       } catch {}
     }
     let m = null; if (kv) { try { m = JSON.parse((await kv.get("fm:" + g)) || "null"); } catch {} }
     if (kv) { try { const c = JSON.parse((await kv.get("fc:" + g)) || "null"); if (c) { m ||= { uses: {}, writes: 0 }; m.uses["mcp connect"] = (m.uses["mcp connect"] || 0) + (c.uses["mcp connect"] || 0); } } catch {} }
-    gunler.push({ date: g, ...(m ? { newServiceUse: m.uses, newServiceUseCapped: m.writes >= KULLANIM_TAVANI } : {}), ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) });
-  }
-  return gunler;
+    return { date: g, ...(m ? { newServiceUse: m.uses, newServiceUseCapped: m.writes >= KULLANIM_TAVANI } : {}), ...(k ? { steps: k.steps, paths: k.paths, clients: k.clients || {}, quotedUsd: k.quotedUsd || {}, ownLiveCheck: k.self, capped: !!k.capped, sampled: !!k.sampled, kvWrites: k.writes || 0, events: k.events ?? null, paymentEvents: k.paymentEvents || 0 } : { steps: {} }) };
+  }));
 }
 
 // 1.28.2: yeni ürünlerin gerçek kullanımı (MCP araç çağrıları ve ücretsiz sayımlar) ayrı günlük kayıtta tutulur.
 // Ortak kayıt botların 402 istekleriyle dolunca bunlar hiç görünmüyordu (22 Aralık). Yalnız sabit araç adları ve sonuç kelimeleri saklanır.
-export const KULLANIM_TAVANI = 100;
+export const KULLANIM_TAVANI = 2000; // KV sınırı kalktı (src/depo.js)
 export async function kullanimSay(kv, ne, ua, simdiMs = Date.now()) {
   if (!kv || /agichainai-live-check/i.test(ua || "")) return false;
   // Bağlantılar (çoğu dizin ve sağlık yoklaması) ayrı kayıtta: araç kullanımının yerini doldurmasınlar.

@@ -19,4 +19,4 @@ jobs:
         run: |
           case "$URL" in https://*) ;; *) echo "only https"; exit 1;; esac
           curl -s -m 60 -o body.txt -w 'HTTP %{http_code} in %{time_total}s\n' "$URL"
-          head -c 4000 body.txt; echo
+          head -c 30000 body.txt; echo

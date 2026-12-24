@@ -11,4 +11,8 @@ kotaDolu = true; await kv.delete("w:1"); assert.equal(await kv.get("w:1"), null)
 await kv.put("w:3", "x", { expiration: 1000 }); assert.equal(await kv.get("w:3"), null); assert.deepEqual(await ad("w:"), ["w:2"]);
 await assert.rejects(kv.put("b", "x".repeat(2_000_000)));
 for (let i = 0; i < 3000; i++) await kv.put("n:" + i, "1"); assert.equal((await ad("n:")).length, 3000);
+assert.equal((await kv.degerler("n:")).length, 3000); E.set("dd:eski", "e"); await kv.put("dd:yeni", "y"); await kv.put("dd:gecmis", "z", { expiration: 1000 }); assert.deepEqual((await kv.degerler("dd:")).sort(), ["e", "y"]);
+// /funnel: biten gün bir kez toplanır, sonra kayıttan okunur; sayılar aynı kalır
+const { huniTopla, huniOku, huniSifirla } = await import("../src/huni.js"); huniSifirla(); const T = Date.parse("2026-12-24T12:00:00Z"), dun = T - 864e5, o = { path: "/base/gas", status: 402, odemeli: true, ua: "x402/1", method: "GET" };
+await huniTopla(kv, o, dun); await huniTopla(kv, o, dun); const b1 = (await huniOku(kv, 3, T))[1], b2 = (await huniOku(kv, 3, T))[1]; assert.equal(b1.paymentEvents, 2); assert.deepEqual(b1, b2); assert.ok(await kv.get("fz:2026-12-23"));
 console.log("depo: tamam");
