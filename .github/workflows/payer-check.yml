@@ -7,4 +7,4 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - run: node arastirma/etkilesim.mjs
+      - run: npm install --no-save viem >/dev/null 2>&1; node arastirma/etkilesim.mjs
