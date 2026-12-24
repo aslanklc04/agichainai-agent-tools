@@ -72,7 +72,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.38.1";
+export const SURUM = "1.38.2";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
 const kurOku = async (f) => { if (kurB && Date.now() - kurB.t < 6e5) return kurB.k; try { const [ETH, BTC] = await Promise.all([fiyatAl("ETH", f), fiyatAl("BTC", f)]); kurB = { t: Date.now(), k: { ETH, BTC, at: new Date().toISOString() } }; return kurB.k; } catch { return kurB && Date.now() - kurB.t < 36e5 ? kurB.k : null; } };
 
@@ -323,7 +323,7 @@ export function uygulamaKur(ay) {
     const bas = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"), d = c.res.status, baska = d === 402 && kasaAcik(c) && !BAKIYESIZ.test(c.req.path); if (!UCRETLI.has(c.req.path) || !((d === 402 && ((bas && sonRed) || baska)) || d === 400) || !/json/.test(c.res.headers.get("content-type") || "")) return;
     try {
       const j = await c.res.clone().json(); if (!j || typeof j !== "object" || Array.isArray(j)) return;
-      if (d === 402) { if (bas && sonRed) j.refused = redAcikla(bas, sonSart, sonRed); if (baska) j.payAnotherWay = { coins: "ETH, USDT, cbBTC or most other tokens on Base", request: { method: "POST", url: ay.publicUrl + "/pay/start", body: { usd: 1, payWith: "ETH" } }, then: "Send the AGI-KEY header with each call.", details: ay.publicUrl + "/pay" }; }
+      if (d === 402) { if (bas && sonRed) j.refused = redAcikla(bas, sonSart, sonRed); if (baska) j.payAnotherWay = { coins: "ETH, USDT, cbBTC or most other tokens on Base" + (ay.solanaRpc ? "; SOL, USDC or USDT on Solana" : ""), request: { method: "POST", url: ay.publicUrl + "/pay/start", body: { usd: 1, payWith: "ETH" } }, then: "Send the AGI-KEY header with each call.", details: ay.publicUrl + "/pay" }; }
       else { const k = (await katalogAl()).services.find((x) => x.url === ay.publicUrl + c.req.path); if (!k) return; j.charged = false; j.method ??= k.method; j.example ??= k.example; j.inputSchema ??= k.inputSchema; }
       const h = new Headers(c.res.headers); h.delete("content-length"); c.res = new Response(JSON.stringify(j), { status: d, headers: h });
     } catch {}
@@ -552,7 +552,7 @@ export function uygulamaKur(ay) {
       ...Object.entries(KALICI).filter(([, a]) => a.dox).map(([y, a]) => `- POST ${y} -> ${a.kisa}. ${a.fiyat}`),
       "- POST /square/do {key, action} -> inbox, contacts, rooms, offers, deliveries, ratings. Free",
       "",
-      ...(ay.yukleme ? ["- No x402 wallet? Prepay in BTC, ETH, USDC or USDT: GET /pay, then send the AGI-KEY header"] : []),
+      ...(ay.yukleme ? [`- No x402 wallet? Prepay in ETH, USDC, USDT, ${ay.solanaRpc ? "SOL, " : ""}cbBTC or WBTC: GET /pay, then send the AGI-KEY header`] : []),
       "- Start here, free: GET /ask?need=<plain words> -> a request ready to send. Everything in one JSON: GET /agent",
       "- MCP server with these tools (5 free trial calls a day): " + ay.publicUrl + "/mcp",
       "",
@@ -1853,7 +1853,7 @@ export function uygulamaKur(ay) {
   });
   // ───────── Platform: tek sayfa + makine okunur katalog (fiyatlar OpenAPI'den gelir, elle yazılmaz) ─────────
   let katalogB = null;
-  const kurlu = async (k) => { const r = await kurOku(ay.toolFetch || ((u, i) => fetch(u, i))); return { ...k, prices: "in USDC", accepts: ["USDC", ...(ay.yukleme ? ["ETH", "BTC (cbBTC, WBTC)", "USDT", "most Base tokens (we prepare the swap)"] : [])], ...(r ? { rates: { ETH_USD: r.ETH, BTC_USD: r.BTC, at: r.at }, services: k.services.map((x) => ({ ...x, ...(x.price.fixed ? { about: karsilik(x.price.fixed, r) } : {}) })) } : {}) }; };
+  const kurlu = async (k) => { const r = await kurOku(ay.toolFetch || ((u, i) => fetch(u, i))); return { ...k, prices: "in USDC", accepts: ["USDC", ...(ay.yukleme ? ["ETH", "BTC (cbBTC, WBTC)", "USDT", ...(ay.solanaRpc ? ["SOL"] : []), "most Base tokens (we prepare the swap)"] : [])], ...(r ? { rates: { ETH_USD: r.ETH, BTC_USD: r.BTC, at: r.at }, services: k.services.map((x) => ({ ...x, ...(x.price.fixed ? { about: karsilik(x.price.fixed, r) } : {}) })) } : {}) }; };
   const katalogAl = async () => (katalogB ||= katalogKur(await (await app.fetch(new Request(ay.publicUrl + "/openapi.json"))).json(), ay.publicUrl));
   app.get("/catalog.json", async (c) => json(c, { version: SURUM, ...(await kurlu(await katalogAl())) }, 200, { "cache-control": "public, max-age=600" }));
   const sayfaVer = async (c) => { c.header("cache-control", "public, max-age=300"); c.header("vary", "accept"); return c.html(platformSayfasi(await katalogAl(), ay.publicUrl)); };
