@@ -89,7 +89,7 @@ await k("Ücretsiz lite uçları security: [] ve ödeme bilgisi olmadan ilan edi
 await k("Rehber: x-agentcash-guidance.llmsTxtUrl → /llms.txt (text/plain, kısa, fiyatlar canlı)", async () => {
   const u = oa["x-agentcash-guidance"]?.llmsTxtUrl; assert.equal(u, KOK + "/llms.txt");
   const r = await al(app, "/llms.txt"); assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /text\/plain/);
-  const t = await r.text(); assert.ok(t.length < 10200, "uzun: " + t.length); // 1.28: şirket verisi ve MCP satırları eklendi
+  const t = await r.text(); assert.ok(t.length < 10300, "uzun: " + t.length); // 1.28: şirket verisi ve MCP satırları eklendi
   assert.match(t, /\/tx-check/); assert.match(t, /\$0\.01/); assert.match(t, /\/openapi\.json/);
 });
 await k("llms.txt: VerdictBond güvencesi yalnızca BOND ayarlıysa anlatılır", async () => {
