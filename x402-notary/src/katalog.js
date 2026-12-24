@@ -34,7 +34,9 @@ const U = {
   "/x402-test": ["tools", "Payment client test", "A real $0.001 payment that shows what the server received.", "", "/x402-test/check"],
 };
 const fiyat = (p) => (p.mode === "dynamic" ? { min: Number(p.min), max: Number(p.max) } : { fixed: Number(p.amount) });
-export const fiyatYaz = (p) => (p.fixed != null ? "$" + p.fixed : p.max > p.min ? `$${p.min} to $${p.max}` : "from $" + p.min);
+export const fiyatYaz = (p) => (p.fixed != null ? `${p.fixed} USDC` : p.max > p.min ? `${p.min} to ${p.max} USDC` : `from ${p.min} USDC`);
+/** Yaklaşık ETH ve BTC karşılığı (canlı kurla). */
+export const karsilik = (usd, k) => (k && usd > 0 ? { eth: Number((usd / k.ETH).toPrecision(3)), btc: Number((usd / k.BTC).toPrecision(3)) } : undefined);
 export function katalogKur(oa, kok) {
   const services = [];
   for (const [yol, u] of Object.entries(U)) {

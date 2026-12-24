@@ -15,11 +15,12 @@ import { odemeTeshis, baslikCoz, yerelDenetim } from "./istemcitest.js";
 import { mcpDenetle } from "./mcphazir.js";
 import { mcpHazirSayfasi } from "./mcphazir-sayfa.js";
 import { ara as ilanAra, say as ilanSay, sirket as ilanSirket, istek as ilanIstek } from "./ilan-ara.js";
-import { katalogKur } from "./katalog.js";
+import { katalogKur, karsilik } from "./katalog.js";
+import { COINLER } from "./cevir.js";
 import { olay as ziyaretOlayi } from "./ziyaret.js";
 import { ALETLER } from "./aletler.js";
 import { KALICI, hafizaOkuUc, hafizaSilUc, gorevUc } from "./ajanda.js";
-import { kasaKur, anahtarMi, ozetAl } from "./kasa.js";
+import { kasaKur, anahtarMi, ozetAl, fiyatAl } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
@@ -69,7 +70,9 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.34.1";
+export const SURUM = "1.35.0";
+let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
+const kurOku = async (f) => { if (kurB && Date.now() - kurB.t < 6e5) return kurB.k; try { const [ETH, BTC] = await Promise.all([fiyatAl("ETH", f), fiyatAl("BTC", f)]); kurB = { t: Date.now(), k: { ETH, BTC, at: new Date().toISOString() } }; return kurB.k; } catch { return kurB && Date.now() - kurB.t < 36e5 ? kurB.k : null; } };
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -315,10 +318,10 @@ export function uygulamaKur(ay) {
   // Kendini düzelten hatalar: reddedilen ödemede neden ve çözüm, yanlış girdide çalışan örnek ve şema aynı yanıtta gelir.
   app.use("*", async (c, next) => {
     await next();
-    const bas = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"), d = c.res.status; if (!UCRETLI.has(c.req.path) || !((d === 402 && bas && sonRed) || d === 400) || !/json/.test(c.res.headers.get("content-type") || "")) return;
+    const bas = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"), d = c.res.status, baska = d === 402 && kasaAcik(c) && !BAKIYESIZ.test(c.req.path); if (!UCRETLI.has(c.req.path) || !((d === 402 && ((bas && sonRed) || baska)) || d === 400) || !/json/.test(c.res.headers.get("content-type") || "")) return;
     try {
       const j = await c.res.clone().json(); if (!j || typeof j !== "object" || Array.isArray(j)) return;
-      if (d === 402) j.refused = redAcikla(bas, sonSart, sonRed);
+      if (d === 402) { if (bas && sonRed) j.refused = redAcikla(bas, sonSart, sonRed); if (baska) j.payAnotherWay = { coins: "ETH, USDT, cbBTC or most other tokens on Base", request: { method: "POST", url: ay.publicUrl + "/pay/start", body: { usd: 1, payWith: "ETH" } }, then: "Send the AGI-KEY header with each call.", details: ay.publicUrl + "/pay" }; }
       else { const k = (await katalogAl()).services.find((x) => x.url === ay.publicUrl + c.req.path); if (!k) return; j.charged = false; j.method ??= k.method; j.example ??= k.example; j.inputSchema ??= k.inputSchema; }
       const h = new Headers(c.res.headers); h.delete("content-length"); c.res = new Response(JSON.stringify(j), { status: d, headers: h });
     } catch {}
@@ -1789,7 +1792,7 @@ export function uygulamaKur(ay) {
     try { return json(c, await is(c, kasa(c), c.req.method === "POST" ? (await c.req.json().catch(() => ({}))) || {} : {})); }
     catch (e) { if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: !!e.tekrar, ...(e.ek || {}) }, e.durum || 400, e.tekrar ? { "Retry-After": "60" } : {}); if (!e.gecici) console.error("PAY_FAILED", String(e.message || e).slice(0, 200)); return json(c, { error: e.gecici ? e.message : "This could not be done right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   };
-  app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
+  app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, anyToken: { what: "No USDC, USDT, ETH or cbBTC? Name another coin you hold on Base in payWith. We prepare the transactions: they swap it on Uniswap and pay the exact amount. You only sign.", body: { usd: 5, payWith: "EURC", from: "0xYourWallet" }, knownSymbols: Object.keys(COINLER), otherTokens: "give the token address" }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
   app.post("/pay/start", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "yukleme", 20, 500); if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
   app.post("/pay/confirm", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "onay", 100, 3000); if (!l.ok) throw Object.assign(new Error("too many confirmations today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.onayla(g, c.req.header("AGI-KEY")); }));
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
@@ -1821,8 +1824,9 @@ export function uygulamaKur(ay) {
   });
   // ───────── Platform: tek sayfa + makine okunur katalog (fiyatlar OpenAPI'den gelir, elle yazılmaz) ─────────
   let katalogB = null;
+  const kurlu = async (k) => { const r = await kurOku(ay.toolFetch || ((u, i) => fetch(u, i))); return { ...k, prices: "in USDC", accepts: ["USDC", ...(ay.yukleme ? ["ETH", "BTC (cbBTC, WBTC)", "USDT", "most Base tokens (we prepare the swap)"] : [])], ...(r ? { rates: { ETH_USD: r.ETH, BTC_USD: r.BTC, at: r.at }, services: k.services.map((x) => ({ ...x, ...(x.price.fixed ? { about: karsilik(x.price.fixed, r) } : {}) })) } : {}) }; };
   const katalogAl = async () => (katalogB ||= katalogKur(await (await app.fetch(new Request(ay.publicUrl + "/openapi.json"))).json(), ay.publicUrl));
-  app.get("/catalog.json", async (c) => json(c, { version: SURUM, ...(await katalogAl()) }, 200, { "cache-control": "public, max-age=600" }));
+  app.get("/catalog.json", async (c) => json(c, { version: SURUM, ...(await kurlu(await katalogAl())) }, 200, { "cache-control": "public, max-age=600" }));
   const sayfaVer = async (c) => { c.header("cache-control", "public, max-age=300"); c.header("vary", "accept"); return c.html(platformSayfasi(await katalogAl(), ay.publicUrl)); };
   app.get("/platform", sayfaVer);
   // ───────── Yalnız ajanlar için: /agent (tek JSON kılavuz) ve /ask (ihtiyaç → hazır istek). /platform'a dokunmaz. ─────────

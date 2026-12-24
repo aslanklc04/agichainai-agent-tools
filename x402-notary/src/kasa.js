@@ -2,6 +2,7 @@
 // Bakiye yalnız kendi hizmetlerimizde kullanılır; başkasına aktarılamaz, geri çekilemez. Müşteri anahtarı saklanmaz, yalnız SHA-256 özeti durur.
 // Ödeme eşleştirme: her faturanın tutarı benzersizdir (son haneler), bu yüzden zincirde görülen başkasına ait bir işlem sahiplenilemez.
 import { formatUnits } from "viem/utils";
+import { odemeIslemi, coinBul, COINLER, USDC } from "./cevir.js";
 export const SURE_DK = 60, SAKLA_GUN = 7, AZAMI_USD = 100;
 const S = (sembol, ondalik, kontrat, asgari, ek = {}) => ({ sembol, ondalik, kontrat, asgari, ...ek });
 export const AGLAR = {
@@ -82,11 +83,14 @@ export function kasaKur({ cag, alicilar, okur, ethOkur, fetchFn = (u, i) => fetc
   return {
     secenekler,
     async basla(g, anahtar) {
+      const ile = String(g.payWith || "").trim(), yerli = { ETH: "ETH", USDC: "USDC", USDT: "USDT", BTC: "BTC", CBBTC: "BTC" }[ile.toUpperCase()]; if (ile && g.network && String(g.network).toLowerCase() !== "base") throw kul("payWith works on Base; leave network out");
+      if (yerli) g = { ...g, network: "base", asset: yerli }; else if (ile) { if (!coinBul(ile)) throw Object.assign(kul("payWith must be a token address on Base or a known symbol"), { ek: { known: Object.keys(COINLER) } }); g = { ...g, network: "base", asset: "USDC" }; }
       const ag = String(g.network || "base").toLowerCase(), k = String(g.asset || "USDC").toUpperCase(), v = Object.hasOwn(AGLAR, ag) && Object.hasOwn(AGLAR[ag].V, k) ? AGLAR[ag].V[k] : null; if (!v || !alici(ag)) throw Object.assign(kul("unknown network or asset"), { ek: { options: secenekler() } });
       const usd = Number(g.usd); if (!(usd >= v.asgari && usd <= AZAMI_USD) || !Number.isInteger(Math.round(usd * 1e4) / 100)) throw kul(`usd must be between ${v.asgari} and ${AZAMI_USD} for this asset, with at most two decimals`);
       if (anahtar && !anahtarMi(anahtar)) throw kul("the AGI-KEY header is not a valid key", "bad_key"); const yeni = anahtar ? null : anahtarUret(), sahip = await ozetAl(anahtar || yeni), fiyat = v.fiyat ? await fiyatAl(v.fiyat, fetchFn) : null, T = tutarlar(v, Math.round(usd * 1e6), fiyat);
       const f = await cag("ac", { sahip, ag, varlik: k, taban: String(T.taban), birim: String(T.birim), ekSinir: T.ekSinir, fiyat }); if (f?.hata || !f?.tutar) throw gec("Too many open payments for this amount.");
-      return { paymentId: f.id, ...(yeni ? { key: yeni, keyNote: "Shown once and not stored by us. Anyone with this key can spend the balance. We cannot restore a lost key." } : {}), send: { network: ag, asset: v.sembol, contract: v.kontrat, to: alici(ag), amount: formatUnits(BigInt(f.tutar), v.ondalik), amountBaseUnits: f.tutar, ...(v.not ? { note: v.not } : {}) }, creditUsd: degerMikro(v, f.tutar, fiyat) / 1e6, expiresAt: new Date(Date.now() + SURE_DK * 6e4).toISOString(), rules: ["Send exactly this amount: the last digits identify your payment.", "Send it straight from your own wallet, not from an exchange that takes its fee out of the amount.", "The balance is for AGIChainAI services only. It cannot be withdrawn or moved to someone else."], next: { method: "POST", url: kok + "/pay/confirm", headers: { "AGI-KEY": "your key" }, body: { paymentId: f.id, tx: "transaction id" } } };
+      const cevir = ile && !yerli ? await odemeIslemi({ coin: ile, tutar: f.tutar, alici: alici(ag), sahip: g.from }, okur).catch((e) => { throw e.kullanici ? e : gec("The swap could not be prepared right now."); }) : null;
+      return { paymentId: f.id, ...(cevir ? { payWith: cevir } : {}), ...(yeni ? { key: yeni, keyNote: "Shown once and not stored by us. Anyone with this key can spend the balance. We cannot restore a lost key." } : {}), send: { network: ag, asset: v.sembol, contract: v.kontrat, to: alici(ag), amount: formatUnits(BigInt(f.tutar), v.ondalik), amountBaseUnits: f.tutar, ...(v.not ? { note: v.not } : {}) }, creditUsd: degerMikro(v, f.tutar, fiyat) / 1e6, expiresAt: new Date(Date.now() + SURE_DK * 6e4).toISOString(), rules: ["Send exactly this amount: the last digits identify your payment.", "Send it straight from your own wallet, not from an exchange that takes its fee out of the amount.", "The balance is for AGIChainAI services only. It cannot be withdrawn or moved to someone else."], next: { method: "POST", url: kok + "/pay/confirm", headers: { "AGI-KEY": "your key" }, body: { paymentId: f.id, tx: "transaction id" } } };
     },
     async onayla(g, anahtar) {
       if (!anahtarMi(anahtar)) throw kul("send your key in the AGI-KEY header", "bad_key", 401); const sahip = await ozetAl(anahtar), f = await cag("oku", { id: String(g.paymentId || ""), sahip }); if (!f) throw kul("no such payment for this key; unpaid requests are deleted after 7 days", "no_match", 404);
