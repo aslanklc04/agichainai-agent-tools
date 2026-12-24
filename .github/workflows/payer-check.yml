@@ -1,10 +1,11 @@
 name: Payer check
-on: { workflow_dispatch: {} }
+on: { workflow_dispatch: { inputs: { betik: { default: "etkilesim", required: true, description: "etkilesim veya agi-durum" } } } }
 permissions: { contents: read }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v5
-      - run: npm install --no-save viem >/dev/null 2>&1; node arastirma/etkilesim.mjs
+      - env: { B: "${{ inputs.betik }}" }
+        run: npm install --no-save viem >/dev/null 2>&1; case "$B" in etkilesim|agi-durum) node "arastirma/$B.mjs";; esac
