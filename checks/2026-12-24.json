@@ -1,14 +1,14 @@
 {
-  "at": "2026-12-24T07:38:41.880Z",
+  "at": "2026-12-24T12:22:58.292Z",
   "http": {
     "worker /status": {
       "status": 200,
-      "ms": 499,
+      "ms": 456,
       "len": 279,
       "body": {
         "ok": true,
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
-        "version": "1.32.3",
+        "version": "1.36.1",
         "facilitator": "coinbase-cdp",
         "notaryRecords": 3,
         "lastSettlement": null,
@@ -20,7 +20,7 @@
     },
     "worker /verdicts/stats": {
       "status": 200,
-      "ms": 584,
+      "ms": 1032,
       "len": 1061,
       "body": {
         "serviceWallet": "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6",
@@ -64,45 +64,45 @@
     },
     "worker /openapi.json": {
       "status": 200,
-      "ms": 39,
-      "len": 42610,
+      "ms": 36,
+      "len": 57317,
       "body": {
-        "version": "1.32.3",
-        "paths": 48
+        "version": "1.36.1",
+        "paths": 61
       }
     },
     "worker /llms.txt": {
       "status": 200,
-      "ms": 35,
-      "len": 7776,
+      "ms": 40,
+      "len": 8781,
       "mentionsBond": true
     },
     "worker /registry": {
       "status": 200,
-      "ms": 32,
+      "ms": 31,
       "len": 1208
     },
     "worker POST /borrow/alerts (empty body → 400)": {
       "status": 400,
-      "ms": 275,
+      "ms": 616,
       "len": 28,
       "body": "{\"error\":\"address required\"}"
     },
     "worker POST /tx-check/lite": {
       "status": 200,
-      "ms": 691,
+      "ms": 1063,
       "len": 221,
-      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-24T07:38:44.009Z\"}"
+      "body": "{\"verdict\":\"BLOCK\",\"findings\":[\"SIMULATION_REVERTS\"],\"full\":\"POST https://agichainai-notary.aslanklc04.workers.dev/tx-check ($0.01: balance changes and reasons)\",\"remainingToday\":19,\"checkedAt\":\"2026-12-24T12:23:01.544Z\"}"
     },
     "worker POST /tx-check (402 probe)": {
       "status": 402,
-      "ms": 317,
-      "len": 3996,
+      "ms": 289,
+      "len": 4312,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/tx-check\",\"description\":\"Check a Base transaction BEFORE your agent signs it: simulated from your own wallet, returns ALLOW / WARN / BLOCK with balance changes, approvals given and why: approvals or NFT rights to a "
     },
     "worker /token-check/lite (AGI)": {
       "status": 200,
-      "ms": 1639,
+      "ms": 2131,
       "len": 652,
       "body": {
         "token": {
@@ -125,7 +125,7 @@
         },
         "v4Pools": [],
         "scamMemory": {
-          "updatedAt": "2026-12-23T10:58:04.235Z",
+          "updatedAt": "2026-12-24T11:10:57.925Z",
           "sameBytecodeRugs": 0
         },
         "full": "https://agichainai-notary.aslanklc04.workers.dev/token-check?token=0x77c444d787400be0DCE69626ef1234ce7E0CEE80",
@@ -136,13 +136,13 @@
     },
     "worker /route": {
       "status": 200,
-      "ms": 122,
+      "ms": 203,
       "len": 1107,
       "body": "{\"lastSettlementCatalogResponse\":{\"task\":\"web-extract\",\"zaman\":\"2026-12-18T22:42:35.850Z\",\"extensionResponses\":{\"bazaar\":{\"status\":\"processing\"}}},\"name\":\"AGIChainAI delivery-guaranteed router\",\"how\":\"POST /route/{task} with {\\\"input\\\": …, \\\"idempotencyKey\\\": \\\"optional\\\"}. The unpaid call returns 402 with the price. Pay with any x402 v2 client. You are charged only if a seller returns a valid result; if none does, your payment is never settled. The same idempotencyKey never charges twice.\",\"tasks\":{\"web-search\":{\"description\":\"Search the live web. Input {\\\"query\\\": \\\"...\\\"}. Output normalized.results[{title,url,snippet}].\",\"price\":\"$0.005003\",\"sellers\":2},\"web-extract\":{\"description\":\"Fetch a public web page as clean Markdown. Input {\\\"url\\\": \\\"https://...\\\"}. Output normalized.markdown.\",\"price\":\"$0.002300\",\"sellers\":4},\"token-price\":{\"description\":\"USD price of a crypto token by symbol. Input {\\\"symbol\\\": \\\"ETH\\\"}. Output normalized {symbol, usd}.\",\"price\":\"$0.002300\",\"sellers\":2}},\"note\":\"We pay the sellers from our own wallet and resell the validated result. We never hold your funds.\"}"
     },
     "worker /gift": {
       "status": 200,
-      "ms": 17,
+      "ms": 18,
       "len": 526,
       "body": {
         "contract": "0x755b6954d846bd5fa89648bbfbea7864a024824a",
@@ -154,7 +154,7 @@
     },
     "worker /x402/catalog": {
       "status": 200,
-      "ms": 912,
+      "ms": 1415,
       "len": 1568,
       "body": {
         "note": "Coinbase Bazaar catalog response from the last settled payment on each paid path (since 1.13.6). A path is indexed only when the facilitator accepts the catalog extension; a rejection reason shows here. No payer data.",
@@ -252,17 +252,17 @@
     },
     "worker /route/selftest": {
       "status": 200,
-      "ms": 191,
+      "ms": 352,
       "len": 1117,
       "body": "{\"durum\":\"done\",\"at\":\"2026-12-13T09:00:58.486Z\",\"note\":\"One-time operator self-test: sellers were paid from the service wallet; no agent was charged; not revenue.\",\"sonuc\":{\"web-search\":{\"status\":200,\"seller\":\"agentsearchhq-search\",\"attempts\":[{\"satici\":\"agentsearchhq-search\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Network Fees - Base Documentation\\\",\\\"url\\\":\\\"https://docs.base.org/specifications/transactions/network-fees\\\",\\\"snippet\\\":\\\"The minimum base fee for Base Mainnet is 5,000,000 wei (0.005 gwei). L2 execution fee of approximately $0.002 for a 200,000 gas transaction at an ETH price of ..\"},\"web-extract\":{\"status\":200,\"seller\":\"halowerk-extract\",\"attempts\":[{\"satici\":\"halowerk-extract\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"markdown\\\":\\\"This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\\\"}\"},\"token-price\":{\"status\":200,\"seller\":\"anchor-price\",\"attempts\":[{\"satici\":\"anchor-price\",\"odendi\":true,\"teslim\":true}],\"sample\":\"{\\\"symbol\\\":\\\"ETH\\\",\\\"usd\\\":1486.09}\"}}}"
     },
     "worker /x402/supported": {
       "status": 200,
-      "ms": 78,
+      "ms": 155,
       "len": 6456,
       "body": {
         "facilitator": "coinbase-cdp",
-        "checkedAt": "2026-12-24T07:38:47.242Z",
+        "checkedAt": "2026-12-24T12:23:05.983Z",
         "kinds": [
           {
             "x402Version": 1,
@@ -308,7 +308,7 @@
             "scheme": "upto",
             "network": "eip155:84532",
             "extra": {
-              "facilitatorAddress": "0x64cC42B1cE598e3aBcfBB64Df4688521DDBf1f0A"
+              "facilitatorAddress": "0x8F5cB67B49555E614892b7233CFdDEBFB746E531"
             }
           },
           {
@@ -344,7 +344,7 @@
             "scheme": "upto",
             "network": "eip155:8453",
             "extra": {
-              "facilitatorAddress": "0x97AcCe27D5069544480BDe0F04D9F47d7422a016"
+              "facilitatorAddress": "0xCA5e87f82B3FA093800e6ad67D621A427D79c70D"
             }
           },
           {
@@ -455,7 +455,7 @@
             "scheme": "upto",
             "network": "eip155:137",
             "extra": {
-              "facilitatorAddress": "0xa32cCda98ba7529705a059Bd2d213Da8de10d101"
+              "facilitatorAddress": "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44"
             }
           },
           {
@@ -482,7 +482,7 @@
             "scheme": "upto",
             "network": "eip155:42161",
             "extra": {
-              "facilitatorAddress": "0x42dd53906B49c202E8E934b059dc019E04634b00"
+              "facilitatorAddress": "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38"
             }
           },
           {
@@ -509,7 +509,7 @@
             "scheme": "upto",
             "network": "eip155:480",
             "extra": {
-              "facilitatorAddress": "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44"
+              "facilitatorAddress": "0xB87E1A2cc2B4643F2892768e80e41167F17C5860"
             }
           },
           {
@@ -536,7 +536,7 @@
             "scheme": "upto",
             "network": "eip155:4801",
             "extra": {
-              "facilitatorAddress": "0xCA5e87f82B3FA093800e6ad67D621A427D79c70D"
+              "facilitatorAddress": "0x68EFaFE862d89cE66dd3D7B07d5A3747A0871164"
             }
           },
           {
@@ -563,7 +563,7 @@
             "scheme": "upto",
             "network": "eip155:143",
             "extra": {
-              "facilitatorAddress": "0x4c934c63C786157Fefd990945b25eA60a0FB0205"
+              "facilitatorAddress": "0x64cC42B1cE598e3aBcfBB64Df4688521DDBf1f0A"
             }
           },
           {
@@ -589,45 +589,45 @@
         "signers": {
           "eip155:*": [
             "0x8F5cB67B49555E614892b7233CFdDEBFB746E531",
-            "0x97AcCe27D5069544480BDe0F04D9F47d7422a016",
-            "0xE72f0Af4CF41356d433723547F1412cA27FBB1B8",
             "0x4c934c63C786157Fefd990945b25eA60a0FB0205",
+            "0x68EFaFE862d89cE66dd3D7B07d5A3747A0871164",
+            "0xB87E1A2cc2B4643F2892768e80e41167F17C5860",
+            "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38",
+            "0xa32cCda98ba7529705a059Bd2d213Da8de10d101",
+            "0xE74817F4cDC15844314812B2271276E64e890fAE",
+            "0x42dd53906B49c202E8E934b059dc019E04634b00",
+            "0x8CDA367232d78c067116e3260da881d2da8ffa39",
+            "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44",
+            "0x59B7Ebc67a3d627FABAF06768c818638452Ae704",
+            "0x67B9CE703d9ce658d7C4ac3c289cEa112fE662Af",
+            "0xE72f0Af4CF41356d433723547F1412cA27FBB1B8",
+            "0xCA5e87f82B3FA093800e6ad67D621A427D79c70D",
             "0x64cC42B1cE598e3aBcfBB64Df4688521DDBf1f0A",
+            "0x14fDa13953Fc30428938E6BF950d036e77214e52",
             "0x2A89407a98A0732b7fD578c4E156B7166540EB5A",
             "0x68A96F41ff1e9F2E7b591A931A4AD224e7C07863",
-            "0x67B9CE703d9ce658d7C4ac3c289cEa112fE662Af",
-            "0xCA5e87f82B3FA093800e6ad67D621A427D79c70D",
-            "0xE74817F4cDC15844314812B2271276E64e890fAE",
-            "0x59B7Ebc67a3d627FABAF06768c818638452Ae704",
-            "0x8CDA367232d78c067116e3260da881d2da8ffa39",
-            "0xa32cCda98ba7529705a059Bd2d213Da8de10d101",
-            "0x68EFaFE862d89cE66dd3D7B07d5A3747A0871164",
-            "0x42dd53906B49c202E8E934b059dc019E04634b00",
-            "0xB87E1A2cc2B4643F2892768e80e41167F17C5860",
-            "0x93F6601151cCB08F333AB4B1CCcfb1e188c0bE44",
-            "0x772003A2E9c2cCC8af956870a37A66F64F8CEC38",
-            "0x625d8a65134079f8faAAc39a7947c73d93C6aC39",
-            "0x14fDa13953Fc30428938E6BF950d036e77214e52"
+            "0x97AcCe27D5069544480BDe0F04D9F47d7422a016",
+            "0x625d8a65134079f8faAAc39a7947c73d93C6aC39"
           ],
           "solana:*": [
-            "Hc3sdEAsCGQcpgfivywog9uwtk8gUBUZgsxdME1EJy88",
-            "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP",
             "D6ZhtNQ5nT9ZnTHUbqXZsTx5MH2rPFiBBggX4hY1WePM",
             "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb",
-            "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F"
+            "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F",
+            "Hc3sdEAsCGQcpgfivywog9uwtk8gUBUZgsxdME1EJy88",
+            "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
           ]
         }
       }
     },
     "worker /x402/agi-test (402 probe)": {
       "status": 402,
-      "ms": 89,
+      "ms": 167,
       "len": 634,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/x402/agi-test\",\"description\":\"TEST ONLY: verifies an AGI payment signature (Permit2) with the facilitator and never settles it. Nothing is charged.\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"100000000000000000000\",\"asset\":\"0x77c444d787400be0DCE69626ef1234ce7E0CEE80\",\"payTo\":\"0x0F3A5d0f1977c2b3863a6903eD18568C55700426\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"AGI\",\"version\":\"1\",\"assetTransferMethod\":\"permit2\"}}],\"note\":\"Test only: the signature is verified, never settled. Nothing is charged.\"}"
     },
     "worker POST /compress (402 probe)": {
       "status": 402,
-      "ms": 152,
+      "ms": 238,
       "len": 4132,
       "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://agichainai-notary.aslanklc04.workers.dev/compress\",\"description\":\"Süzgeç context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $0.01 USDC per call, or free (25/day) with a 30-day AGI pass.\",\"mimeType\":\"applica",
       "amount": "10000",
@@ -636,17 +636,17 @@
     },
     "worker POST /route/token-price (402 probe)": {
       "status": 402,
-      "ms": 147,
+      "ms": 238,
       "len": 2504
     },
     "site /": {
       "status": 200,
-      "ms": 188,
-      "len": 29454
+      "ms": 197,
+      "len": 19108
     },
     "site /borrow/": {
       "status": 200,
-      "ms": 96,
+      "ms": 217,
       "len": 8619,
       "riskText": {
         "fee2": true,
@@ -656,39 +656,39 @@
     },
     "site /exchange/": {
       "status": 200,
-      "ms": 126,
+      "ms": 148,
       "len": 36560
     },
     "site /bond/": {
       "status": 200,
-      "ms": 86,
+      "ms": 158,
       "len": 17342,
       "hasAddress": true
     },
     "site /exchange/uniswap.html": {
       "status": 200,
-      "ms": 101,
+      "ms": 251,
       "len": 25018
     },
     "site /exchange/aerodrome.html": {
       "status": 200,
-      "ms": 131,
+      "ms": 153,
       "len": 25598
     },
     "site /sitemap.xml": {
       "status": 200,
-      "ms": 135,
-      "len": 3484,
-      "urls": 24
+      "ms": 152,
+      "len": 3658,
+      "urls": 25
     },
     "site /exchange/config.js": {
       "status": 200,
-      "ms": 83,
+      "ms": 130,
       "len": 2398
     },
     "worker /agent-check/lite": {
       "status": 200,
-      "ms": 380,
+      "ms": 259,
       "len": 814,
       "body": {
         "verdict": "UNPROVEN"
@@ -696,22 +696,22 @@
     },
     "worker /agent-check (402 probe)": {
       "status": 402,
-      "ms": 84,
-      "len": 4289,
+      "ms": 129,
+      "len": 4605,
       "body": {}
     },
     "worker /sol/token-check/lite (BONK)": {
       "status": 200,
-      "ms": 483,
-      "len": 348,
+      "ms": 427,
+      "len": 347,
       "body": {
         "verdict": "SAFE"
       }
     },
     "worker /swap/guarded (AERO buy → ALLOW)": {
       "status": 200,
-      "ms": 6273,
-      "len": 7053,
+      "ms": 7333,
+      "len": 5071,
       "body": {
         "decision": "ALLOW",
         "fee": {
@@ -719,13 +719,13 @@
           "paidIn": "the token you receive"
         },
         "route": "Velora (ParaSwap) aggregator",
-        "amountInUsd": "15.48"
+        "amountInUsd": "15.60"
       }
     },
     "worker /swap/guarded (USDC buy → ALLOW)": {
       "status": 200,
-      "ms": 6275,
-      "len": 10190,
+      "ms": 7254,
+      "len": 2684,
       "body": {
         "decision": "ALLOW",
         "fee": {
@@ -738,8 +738,8 @@
     },
     "worker /swap/guarded (memory rug → BLOCK)": {
       "status": 200,
-      "ms": 1325,
-      "len": 556,
+      "ms": 2037,
+      "len": 554,
       "body": {
         "decision": "BLOCK",
         "fee": {
@@ -749,26 +749,26 @@
     },
     "worker /sol/swap/guarded (BONK buy → ALLOW)": {
       "status": 200,
-      "ms": 538,
-      "len": 1844,
+      "ms": 595,
+      "len": 1827,
       "body": {
         "decision": "ALLOW",
         "fee": {
           "bps": 0
         },
         "route": "Jupiter",
-        "amountInUsd": "0.596491818522249"
+        "amountInUsd": "0.60525348678395"
       }
     },
     "worker /borrow/quote": {
       "status": 200,
-      "ms": 422,
+      "ms": 502,
       "len": 1326,
       "body": {}
     },
     "worker /borrow/health": {
       "status": 200,
-      "ms": 161,
+      "ms": 549,
       "len": 641,
       "body": {}
     }
@@ -776,7 +776,7 @@
   "chain": {
     "blockTimeSec": 0.2,
     "blocksPerDay": 432000,
-    "block": 74537846,
+    "block": 74623159,
     "bond": {
       "agi": "1,000,000",
       "pendingWithdraw": "0",
@@ -927,18 +927,18 @@
     "geckoterminal": [
       {
         "name": "AGI / USDC 1%",
-        "reserveUsd": "168.9423461247",
+        "reserveUsd": "168.9521421114",
         "vol24h": "0.0"
       },
       {
         "name": "AGI / WETH 1%",
-        "reserveUsd": "143.1924",
+        "reserveUsd": "156.0215305571",
         "vol24h": "0.0"
       }
     ],
     "npmVersion": "0.15.0",
-    "npm last-week": 1932,
-    "npm last-month": 4923,
+    "npm last-week": 1956,
+    "npm last-month": 4715,
     "mcpRegistry": [
       "io.github.aslanklc04/agichainai-agent-tools 0.1.0",
       "io.github.aslanklc04/agichainai-agent-tools 0.10.0",
@@ -1169,7 +1169,7 @@
           {
             "url": "https://ontarioprotocol.com/api/x402/base/gas",
             "priceUsd": 0.0015,
-            "lastUpdated": "2026-12-23T07:30:40.624Z"
+            "lastUpdated": "2026-12-24T08:43:14.99Z"
           },
           {
             "url": "https://www.x402financialdata.com/base/gas",
@@ -1205,7 +1205,7 @@
         "AGIChainAI #8"
       ],
       "/compress": [
-        "compress tool output context #7",
+        "compress tool output context #8",
         "AGIChainAI #3"
       ],
       "/tx-check": [
@@ -1293,324 +1293,5 @@
     }
   },
   "problems": [],
-  "funnel": [
-    {
-      "date": "2026-12-24",
-      "newServiceUse": {
-        "mcp exchange_rates trial": 1,
-        "mcp list_services free": 2,
-        "mcp search_jobs trial": 1,
-        "mcp unknown free": 1,
-        "mcp connect": 100
-      },
-      "newServiceUseCapped": false,
-      "steps": {
-        "liteError": 8,
-        "paywall402": 2044,
-        "discovery": 433,
-        "borrowQuoteError": 1,
-        "free": 5,
-        "lite": 1,
-        "borrowHealthError": 1,
-        "paid": 1
-      },
-      "paths": {
-        "/tx-check/lite liteError POST 400": 2,
-        "/lp-lock paywall402": 334,
-        "/base/balance paywall402": 202,
-        "/base/price paywall402": 121,
-        "/route/web-search paywall402": 180,
-        "/route/token-price paywall402": 120,
-        "/exit-check/lite liteError GET 400": 1,
-        "/token-check paywall402": 207,
-        "/agent-check paywall402": 34,
-        "/tx-check paywall402": 191,
-        "/jobs/search paywall402": 1,
-        "/exit-guard paywall402": 5,
-        "/base/gas paywall402": 186,
-        "/exit-check paywall402": 98,
-        "/token-check/lite liteError GET 400": 3,
-        "/route/web-extract paywall402": 287,
-        "/mcp discovery": 325,
-        "/llms.txt discovery": 18,
-        "/ discovery": 2,
-        "/.well-known/x402 discovery": 42,
-        "/openapi.json discovery": 42,
-        "/domain/check paywall402": 1,
-        "/email/check paywall402": 1,
-        "/buy paywall402": 2,
-        "/company/contacts paywall402": 1,
-        "/company/profile paywall402": 1,
-        "/notarize paywall402": 36,
-        "/agent discovery": 4,
-        "/lp-watch paywall402": 4,
-        "/verify-seller paywall402": 16,
-        "/quick/token-check paywall402": 16,
-        "/borrow/quote borrowQuoteError": 1,
-        "/verify-seller free": 5,
-        "/x402-test/check lite": 1,
-        "/mcp-ready/check liteError GET 400": 1,
-        "/agent-check/lite liteError GET 400": 1,
-        "/borrow/health borrowHealthError": 1,
-        "/base/gas paid": 1
-      },
-      "clients": {
-        "liteError x402Client": 7,
-        "paywall402 other": 278,
-        "paywall402 crawler": 456,
-        "paywall402 x402Client": 1157,
-        "discovery other": 197,
-        "discovery crawler": 201,
-        "discovery x402Client": 3,
-        "paywall402 script": 137,
-        "liteError browser": 1,
-        "paywall402 browser": 16,
-        "discovery browser": 16,
-        "discovery none": 16,
-        "borrowQuoteError x402Client": 1,
-        "free x402Client": 2,
-        "lite x402Client": 1,
-        "borrowHealthError x402Client": 1,
-        "free other": 1,
-        "free crawler": 2,
-        "paid other": 1
-      },
-      "quotedUsd": {},
-      "ownLiveCheck": {
-        "discovery": 8,
-        "lite": 8,
-        "paywall402": 6,
-        "swapAllow": 6,
-        "swapBlock": 2,
-        "borrowQuote": 2,
-        "borrowHealth": 2
-      },
-      "capped": false,
-      "sampled": true,
-      "kvWrites": 269,
-      "events": 334,
-      "paymentEvents": 1
-    },
-    {
-      "date": "2026-12-23",
-      "newServiceUse": {
-        "mcp connect": 177,
-        "mcp search_jobs trial": 4,
-        "mcp company_hiring trial": 3,
-        "mcp unknown free": 1,
-        "mcp list_services free": 2,
-        "mcp count_jobs error": 1,
-        "mcp company_hiring badInput": 1,
-        "mcp company_profile trial": 2,
-        "mcp find_paid_service free": 1,
-        "mcp check_seller error": 1,
-        "mcp check_seller badInput": 1,
-        "mcp check_base_token badInput": 3,
-        "mcp check_transaction error": 2,
-        "jobs/check": 1
-      },
-      "newServiceUseCapped": true,
-      "steps": {
-        "paywall402": 2741,
-        "discovery": 865,
-        "wrongMethod": 21,
-        "free": 11,
-        "borrowQuoteError": 2,
-        "lite": 24,
-        "liteError": 22,
-        "borrowHealthError": 2,
-        "noMatch": 2
-      },
-      "paths": {
-        "/tx-check paywall402": 244,
-        "/route/web-search paywall402": 166,
-        "/base/balance paywall402": 309,
-        "/base/gas paywall402": 372,
-        "/token-check paywall402": 419,
-        "/mcp discovery": 627,
-        "/notarize wrongMethod": 5,
-        "/notarize paywall402": 111,
-        "/lp-lock paywall402": 283,
-        "/base/price paywall402": 123,
-        "/ discovery": 21,
-        "/route/token-price paywall402": 142,
-        "/route/web-extract paywall402": 381,
-        "/verify-seller free": 11,
-        "/verify-seller paywall402": 49,
-        "/.well-known/x402 discovery": 137,
-        "/agent-check paywall402": 4,
-        "/exit-check paywall402": 1,
-        "/exit-guard paywall402": 1,
-        "/jobs/search paywall402": 4,
-        "/lp-watch paywall402": 20,
-        "/borrow/quote borrowQuoteError": 2,
-        "/quick/agent-check paywall402": 32,
-        "/lp-watch wrongMethod": 16,
-        "/x402-test/check lite": 5,
-        "/llms.txt discovery": 16,
-        "/mcp-ready/check liteError GET 400": 2,
-        "/agent-check/lite liteError GET 400": 4,
-        "/borrow/health borrowHealthError": 2,
-        "/jobs/check liteError GET 400": 2,
-        "/tx-check/lite liteError POST 400": 5,
-        "/exit-check/lite liteError GET 400": 4,
-        "/token-check/lite liteError GET 400": 2,
-        "/jobs/check lite": 8,
-        "/sol/token-check paywall402": 16,
-        "/agent-check/lite lite": 3,
-        "/sol/token-check/lite lite": 3,
-        "/token-check/lite lite": 3,
-        "/tx-check/lite liteError GET 404": 3,
-        "/company/check lite": 2,
-        "/jobs/company noMatch": 1,
-        "/quick/find paywall402": 64,
-        "/company/profile noMatch": 1,
-        "/openapi.json discovery": 64
-      },
-      "clients": {
-        "paywall402 other": 530,
-        "paywall402 x402Client": 1386,
-        "paywall402 crawler": 563,
-        "paywall402 browser": 18,
-        "discovery crawler": 568,
-        "wrongMethod browser": 1,
-        "paywall402 script": 244,
-        "discovery other": 196,
-        "free x402Client": 5,
-        "discovery x402Client": 5,
-        "wrongMethod crawler": 4,
-        "borrowQuoteError x402Client": 2,
-        "wrongMethod x402Client": 16,
-        "lite x402Client": 2,
-        "liteError x402Client": 10,
-        "borrowHealthError x402Client": 2,
-        "discovery none": 32,
-        "liteError crawler": 5,
-        "liteError other": 4,
-        "lite other": 1,
-        "free crawler": 5,
-        "lite browser": 14,
-        "liteError browser": 3,
-        "discovery script": 64,
-        "free other": 1,
-        "noMatch other": 2,
-        "lite crawler": 7
-      },
-      "quotedUsd": {},
-      "ownLiveCheck": {
-        "discovery": 34,
-        "lite": 26,
-        "paywall402": 14,
-        "swapAllow": 11,
-        "swapBlock": 4,
-        "borrowQuote": 4,
-        "borrowHealth": 4,
-        "noMatch": 6,
-        "swapError": 1,
-        "liteError": 1,
-        "paymentRejected": 66
-      },
-      "capped": true,
-      "sampled": true,
-      "kvWrites": 301,
-      "events": 466,
-      "paymentEvents": 66
-    },
-    {
-      "date": "2026-12-22",
-      "newServiceUse": {
-        "mcp connect": 24,
-        "mcp company_profile trial": 1,
-        "jobs/check": 2,
-        "company/check": 1
-      },
-      "newServiceUseCapped": false,
-      "steps": {
-        "paywall402": 3379,
-        "discovery": 190,
-        "wrongMethod": 36,
-        "free": 11,
-        "borrowQuoteError": 3,
-        "borrowHealthError": 4,
-        "paidError": 144,
-        "liteError": 10,
-        "borrowQuote": 1,
-        "lite": 20
-      },
-      "paths": {
-        "/route/web-extract paywall402": 304,
-        "/route/web-search paywall402": 272,
-        "/base/balance paywall402": 272,
-        "/base/price paywall402": 278,
-        "/lp-lock paywall402": 723,
-        "/route/token-price paywall402": 396,
-        "/tx-check paywall402": 292,
-        "/base/gas paywall402": 367,
-        "/token-check paywall402": 358,
-        "/openapi.json discovery": 49,
-        "/.well-known/x402 discovery": 5,
-        "/notarize paywall402": 37,
-        "/llms.txt discovery": 8,
-        "/notarize wrongMethod": 4,
-        "/verify-seller free": 11,
-        "/borrow/quote borrowQuoteError": 3,
-        "/borrow/health borrowHealthError": 4,
-        "/notarize paidError POST 409": 16,
-        "/tx-check/lite liteError POST 400": 3,
-        "/exit-check/lite liteError GET 400": 3,
-        "/token-check/lite liteError GET 400": 2,
-        "/exit-guard wrongMethod": 16,
-        "/lp-watch wrongMethod": 16,
-        "/borrow/quote borrowQuote": 1,
-        "/lp-watch paywall402": 80,
-        "/agent-check/lite liteError GET 400": 2,
-        "/buy paidError GET 404": 64,
-        "/ discovery": 128,
-        "/mcp-ready/check lite": 15,
-        "/x402-test/check lite": 5,
-        "/quick/find paidError PATCH 404": 64
-      },
-      "clients": {
-        "paywall402 crawler": 488,
-        "paywall402 x402Client": 1916,
-        "paywall402 other": 724,
-        "discovery crawler": 50,
-        "paywall402 script": 251,
-        "discovery script": 76,
-        "wrongMethod x402Client": 4,
-        "free x402Client": 4,
-        "borrowQuoteError x402Client": 3,
-        "borrowHealthError x402Client": 3,
-        "free crawler": 6,
-        "paidError x402Client": 16,
-        "liteError x402Client": 10,
-        "wrongMethod crawler": 32,
-        "borrowQuote crawler": 1,
-        "borrowHealthError crawler": 1,
-        "paidError other": 64,
-        "discovery browser": 64,
-        "lite browser": 18,
-        "paidError script": 64,
-        "free script": 1,
-        "lite other": 2
-      },
-      "quotedUsd": {},
-      "ownLiveCheck": {
-        "discovery": 16,
-        "lite": 16,
-        "paywall402": 12,
-        "swapAllow": 11,
-        "swapBlock": 4,
-        "borrowQuote": 4,
-        "borrowHealth": 4,
-        "swapError": 1,
-        "paymentRejected": 45
-      },
-      "capped": true,
-      "sampled": true,
-      "kvWrites": 301,
-      "events": 405,
-      "paymentEvents": 45
-    }
-  ]
+  "funnel": "HTTP 0"
 }
