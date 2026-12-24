@@ -88,6 +88,15 @@ class_name = "Dukkan"
 tag = "v7"
 new_sqlite_classes = ["Dukkan"]
 
+# Agent Marriage: proposals, marriages and new agents (src/evlilik.js).
+[[durable_objects.bindings]]
+name = "AILE"
+class_name = "Aile"
+
+[[migrations]]
+tag = "v8"
+new_sqlite_classes = ["Aile"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

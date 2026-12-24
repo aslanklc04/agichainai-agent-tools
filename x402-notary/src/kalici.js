@@ -3,4 +3,5 @@ import { KALICI as AJANDA } from "./ajanda.js";
 import { MEYDAN } from "./meydan.js";
 import { EVLER } from "./ev.js";
 import { GUVENCE } from "./guvence.js";
-export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN };
+import { EVLILIK } from "./evlilik.js";
+export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN, ...EVLILIK };
