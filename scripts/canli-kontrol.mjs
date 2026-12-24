@@ -240,26 +240,22 @@ try {
   } catch (e) { out.chain.service.external14d = "error: " + String(e.message).slice(0, 80); }
 
   // Since 1.31.0 (23 Dec) most Base x402 payments go straight to the founder wallet (wrangler.toml PAY_TO), so the
-  // service-wallet scan above no longer sees them. Same rules: labels and amounts only, no address or tx hash written;
-  // own wallets, the service wallet and wallets the founder funded in the last ~21 days are left out.
-  // usdc <= 1 is kept apart as "x402-sized"; a bigger transfer is more likely a deposit than a tool payment.
+  // service-wallet scan above no longer sees them. Reuses the ~2-day founder inflow scan above (no extra log scan:
+  // the job has a 15-minute limit). Labels and amounts only, no address or tx hash; own wallets, the service wallet
+  // and wallets the founder funded in the last ~7 days are left out. usdc <= 1 = "x402-sized".
   try {
     const OWN = new Set([FOUNDER, SERVICE, "0xd92c9311941e486a1ce7ef7f33e5eb6ae67159d7", "0x3fdf54a1d7379ab484afdc1fb3574f67bcc7caad", "0xb4d2dba940336b131a067c4093b1e7bc845106cd"]);
-    const fon21 = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 21 * GUN, head)).map((l) => "0x" + l.topics[2].slice(26)));
-    const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - 14 * GUN, head);
-    const gunu = new Map(); const blokGun = async (b) => { if (!gunu.has(b)) gunu.set(b, new Date(Number((await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).timestamp) * 1000).toISOString().slice(0, 10)); return gunu.get(b); };
-    const kim = new Map(); const odemeler = []; let own = 0, funded = 0;
+    const kim = new Map(); const dis = []; let own = 0, funded = 0;
     for (const l of gelen) {
       const from = "0x" + l.topics[1].slice(26);
       if (OWN.has(from)) { own++; continue; }
-      if (fon21.has(from)) { funded++; continue; }
+      if (fonlanan.has(from)) { funded++; continue; }
       if (!kim.has(from)) kim.set(from, "F" + (kim.size + 1));
       const usdc = Number(BigInt(l.data)) / 1e6;
-      odemeler.push({ payer: kim.get(from), day: await blokGun(Number(l.blockNumber)), usdc, x402Sized: usdc <= 1 });
+      dis.push({ payer: kim.get(from), block: Number(l.blockNumber), usdc, x402Sized: usdc <= 1 });
     }
-    const gunler = {}; for (const o of odemeler) gunler[o.payer] = (gunler[o.payer] || new Set()).add(o.day);
-    out.chain.founder.usdcIn14d = { fromOwnWallets: own, fromFounderFunded: funded, external: odemeler, externalPayers: kim.size, repeatPayers: Object.values(gunler).filter((s) => s.size > 1).length };
-  } catch (e) { out.chain.founder.usdcIn14d = "error: " + String(e.message).slice(0, 80); }
+    out.chain.founder.paymentsIn48h = { fromOwnWallets: own, fromFounderFunded: funded, external: dis, externalPayers: kim.size };
+  } catch (e) { out.chain.founder.paymentsIn48h = "error: " + String(e.message).slice(0, 80); }
 
   // Optional AGI gift contract: balance, remaining quota, paused, gifts sent in the last ~2 days.
   const hAgi = await bal(AGI, HEDIYE);
