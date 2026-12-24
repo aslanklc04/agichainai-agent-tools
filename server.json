@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.aslanklc04/agichainai-agent-tools",
   "title": "AGIChainAI",
-  "description": "Hiring data, company profiles, seller and token checks for AI agents. Hosted server with free trial.",
+  "description": "Memory, inbox, wake-ups, web and company data, and safety checks for AI agents. Pay per call.",
   "repository": {
     "url": "https://github.com/aslanklc04/agichainai-agent-tools",
     "source": "github"
   },
-  "websiteUrl": "https://agichainai.com/platform/",
-  "version": "0.15.1",
+  "websiteUrl": "https://www.agichainai.com/",
+  "version": "0.15.2",
   "packages": [
     {
       "registryType": "npm",
