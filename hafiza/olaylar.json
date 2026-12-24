@@ -1,8 +1,19 @@
 {
- "guncelleme": "2026-12-23T10:58:04.235Z",
+ "guncelleme": "2026-12-24T11:10:57.925Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-22",
+   "ad": "Evernode",
+   "tutarUsd": 48000,
+   "zincir": [
+    "Xahau"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-22",
    "ad": "Symbiosis",
@@ -17,8 +28,10 @@
   {
    "tarih": "2026-12-22",
    "ad": "Paribu",
-   "tutarUsd": null,
-   "zincir": [],
+   "tutarUsd": 13600000,
+   "zincir": [
+    "Chiliz"
+   ],
    "sinif": null,
    "teknik": null,
    "kaynak": ""
@@ -40,6 +53,17 @@
    "tutarUsd": 13976.79,
    "zincir": [
     "Ethereum"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-21",
+   "ad": "Reflecto USD (RUSD)",
+   "tutarUsd": 50000,
+   "zincir": [
+    "BSC"
    ],
    "sinif": "Oracle Manipulation",
    "teknik": "Spot Price Manipulation",
@@ -102,6 +126,17 @@
    ],
    "sinif": "Bridge & Cross-Chain",
    "teknik": "Unbacked Cross-Chain Mint",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-19",
+   "ad": "GLIF",
+   "tutarUsd": null,
+   "zincir": [
+    "Filecoin"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Frontend Compromise",
    "kaynak": ""
   },
   {
@@ -989,17 +1024,6 @@
    ],
    "sinif": "Frontend & Infrastructure",
    "teknik": "DNS Hijack",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-09",
-   "ad": "Ankr Bridge",
-   "tutarUsd": 304500,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Bridge & Cross-Chain",
-   "teknik": "Cross-Chain Message Spoofing",
    "kaynak": ""
   }
  ]
