@@ -1,5 +1,5 @@
 name: Payer check
-on: { workflow_dispatch: { inputs: { betik: { default: "etkilesim", required: true, description: "etkilesim veya agi-durum" } } } }
+on: { workflow_dispatch: { inputs: { betik: { default: "etkilesim", required: true, description: "etkilesim, agi-durum veya kaynak-olcum" } } } }
 permissions: { contents: read }
 jobs:
   check:
@@ -8,4 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - env: { B: "${{ inputs.betik }}" }
-        run: npm install --no-save viem >/dev/null 2>&1; case "$B" in etkilesim|agi-durum) node "arastirma/$B.mjs";; esac
+        run: npm install --no-save viem >/dev/null 2>&1; case "$B" in etkilesim|agi-durum|kaynak-olcum) (cd x402-notary && npm ci --no-audit --no-fund >/dev/null 2>&1); node "arastirma/$B.mjs";; esac

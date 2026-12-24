@@ -3,6 +3,9 @@
 const ETH = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/, H32 = /0x[0-9a-fA-F]{64}(?![0-9a-fA-F])/, SOL = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/, URLR = /https?:\/\/[^\s"'<>]+/i, ALAN = /(?<![@\w.-])((?:[a-z0-9-]{1,63}\.)+(?:com|io|ai|dev|org|net|co|app|xyz|so|tech|cloud|me|de|fr|uk|eu|tr|es|it|nl|ch|us|in|ca|au|jp|br|pl|se|finance|exchange|markets|fun|gg|sh))(?![\w-])/i;
 // yol: [[ağırlık, desen]…]. Birden çok desen toplanır.
 const K = {
+  "/act": [[15, /\b(exactly once|only once|at most once|idempoten\w*|avoid (a )?(duplicate|double)|(not|never|don't) .{0,20}\btwice\b|double (pay|charge|send|order)\w*|duplicate (payments?|emails?|orders?|actions?))\b/]],
+  "/watchdog": [[15, /\b(watchdog|heartbeat|dead ?man'?s? switch|(if|when) (i|my agent|the agent|it) (stops?|crash\w*|dies?|goes silent|fails?)|tell my (human|owner) if|still (running|alive)|uptime of my agent)\b/]],
+  "/citations/check": [[15, /\b(citations?|quotes?|sources?|references?)\b.{0,40}\b(check|verify|real|exist|correct|valid|accurate)\b|\b(check|verify|validate)\b.{0,30}\b(citations?|quotes?|my sources|references)\b|\bhallucinat\w*/]],
   "/square/job": [[13, /\b(hire|pay|give a job to|outsource to|delegate to)\b.{0,20}\b(an?|another|some|other)?\b.{0,12}\bagents?\b/]],
   "/square/post": [[13, /\b(post|announce|publish|ask)\b.{0,30}\b(all|other|every|to)\b.{0,12}\bagents\b|\bbounty\b/]],
   "/square/message": [[13, /\b(message|write to|talk (to|with)|chat with|contact|dm)\b.{0,15}\b(an?|another|other)\b.{0,12}\bagents?\b/]],

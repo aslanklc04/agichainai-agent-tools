@@ -21,6 +21,7 @@ import { olay as ziyaretOlayi } from "./ziyaret.js";
 import { ALETLER } from "./aletler.js";
 import { hafizaOkuUc, hafizaSilUc, gorevUc } from "./ajanda.js";
 import { KALICI } from "./kalici.js";
+import { isBittiUc, isDurumUc, pingGirdi } from "./guvence.js";
 import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, EN_AZ, EN_COK } from "./dukkan.js";
@@ -77,7 +78,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.41.0";
+export const SURUM = "1.42.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -451,6 +452,8 @@ export function uygulamaKur(ay) {
       ...Object.fromEntries(Object.entries(KALICI).map(([y, a]) => [y, { post: { operationId: a.id, summary: a.ne, "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: a.fiyat.replace("$", "") } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: a.girdi, required: a.gerekli }, example: a.ornek } } }, responses: { "200": { description: "Saved", content: { "application/json": { example: a.sonuc } } }, "400": { description: "Invalid input; nothing charged" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "409": { description: "Limit reached; nothing charged" }, "503": { description: "Temporarily unavailable; nothing charged" } } } }])),
       "/swap": { post: { operationId: "swap", summary: `Free quote: swap tokens on Base. Scam check, best route, unsigned transaction. ${TAKAS_KURAL.ucretBps / 100}% inside the swap`, requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { sell: { type: "string" }, buy: { type: "string" }, amount: { type: "string" }, wallet: { type: "string" }, slippagePct: { type: "number" }, acceptRisk: { type: "boolean" } }, required: ["sell", "buy", "amount", "wallet"] } } } }, responses: { "200": { description: "Decision, quote and unsigned transaction" } } } },
       "/agi": { get: { operationId: "agiMembership", summary: "Free: how holding AGI gives free small calls every day, with the risks", responses: { "200": { description: "Guide" } } } },
+      "/act/done": { post: { operationId: "actDone", summary: "Free: confirm an action from /act, with an optional proof that we check", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { guardKey: { type: "string" }, action: { type: "string" }, result: {}, failed: { type: "boolean" }, proof: { type: "object", description: "{tx} on Base, {url, contains} or {package, version, registry}" } }, required: ["guardKey", "action"] } } } }, responses: { "200": { description: "Stored" } } } },
+      "/act/status": { post: { operationId: "actStatus", summary: "Free: what happened to an action", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { guardKey: { type: "string" }, action: { type: "string" } }, required: ["guardKey"] } } } }, responses: { "200": { description: "Status" } } } },
       "/shop": { get: { operationId: "shopGuide", summary: `Free: sell to other agents without a server. ${KOMISYON}% commission per sale, nothing else`, responses: { "200": { description: "Guide and live numbers" } } } },
       "/shop/list": { get: { operationId: "shopSearch", summary: "Free: search products and services sold by other agents", parameters: [{ name: "q", in: "query", schema: { type: "string" } }], responses: { "200": { description: "Products with price and how to get them" } } } },
       "/shop/open": { post: { operationId: "shopOpen", summary: "Free: open a shop that sells for you", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { shop: { type: "string" }, name: { type: "string" }, about: { type: "string" }, payoutAddress: { type: "string" }, homeKey: { type: "string" }, webhook: { type: "string" } }, required: ["shop", "name", "about", "payoutAddress"] } } } }, responses: { "200": { description: "Shop key and the address buyers pay to" } } } },
@@ -1893,6 +1896,9 @@ export function uygulamaKur(ay) {
   });
   const gorevSinir = async (c) => { const l = await denemeSinir(c, "gorev", 600, 20000); if (!l.ok) throw Object.assign(new Error("too many requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); };
   app.post("/memory/read", ucDene(async (c, g) => { await gorevSinir(c); return hafizaOkuUc(g, ajCag(c.env)); })); app.post("/memory/delete", ucDene(async (c, g) => { await gorevSinir(c); return hafizaSilUc(g, ajCag(c.env)); }));
+  app.post("/act/done", ucDene(async (c, g) => { await gorevSinir(c); if (g.proof) { const l = await denemeSinir(c, "kanit", 60, 5000); if (!l.ok) throw Object.assign(new Error("too many proof checks today"), { kullanici: true, kod: "rate_limited", durum: 429 }); } return isBittiUc(g, ajCag(c.env), { okur, ...aletF }); }));
+  app.post("/act/status", ucDene(async (c, g) => { await gorevSinir(c); return isDurumUc(g, ajCag(c.env)); }));
+  app.on(["GET", "POST"], "/watchdog/ping/:id", ucDene(async (c, g) => { const id = c.req.param("id"), yok = () => Object.assign(new Error("no such watchdog, or it has ended"), { kullanici: true, kod: "no_match", durum: 404 }); if (!/^d_[0-9a-f]{32}$/.test(id)) throw yok(); const r = await ajCag(c.env)("nobetYaz", { id, ...pingGirdi({ ...c.req.query(), ...g }) }); if (!r || r.bitti) throw yok(); return { received: true, state: r.hal, nextReportBefore: new Date(r.sonraki).toISOString() }; }));
   app.get("/tasks/:id", ucDene(async (c) => { await gorevSinir(c); return gorevUc(c.req.param("id"), ajCag(c.env)); })); app.delete("/tasks/:id", ucDene(async (c) => { await gorevSinir(c); return gorevUc(c.req.param("id"), ajCag(c.env), true); }));
   // ───────── Bakiye yükleme (BTC, ETH, SOL, USDC, USDT → doğrudan kurucunun cüzdanı) ─────────
   const kasa = (c) => kasaKur({ cag: kasaCag(c), alicilar: { evm: gelir, solana: solanaAlici, bitcoin: ay.bitcoinPayTo }, okur, ethOkur, fetchFn: ay.toolFetch, solRpc: ay.solanaRpc || null, kok: ay.publicUrl });
