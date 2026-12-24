@@ -3,6 +3,13 @@
 const ETH = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/, H32 = /0x[0-9a-fA-F]{64}(?![0-9a-fA-F])/, SOL = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/, URLR = /https?:\/\/[^\s"'<>]+/i, ALAN = /(?<![@\w.-])((?:[a-z0-9-]{1,63}\.)+(?:com|io|ai|dev|org|net|co|app|xyz|so|tech|cloud|me|de|fr|uk|eu|tr|es|it|nl|ch|us|in|ca|au|jp|br|pl|se|finance|exchange|markets|fun|gg|sh))(?![\w-])/i;
 // yol: [[ağırlık, desen]…]. Birden çok desen toplanır.
 const K = {
+  "/weather": [[12, /\b(weather|(?<!(revenue|sales|demand|cash ?flow|price|earnings|budget|market) )forecast(?! (of |for )?(sales|revenue|demand|prices?|earnings))|temperature|will it (rain|snow)|how (hot|cold|warm)|umbrella|humidity)\b/]],
+  "/geo": [[9, /\b(coordinates|geocod\w*|latitude|longitude|lat\/?lon|time ?zone|which city|nearest (city|town)|where is)\b/]],
+  "/prompt/check": [[13, /\b(prompt injection|injection attack|hidden instructions?|jailbreak|malicious (text|prompt|content)|safe to (read|feed)|trust this text)\b/]],
+  "/evm/encode": [[11, /\b(encode|build|prepare|make|create)\b.*\b(calldata|call data|contract call|function call|transfer transaction|approve transaction)\b/]],
+  "/evm/decode": [[12, /\b(decode|explain|read|parse|what (does|is))\b.*\b(calldata|call data|selector|input data)\b/]],
+  "/base/call": [[9, /\b(read|call|query)\b.*\b(contract|view function|smart contract)\b|\b(total ?supply|owner) of\b.*0x/]],
+  "/base/tx": [[10, /\b(transaction|tx|payment|transfer)\b.*\b(status|succeed\w*|confirm\w*|arriv\w*|fail\w*|went through|receipt)\b|\b(status|receipt|confirmations?) (of|for)\b.*\b(transaction|tx|payment|0x)/]],
   "/memory": [[10, /\b(remember|memory(?! foam| card| stick| game)|memori[sz]e|persist\w*|save (this|my|state|notes?|context)|store (this|my|state|notes?|context|data)|between (sessions|runs)|hand ?(off|over))\b/]],
   "/wake": [[11, /\b(wake (me|up)|remind (me|myself)|schedul\w*(?! of| for (flights|trains|games))|cron|call me back|run (this|me) (later|again|at|in)|timer)\b/]],
   "/web/watch": [[14, /\b(watch|monitor|track|notify|alert|tell me)\b.*\b(page|site|website|url|https?:\/\/\S+)\b.*\b(chang\w*|updat\w*|appears?|when)\b|\b(notify|alert|tell) me when\b.*(https?:\/\/|\b(page|website)\b)/]],
@@ -33,7 +40,7 @@ const K = {
   "/exit-check": [[8, /\b(can i|can (it|they|my)|still|able to)\b.*\b(sell|exit|sold)\b|\bexit (check|value|liquidity)\b|\b(sell|exit)\b.*\b(all|full|every|bag|holdings?|positions?)\b/]],
   "/exit-guard": [[12, /\b(alert|notify|monitor|watch|webhook|warn)\b.*\b(sell|exit|position|holdings?|wallet)\b/]],
   "/buy": [[7, /\b(buy|purchase|pay)\b.*\b(for me|on my behalf|from (another|a) (seller|api)|only if|deliver\w*|escrow)\b/]],
-  "/quick/find": [[6, /\b(find|which|discover|best|recommend|is there)\b.*\b(api|service|seller|endpoint|x402|provider|tool)\b/]],
+  "/quick/find": [[9, /\b(find|which|recommend|is there)\b.{0,20}\b(api|service|seller|endpoint|provider)\b/], [6, /\b(find|which|discover|best|recommend|is there)\b.*\b(api|service|seller|endpoint|x402|provider|tool)\b/]],
   "/compress": [[7, /\b(compress|shrink|shorten|reduce|trim|cut)\b.*\b(context|tokens?|output|json|html|logs?|text|csv)\b|\btoo (long|big) for (my|the) context\b/]],
   "/x402-test": [[8, /\b(test|debug|verify)\b.*\b(x402|payment client|my payment|wallet can pay)\b|\bpayment (refused|rejected|fails|failing)\b/]],
 };
@@ -53,7 +60,12 @@ function doldur(yol, metin, s) {
   if (yol === "/jobs/company") { const m = a || /\b(?:[Ii]s|[Dd]oes|at|by|[Hh]as|[Dd]id|[Ff]or) ([A-Z0-9][\w.&-]*(?: [A-Z][\w.&-]*)*)/.exec(metin)?.[1] || /^([A-Z][\w.&-]*(?: [A-Z][\w.&-]*)*) (?:is |hiring)/.exec(metin)?.[1]; if (m) g.company = m; return g; }
   if (yol === "/company/profile") { if (a) g.domain = a; return g; }
   if (yol === "/web/read") { if (u || a) g.url = u || "https://" + a; return g; }
-  if (yol === "/memory") return g;
+  if (yol === "/memory" || yol === "/evm/encode") return g;
+  if (yol === "/weather" || yol === "/geo") { const m = /(-?\d{1,2}\.\d+)[ ,]+(-?\d{1,3}\.\d+)/.exec(metin); if (m) { g.lat = Number(m[1]); g.lon = Number(m[2]); return g; } const y = /\b(?:in|for|of|at|is|to) (?:the )?(?:city of )?([A-ZÀ-Þİ\u0400-\uffff][\p{L}.'-]*(?:[ ,]+[A-ZÀ-Þİ][\p{L}.'-]*)*)/u.exec(metin)?.[1] || /^([A-ZÀ-Þİ][\p{L}.'-]*(?: [A-ZÀ-Þİ][\p{L}.'-]*)*) (?:weather|forecast|time ?zone|coordinates)/u.exec(metin)?.[1] || /\b(?:in|for) ([a-z][a-z ]{2,30}?)(?= (?:today|tomorrow|now|this|next|on)\b|\?|$)/i.exec(metin)?.[1]; if (y) g.q = y.replace(/[ ,]+$/, ""); return g; }
+  if (yol === "/prompt/check") { if (u) g.url = u; return g; }
+  if (yol === "/evm/decode") { const d = /0x[0-9a-f]{8,}/i.exec(metin)?.[0]; if (d) g.data = d; return g; }
+  if (yol === "/base/call") { if (e) g.to = e; return g; }
+  if (yol === "/base/tx") { if (h) g.hash = h; return g; }
   if (yol === "/wake") { const m = /\bin (\d{1,5}) ?(minutes?|mins?|hours?|days?)\b/i.exec(metin); if (m) g.inMinutes = Number(m[1]) * (/^d/i.test(m[2]) ? 1440 : /^h/i.test(m[2]) ? 60 : 1); return g; }
   if (yol === "/web/watch") { if (u || a) g.url = u || "https://" + a; const m = /["'“]([^"'”]{2,200})["'”]/.exec(metin); if (m) g.contains = m[1]; return g; }
   if (yol === "/domain/check" || yol === "/company/contacts") { if (a) g.domain = a; return g; }
@@ -91,7 +103,7 @@ export function hazirIstek({ yol, s }, metin) {
   const govde = { ...(dolu ? {} : ornek), ...g }; for (const k of gerekli) if (!(k in govde)) govde[k] = ornek[k] ?? "";
   const degistir = Object.keys(govde).filter((k) => !(k in g));
   const url = s.method === "GET" ? s.url + (Object.keys(govde).length ? "?" + sorgu(govde) : "") : s.url;
-  const ucretsiz = s.free && dolu && /\/(web\/read|package\/check|domain\/check|email\/check|company\/contacts|sanctions\/check|fx|jobs\/check|company\/check|agent-check\/lite|token-check\/lite)/.test(s.free) ? (() => { const x = new URL(s.free), dn = x.searchParams.has("trial"); x.search = ""; const f = yol === "/company/profile" ? { domain: g.domain } : g; return x.href + (dn ? "?trial=1&" : "?") + sorgu(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined))); })() : s.free;
+  const ucretsiz = s.free && dolu && /\/(weather|geo|evm\/encode|evm\/decode|base\/call|base\/tx|web\/read|package\/check|domain\/check|email\/check|company\/contacts|sanctions\/check|fx|jobs\/check|company\/check|agent-check\/lite|token-check\/lite)/.test(s.free) ? (() => { const x = new URL(s.free), dn = x.searchParams.has("trial"); x.search = ""; const f = yol === "/company/profile" ? { domain: g.domain } : g; return x.href + (dn ? "?trial=1&" : "?") + sorgu(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined))); })() : s.free;
   return { id: s.id, does: s.does, priceUsd: s.price.fixed ?? s.price, request: { method: s.method, url, ...(s.method === "GET" ? {} : { headers: { "content-type": "application/json" }, body: govde }) }, ready: degistir.length === 0, ...(degistir.length ? { replaceBeforeSending: degistir } : {}), ...(ucretsiz ? { freeFirst: ucretsiz } : {}), inputSchema: s.inputSchema };
 }
 /** OpenAPI'deki girdiyi tek JSON Schema'ya indirger; ajan ikinci bir dosya okumadan istek kurabilir. */

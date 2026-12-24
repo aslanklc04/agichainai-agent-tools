@@ -70,7 +70,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.35.1";
+export const SURUM = "1.36.0";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
 const kurOku = async (f) => { if (kurB && Date.now() - kurB.t < 6e5) return kurB.k; try { const [ETH, BTC] = await Promise.all([fiyatAl("ETH", f), fiyatAl("BTC", f)]); kurB = { t: Date.now(), k: { ETH, BTC, at: new Date().toISOString() } }; return kurB.k; } catch { return kurB && Date.now() - kurB.t < 36e5 ? kurB.k : null; } };
 
@@ -1753,7 +1753,7 @@ export function uygulamaKur(ay) {
     catch (e) { return e.kullanici ? json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400) : json(c, { error: "The domain could not be read right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   });
   // ───────── Ajan araçları (aletler.js): tek listeden uç, deneme, MCP ─────────
-  const aletF = { fetchFn: ay.toolFetch || ((u, i) => fetch(u, i)), OFAC: DOG_OFAC };
+  const aletF = { fetchFn: ay.toolFetch || ((u, i) => fetch(u, i)), OFAC: DOG_OFAC, okur };
   const denemeSinir = async (c, ad, azami, genel) => { const zb = c.env?.ZIYARET, ip = c.req.header("CF-Connecting-IP") || ""; if (!zb || !ip) return { ok: true, remaining: azami }; return (await zb.get(zb.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [[ad, ip, azami], [ad + "-genel", null, genel]] }) })).json(); };
   const DENEME_GUN = 3, DENEME_GENEL = 300;
   for (const [yol, a] of Object.entries(ALETLER)) {
@@ -1776,9 +1776,9 @@ export function uygulamaKur(ay) {
     const bz = bazaarIlan({ method: "POST", bodyType: "json", input: a.ornek, inputSchema: { type: "object", properties: a.girdi, required: a.gerekli }, output: { example: a.sonuc } });
     app.get(yol, (c) => json(c, { error: `${yol} takes POST with a JSON body.`, method: "POST", price: a.fiyat, does: a.ne, example: a.ornek, inputSchema: { type: "object", properties: a.girdi, required: a.gerekli } }, 405, { Allow: "POST, OPTIONS" }));
     app.post(yol, async (c) => {
-      if (Number(c.req.header("content-length")) > 30_000) return json(c, { error: "request is too large; nothing was charged.", code: "too_large", retryable: false }, 413);
+      if (Number(c.req.header("content-length")) > (yol === "/prompt/check" ? 450_000 : 30_000)) return json(c, { error: "request is too large; nothing was charged.", code: "too_large", retryable: false }, 413);
       let g = {}; try { g = (await c.req.json()) || {}; } catch {} if (typeof g !== "object" || Array.isArray(g)) g = {}; const cag = ajCag(c.env); let is = null;
-      if (a.deneme && (g.trial || c.req.query("trial")) && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT")) return ucDene(async () => { const h = await a.hazirla(g, cag, { kok: ay.publicUrl, gun: 1, ...aletF }), l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) throw Object.assign(new Error("free trial limit reached"), { kullanici: true, kod: "rate_limited", durum: 429 }); await h.yaz(); c.set("mcpKullanim", true); kullan(c, yol.slice(1) + " trial"); return { ...h.sonuc, trial: { note: yol === "/memory" ? "Trial saves last 1 day." : "Trial wake-ups: 60 minutes ahead at most.", remainingToday: l.remaining, price: a.fiyat } }; })(c);
+      if (a.deneme && (g.trial || c.req.query("trial")) && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT")) return ucDene(async () => { const h = await a.hazirla(g, cag, { kok: ay.publicUrl, gun: 1, ...aletF }), l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) throw Object.assign(new Error("free trial limit reached"), { kullanici: true, kod: "rate_limited", durum: 429 }); await h.yaz(); c.set("mcpKullanim", true); kullan(c, yol.slice(1) + " trial"); return { ...h.sonuc, trial: { note: a.denemeNot || (yol === "/memory" ? "Trial saves last 1 day." : "Trial wake-ups: 60 minutes ahead at most."), remainingToday: l.remaining, price: a.fiyat } }; })(c);
       return odemeli(c, { etiket: "TOOL_" + a.id, fiyat: a.fiyat, holderYok: true, onceDogrula: true, bazaar: bz, kaynak: qKaynak(yol, `${a.ne} ${a.fiyat} USDC.`, "AGIChainAI " + a.ad, a.etiket), uret: async () => { is = await a.hazirla(g, cag, { kok: ay.publicUrl, ...aletF }); return is.sonuc; }, tahsilSonrasi: async () => { for (let i = 0; ; i++) { try { return await is.yaz(); } catch (e) { if (i >= 3) { console.error("PAID_NOT_SAVED", yol, String(e.message || e).slice(0, 120)); throw e; } await new Promise((r) => setTimeout(r, 200 * (i + 1))); } } } });
     });
   }
@@ -1798,7 +1798,7 @@ export function uygulamaKur(ay) {
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
   const MCP_DENEME = 5, MCP_GENEL = 200;
-  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, kalici: Object.fromEntries(Object.entries(KALICI).map(([y, a]) => [y, { ...a, dene: a.deneme ? async (g) => { const h = await a.hazirla(g, ajCag(ortam), { kok: ay.publicUrl, gun: 1 }); await h.yaz(); return h.sonuc; } : undefined }])), aletler: Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { ...a, dene: (g) => a.calis(g, aletF) }])), deneme: {
+  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, kalici: Object.fromEntries(Object.entries(KALICI).map(([y, a]) => [y, { ...a, dene: a.deneme ? async (g) => { const h = await a.hazirla(g, ajCag(ortam), { kok: ay.publicUrl, gun: 1, ...aletF }); await h.yaz(); return h.sonuc; } : undefined }])), aletler: Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { ...a, dene: (g) => a.calis(g, aletF) }])), deneme: {
     is: async (a) => { const r = await ilanAra(ilanIstek((k) => ({ q: a.title, location: a.location, company: a.company, exclude: a.exclude, remote: a.remote, salary: a.salary, days: a.days, limit: Math.min(5, a.limit || 5), cursor: a.cursor })[k]), { fetchFn: ilanFetch }); if (!r.count) throw yok("No open jobs match. Try fewer words, a wider location or more days."); return r; },
     sirket: async (a) => { const { m, L } = await ilanSirket(a.company, { fetchFn: ilanFetch }); if (!L.length) throw yok("This company is not in the index. It may use another hiring system or have no open jobs."); return { ...L[0], index: { builtAt: m.zaman } }; },
     profil: (a) => profilAl(a.domain),
