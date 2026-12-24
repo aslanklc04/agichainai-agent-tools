@@ -1,0 +1,15 @@
+// Kurucu cüzdanına gelen küçük USDC ödemelerini inceler. Gönderen adresi YAZILMAZ; yalnız davranış özeti.
+const U = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", T = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", K = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
+const BIZIM = ["0x0F3A5d0f1977c2b3863a6903eD18568C55700426", "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6", "0xd92c9311941e486a1cE7Ef7f33e5Eb6ae67159d7", "0x3FdF54A1D7379Ab484AFdc1Fb3574F67BcC7CaAD", "0xB4D2dBa940336B131a067c4093B1e7Bc845106CD"].map((x) => x.toLowerCase());
+const RPC = ["https://base-rpc.publicnode.com", "https://base.drpc.org", "https://mainnet.base.org"], pad = (a) => "0x" + a.slice(2).toLowerCase().padStart(64, "0"), h = (n) => "0x" + n.toString(16), bek = (ms) => new Promise((r) => setTimeout(r, ms));
+async function c(m, p) { for (let i = 0; i < 9; i++) { try { const r = await fetch(RPC[i % 3], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }), signal: AbortSignal.timeout(15000) }), j = await r.json(); if (!j.error) return j.result; if (i === 8) throw new Error(JSON.stringify(j.error).slice(0, 150)); } catch (e) { if (i === 8) throw e; } await bek(400); } }
+const son = parseInt(await c("eth_blockNumber", []), 16), GUN = 43200, N = 2000;
+async function log(topics, gun) { const L = []; let hata = 0; for (let b = son; b > son - gun * GUN; b -= N) { try { L.push(...await c("eth_getLogs", [{ address: U, topics, fromBlock: h(b - N + 1), toBlock: h(b) }])); } catch { hata++; } } return { L, hata }; }
+const gel = await log([T, null, pad(K)], 0.75); console.log("gelen", gel.L.length, "okunamayan aralık", gel.hata);
+for (const x of gel.L) {
+  const g = "0x" + x.topics[1].slice(26), tx = await c("eth_getTransactionByHash", [x.transactionHash]), bl = await c("eth_getBlockByNumber", [x.blockNumber, false]);
+  console.log("ödeme", Number(BigInt(x.data)) / 1e6, "USDC", new Date(parseInt(bl.timestamp, 16) * 1000).toISOString(), "| bizim cüzdan mı:", BIZIM.includes(g), "| imzayla mı (x402):", ["0xe3ee160e", "0xcf092995"].includes(tx.input.slice(0, 10)) || tx.input.slice(0, 10));
+  const cik = await log([T, pad(g)], 3), al = new Map(); for (const y of cik.L) { const a = y.topics[2].slice(26); const v = al.get(a) || { n: 0, t: 0 }; v.n++; v.t += Number(BigInt(y.data)) / 1e6; al.set(a, v); }
+  const m = cik.L.map((y) => Number(BigInt(y.data)) / 1e6).sort((a, b) => a - b); console.log("  son 3 günde ödeyenin çıkışı:", cik.L.length, "ödeme,", al.size, "ayrı alıcı, ortanca $" + m[m.length >> 1], "toplam $" + m.reduce((a, b) => a + b, 0).toFixed(3), "okunamayan", cik.hata, "| alıcı başına en çok", Math.max(...[...al.values()].map((v) => v.n)));
+  const bak = await c("eth_call", [{ to: U, data: "0x70a08231" + pad(g).slice(2) }, "latest"]); console.log("  ödeyenin USDC bakiyesi", Number(BigInt(bak)) / 1e6, "| kod:", (await c("eth_getCode", [g, "latest"])).slice(0, 8), "| işlem sayısı", parseInt(await c("eth_getTransactionCount", [g, "latest"]), 16));
+}
