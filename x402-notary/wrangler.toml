@@ -61,6 +61,15 @@ class_name = "Meydan"
 tag = "v4"
 new_sqlite_classes = ["Meydan"]
 
+# Agent Home: inbox, to-do list, locks, budget and human answers (src/ev.js).
+[[durable_objects.bindings]]
+name = "EV"
+class_name = "Ev"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Ev"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

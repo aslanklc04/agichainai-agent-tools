@@ -5,12 +5,12 @@ import { uaSinifi } from "./huni.js";
 export const SAKLA_GUN = 30, GUNLUK_TAVAN = 60_000;
 const gun = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const ipSade = (ip) => { const s = String(ip || "").trim().toLowerCase(); if (!s.includes(":")) return s; const v4 = /::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s); if (v4) return v4[1]; const [a, b = ""] = s.split("::"), A = a ? a.split(":") : [], B = b ? b.split(":") : []; return [...A, ...(s.includes("::") ? Array(Math.max(0, 8 - A.length - B.length)).fill("0") : []), ...B].slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":"); }; // IPv6'da ağ (/64) esas alınır
-const YARDIM = new Set(["/openapi.json", "/llms.txt", "/.well-known/x402", "/", "/catalog.json", "/agent", "/ask", "/platform", "/mcp", "/find", "/.well-known/api-catalog"]);
+const YARDIM = new Set(["/openapi.json", "/llms.txt", "/.well-known/x402", "/", "/catalog.json", "/agent", "/ask", "/platform", "/mcp", "/find", "/.well-known/api-catalog", "/.well-known/agent-card.json"]);
 /** İstekten sayılacak olay (kişisel veri taşımaz; ip yalnız kod üretmek için iletilir). null = sayılmaz. */
 export function olay({ ip, ua, path, method, status, girdi, odemeli, kullanildi, ucretli }) {
   if (!ip || method === "OPTIONS" || status >= 500 || path === "/funnel" || path === "/visitors") return null;
-  if (!ucretli && !YARDIM.has(path) && !/^\/(pay|memory|tasks|square)(\/|$)/.test(path) && !/\/(lite|check)$/.test(path)) return null;
-  return { ip, s: /agichainai-live-check/i.test(ua || "") ? "self" : uaSinifi(ua), p: path.replace(/^\/(tasks|square\/agents|square\/board)\/.*/, "/$1"), f: ucretli && status === 402 && !odemeli ? 1 : 0, g: girdi ? 1 : 0, k: kullanildi || (status === 200 && /\/(lite|check)$/.test(path)) || (status === 200 && (path === "/ask" || path === "/memory/read" || path === "/square/do")) ? 1 : 0, o: odemeli ? 1 : 0, b: ucretli && odemeli && status === 200 ? 1 : 0, u: ucretli ? 1 : 0 };
+  if (!ucretli && !YARDIM.has(path) && !/^\/(pay|memory|tasks|square|home|a2a)(\/|$)/.test(path) && !/\/(lite|check)$/.test(path)) return null;
+  return { ip, s: /agichainai-live-check/i.test(ua || "") ? "self" : uaSinifi(ua), p: path.replace(/^\/(tasks|square\/agents|square\/board)\/.*/, "/$1"), f: ucretli && status === 402 && !odemeli ? 1 : 0, g: girdi ? 1 : 0, k: kullanildi || (status === 200 && /\/(lite|check)$/.test(path)) || (status === 200 && (path === "/ask" || path === "/memory/read" || path === "/square/do" || path === "/home/do" || path === "/a2a")) ? 1 : 0, o: odemeli ? 1 : 0, b: ucretli && odemeli && status === 200 ? 1 : 0, u: ucretli ? 1 : 0 };
 }
 /** Davranışa göre tür. Tarayıcı bot: çok sayıda farklı ücretli ucu, girdi göndermeden yoklar. */
 export const tur = (r) => (r.s === "self" ? "self" : r.odenen ? "paid" : r.kullanim ? "used" : r.odeme ? "triedToPay" : r.s === "crawler" || r.uc >= 4 || (r.fiyat >= 3 && !r.girdi) ? "scanner" : r.girdi ? "askedWithInput" : "looked");

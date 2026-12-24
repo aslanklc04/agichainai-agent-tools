@@ -9,6 +9,7 @@ export { Ziyaret } from "./ziyaret.js";
 export { Kasa } from "./kasa.js";
 export { Ajanda } from "./ajanda.js";
 export { Meydan } from "./meydan.js";
+export { Ev } from "./ev.js";
 
 const BASE = {
   noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc",
