@@ -23,13 +23,15 @@ export function dizinKur(veri) {
   return { veri, ogeler, df, N: ogeler.length, url: new Map(ogeler.map((o) => [o.m + " " + o.u, o])) };
 }
 
+const YEDEK = "https://cdn.jsdelivr.net/gh/aslanklc04/agichainai-agent-tools@main/katalog/indeks.json";
 export async function dizinYukle(fetchFn = fetch, simdi = Date.now()) {
   if (onbellek && simdi - onbellek.zaman < TAZE_MS) return onbellek.dizin;
-  try {
-    const r = await fetchFn(KAYNAK, { cf: { cacheTtl: 1800, cacheEverything: true }, signal: AbortSignal.timeout(10000) });
+  // GitHub ara sıra reddediyor (24 Aralık): aynı dosyanın ikinci kaynağı jsDelivr.
+  for (const u of [KAYNAK, YEDEK]) try {
+    const r = await fetchFn(u, { cf: { cacheTtlByStatus: { "200-299": 1800, "300-599": 0 }, cacheEverything: true }, signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error("indeks " + r.status);
-    onbellek = { zaman: simdi, dizin: dizinKur(await r.json()) };
-  } catch { /* eski dizin varsa onu kullan */ }
+    onbellek = { zaman: simdi, dizin: dizinKur(await r.json()) }; break;
+  } catch (e) { console.error("INDEX_SOURCE_FAILED", new URL(u).hostname, String(e.message || e).slice(0, 80)); /* eski dizin varsa onu kullan */ }
   return onbellek ? onbellek.dizin : null;
 }
 export function _sifirla() { onbellek = null; }
