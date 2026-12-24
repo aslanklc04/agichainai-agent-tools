@@ -4,8 +4,8 @@ permissions: { contents: read }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - env: { B: "${{ inputs.betik }}" }
-        run: case "$B" in dizin-oku|dizin-kayit|dukkan-canli) node "tanitim/$B.mjs";; esac
+        run: case "$B" in dizin-oku|dizin-kayit|dukkan-canli|guvence-canli) node "tanitim/$B.mjs";; esac
