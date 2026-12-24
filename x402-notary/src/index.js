@@ -11,6 +11,7 @@ export { Ajanda } from "./ajanda.js";
 export { Meydan } from "./meydan.js";
 export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
+export { Dukkan } from "./dukkan.js";
 import { depoKv } from "./depo.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */

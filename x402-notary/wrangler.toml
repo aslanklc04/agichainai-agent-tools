@@ -79,6 +79,15 @@ class_name = "Depo"
 tag = "v6"
 new_sqlite_classes = ["Depo"]
 
+# Agent Shop: shops, products and orders (src/dukkan.js). Payments go to each shop's own split contract, never through us.
+[[durable_objects.bindings]]
+name = "DUKKAN"
+class_name = "Dukkan"
+
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["Dukkan"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]
