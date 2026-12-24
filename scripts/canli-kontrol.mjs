@@ -184,7 +184,8 @@ try {
   // incoming USDC to founder in the last ~2 days (borrow fees, any revenue)
   const gun2 = 2 * GUN;
   const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - gun2, head);
-  out.chain.founder.usdcIn48h = gelen.map((l) => ({ from: "0x" + l.topics[1].slice(26), usdc: fmt(BigInt(l.data), 6, 2), tx: l.transactionHash }));
+  // Since 1.31.0 customer x402 payments land here too: write counts and amounts only, never the sender or tx hash.
+  out.chain.founder.usdcIn48h = { count: gelen.length, usdc: Number(gelen.reduce((t, l) => t + Number(BigInt(l.data)) / 1e6, 0).toFixed(6)), senders: new Set(gelen.map((l) => l.topics[1])).size };
   // Guarded-swap fee income: Velora sends the fee directly (isDirectFeeTransfer) from Augustus v6.2 in the token the agent
   // receives. ERC-20 fees: Transfer logs with from = Augustus and to = founder, any token (address + topic filtered scan; some public RPCs
   // refuse it, so several are tried in 1,000-block steps). ETH fees are internal transfers with no log and are NOT counted.
@@ -237,6 +238,28 @@ try {
     for (const o of odemeler) { const x = (ozet[o.payer] = ozet[o.payer] || { payments: 0, usdc: 0, days: new Set() }); x.payments++; x.usdc += o.usdc; x.days.add(o.day); }
     out.chain.service.external14d = { payments: odemeler, payers: Object.fromEntries(Object.entries(ozet).map(([k, v]) => [k, { payments: v.payments, usdc: Number(v.usdc.toFixed(6)), days: [...v.days] }])), repeatPayers: Object.values(ozet).filter((v) => v.days.size > 1).length };
   } catch (e) { out.chain.service.external14d = "error: " + String(e.message).slice(0, 80); }
+
+  // Since 1.31.0 (23 Dec) most Base x402 payments go straight to the founder wallet (wrangler.toml PAY_TO), so the
+  // service-wallet scan above no longer sees them. Same rules: labels and amounts only, no address or tx hash written;
+  // own wallets, the service wallet and wallets the founder funded in the last ~21 days are left out.
+  // usdc <= 1 is kept apart as "x402-sized"; a bigger transfer is more likely a deposit than a tool payment.
+  try {
+    const OWN = new Set([FOUNDER, SERVICE, "0xd92c9311941e486a1ce7ef7f33e5eb6ae67159d7", "0x3fdf54a1d7379ab484afdc1fb3574f67bcc7caad", "0xb4d2dba940336b131a067c4093b1e7bc845106cd"]);
+    const fon21 = new Set((await logs(USDC, [T.Transfer, "0x" + pad(FOUNDER)], head - 21 * GUN, head)).map((l) => "0x" + l.topics[2].slice(26)));
+    const gelen = await logs(USDC, [T.Transfer, null, "0x" + pad(FOUNDER)], head - 14 * GUN, head);
+    const gunu = new Map(); const blokGun = async (b) => { if (!gunu.has(b)) gunu.set(b, new Date(Number((await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).timestamp) * 1000).toISOString().slice(0, 10)); return gunu.get(b); };
+    const kim = new Map(); const odemeler = []; let own = 0, funded = 0;
+    for (const l of gelen) {
+      const from = "0x" + l.topics[1].slice(26);
+      if (OWN.has(from)) { own++; continue; }
+      if (fon21.has(from)) { funded++; continue; }
+      if (!kim.has(from)) kim.set(from, "F" + (kim.size + 1));
+      const usdc = Number(BigInt(l.data)) / 1e6;
+      odemeler.push({ payer: kim.get(from), day: await blokGun(Number(l.blockNumber)), usdc, x402Sized: usdc <= 1 });
+    }
+    const gunler = {}; for (const o of odemeler) gunler[o.payer] = (gunler[o.payer] || new Set()).add(o.day);
+    out.chain.founder.usdcIn14d = { fromOwnWallets: own, fromFounderFunded: funded, external: odemeler, externalPayers: kim.size, repeatPayers: Object.values(gunler).filter((s) => s.size > 1).length };
+  } catch (e) { out.chain.founder.usdcIn14d = "error: " + String(e.message).slice(0, 80); }
 
   // Optional AGI gift contract: balance, remaining quota, paused, gifts sent in the last ~2 days.
   const hAgi = await bal(AGI, HEDIYE);
