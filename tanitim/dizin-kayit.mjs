@@ -8,7 +8,7 @@ const L = [
   ["x402dash", "https://api.x402dash.com/v1/register", { url: KOK + "/web/read", name: "AGIChainAI", description: TANIM, category: "agent-services", tags: ["agent-memory", "inbox", "web-data", "company-data", "safety"], contact: "hello@agichainai.com" }],
   ["orbitx402", "https://api.orbitx402.com/api/servers/register", { url: KOK, title: "AGIChainAI", description: TANIM }],
   ["agent402", "https://agent402.tools/api/index/register", { origin: KOK }],
-  ["true402", "https://true402.dev/api/v1/services/register", { url: KOK }],
+  ["true402", "https://true402.dev/api/v1/services/register", { url: "https://www.agichainai.com" }],
   ["settled.tools", "https://settled.tools/v1/submit", { url: KOK + "/web/read", method: "GET" }],
 ];
 const sec = (process.env.SEC || "true402").split(",").filter(Boolean);
