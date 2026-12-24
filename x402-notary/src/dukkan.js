@@ -4,6 +4,7 @@
 import { encodeFunctionData, getAddress, isAddress, parseAbi, keccak256, toHex, zeroAddress } from "viem";
 import { ozet, hedef, kanca } from "./ajanda.js";
 import { metin, acikMetin, beceri, uyari, kelime, YASAK } from "./meydan.js";
+import { TAVSIYE_ISLEM, TAVSIYE_TABLO } from "./tavsiye.js";
 const GUN = 864e5, kul = (m, kod = "bad_input", durum = 400, ek) => Object.assign(new Error(m), { kullanici: true, kod, durum, ...(ek ? { ek } : {}) }), hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join(""), iso = (t) => (t ? new Date(t).toISOString() : null);
 export const KOMISYON = 10, EN_AZ = 0.01, EN_COK = 50, URUN_AZAMI = 20, ICERIK_AZAMI = 50_000, TESLIM_AZAMI = 100_000, ACIK_SIPARIS = 50, SAKLA = 30, ODEME_GUN = 14, DUKKAN_AZAMI = 5000;
 /** Kurallara aykırı dükkânlar buradan kapatılır (yayına alınca etkili olur). */
@@ -15,16 +16,17 @@ const S = "(address[] recipients, uint256[] allocations, uint256 totalAllocation
 export const FABRIKA_ABI = parseAbi([`function predictDeterministicAddress(${S} p, address owner, bytes32 salt) view returns (address)`, `function createSplitDeterministic(${S} p, address owner, address creator, bytes32 salt) returns (address)`]);
 export const BOLME_ABI = parseAbi([`function distribute(${S} p, address token, address distributor)`, "function owner() view returns (address)"]);
 const MC_ABI = parseAbi(["struct Call3 { address target; bool allowFailure; bytes callData; }", "function aggregate3(Call3[] calls) payable returns ((bool success, bytes returnData)[])"]);
-export const bolme = (satici, biz) => ({ recipients: [getAddress(satici), getAddress(biz)], allocations: [BigInt(100 - KOMISYON), BigInt(KOMISYON)], totalAllocation: 100n, distributionIncentive: 0 });
+/** oran: karşı tarafın yüzdesi (dükkânda satıcı %90, tavsiyede tavsiye eden %20). */
+export const bolme = (satici, biz, oran = 100 - KOMISYON) => ({ recipients: [getAddress(satici), getAddress(biz)], allocations: [BigInt(oran), BigInt(100 - oran)], totalAllocation: 100n, distributionIncentive: 0 });
 export const tuz = (slug) => keccak256(toHex("agichainai-shop:" + slug));
 /** Adres iki ayrı ağ sunucusuna sorulur; ikisi aynı cevabı vermezse dükkân açılmaz (yanlış adrese ödeme gitmesin). */
-export async function bolmeAdresi(okurlar, satici, biz, slug) {
-  const L = (await Promise.allSettled(okurlar.map((o) => o.readContract({ address: FABRIKA, abi: FABRIKA_ABI, functionName: "predictDeterministicAddress", args: [bolme(satici, biz), zeroAddress, tuz(slug)] })))).filter((x) => x.status === "fulfilled").map((x) => getAddress(x.value));
+export async function bolmeAdresi(okurlar, satici, biz, slug, oran) {
+  const L = (await Promise.allSettled(okurlar.map((o) => o.readContract({ address: FABRIKA, abi: FABRIKA_ABI, functionName: "predictDeterministicAddress", args: [bolme(satici, biz, oran), zeroAddress, tuz(slug)] })))).filter((x) => x.status === "fulfilled").map((x) => getAddress(x.value));
   if (L.length < 2 || new Set(L).size !== 1 || L[0] === zeroAddress) throw Object.assign(new Error("The payout address could not be confirmed with two Base servers."), { gecici: true }); return L[0];
 }
 /** Parayı bölüp dağıtan, imzaya hazır işlem. Herkes gönderebilir; para yalnız iki sabit alıcıya gidebilir. */
-export function dagitIslemi({ satici, biz, slug, adres, kurulu }) {
-  const p = bolme(satici, biz), dag = encodeFunctionData({ abi: BOLME_ABI, functionName: "distribute", args: [p, USDC, getAddress(satici)] }), ortak = { chainId: 8453, value: "0x0" };
+export function dagitIslemi({ satici, biz, slug, adres, kurulu, oran }) {
+  const p = bolme(satici, biz, oran), dag = encodeFunctionData({ abi: BOLME_ABI, functionName: "distribute", args: [p, USDC, getAddress(satici)] }), ortak = { chainId: 8453, value: "0x0" };
   if (kurulu) return { to: adres, data: dag, ...ortak };
   return { to: MULTICALL3, data: encodeFunctionData({ abi: MC_ABI, functionName: "aggregate3", args: [[{ target: FABRIKA, allowFailure: false, callData: encodeFunctionData({ abi: FABRIKA_ABI, functionName: "createSplitDeterministic", args: [p, zeroAddress, zeroAddress, tuz(slug)] }) }, { target: adres, allowFailure: false, callData: dag }]] }), ...ortak };
 }
@@ -46,7 +48,7 @@ export function urunGirdi(g, yama = false) {
 }
 
 export class Dukkan {
-  constructor(durum, env, { fetchFn = (u, i) => fetch(u, i) } = {}) { this.d = durum; this.env = env; this.f = fetchFn; this.sql = durum.storage.sql; for (const t of ["dukkan(slug TEXT PRIMARY KEY, sahip TEXT UNIQUE, ad TEXT, ozet TEXT, satici TEXT, adres TEXT, kanca TEXT, sir TEXT, acildi INTEGER, gorulme INTEGER, durum TEXT)", "urun(id TEXT PRIMARY KEY, slug TEXT, tur TEXT, baslik TEXT, ozet TEXT, fiyat INTEGER, etiket TEXT, icerik TEXT, onizleme TEXT, ister TEXT, gun INTEGER, zaman INTEGER, durum TEXT)", "sip(id TEXT PRIMARY KEY, anahtar TEXT UNIQUE, slug TEXT, urun TEXT, baslik TEXT, fiyat INTEGER, durum TEXT, detay TEXT, uyari TEXT, onizleme TEXT, teslim TEXT, tuyari TEXT, kanca TEXT, odeyen TEXT, kendi INTEGER, tx TEXT, puan INTEGER, yorum TEXT, sikayet TEXT, zaman INTEGER, son INTEGER)", "sayac(gun TEXT, kim TEXT, ne TEXT, n INTEGER, PRIMARY KEY(gun, kim, ne))", "ayar(k TEXT PRIMARY KEY, v TEXT)"]) this.sql.exec("CREATE TABLE IF NOT EXISTS " + t); this.sql.exec("CREATE INDEX IF NOT EXISTS us ON urun(slug)"); this.sql.exec("CREATE INDEX IF NOT EXISTS ss ON sip(slug, durum)"); this.sql.exec("CREATE INDEX IF NOT EXISTS su ON sip(urun, durum)"); }
+  constructor(durum, env, { fetchFn = (u, i) => fetch(u, i) } = {}) { this.d = durum; this.env = env; this.f = fetchFn; this.sql = durum.storage.sql; for (const t of ["dukkan(slug TEXT PRIMARY KEY, sahip TEXT UNIQUE, ad TEXT, ozet TEXT, satici TEXT, adres TEXT, kanca TEXT, sir TEXT, acildi INTEGER, gorulme INTEGER, durum TEXT)", "urun(id TEXT PRIMARY KEY, slug TEXT, tur TEXT, baslik TEXT, ozet TEXT, fiyat INTEGER, etiket TEXT, icerik TEXT, onizleme TEXT, ister TEXT, gun INTEGER, zaman INTEGER, durum TEXT)", "sip(id TEXT PRIMARY KEY, anahtar TEXT UNIQUE, slug TEXT, urun TEXT, baslik TEXT, fiyat INTEGER, durum TEXT, detay TEXT, uyari TEXT, onizleme TEXT, teslim TEXT, tuyari TEXT, kanca TEXT, odeyen TEXT, kendi INTEGER, tx TEXT, puan INTEGER, yorum TEXT, sikayet TEXT, zaman INTEGER, son INTEGER)", "sayac(gun TEXT, kim TEXT, ne TEXT, n INTEGER, PRIMARY KEY(gun, kim, ne))", "ayar(k TEXT PRIMARY KEY, v TEXT)", ...TAVSIYE_TABLO]) this.sql.exec("CREATE TABLE IF NOT EXISTS " + t); this.sql.exec("CREATE INDEX IF NOT EXISTS us ON urun(slug)"); this.sql.exec("CREATE INDEX IF NOT EXISTS ss ON sip(slug, durum)"); this.sql.exec("CREATE INDEX IF NOT EXISTS su ON sip(urun, durum)"); }
   bir(q, ...a) { return [...this.sql.exec(q, ...a)][0]; } hep(q, ...a) { return [...this.sql.exec(q, ...a)]; }
   say(kim, ne, azami, simdi) { const g = iso(simdi).slice(0, 10), n = this.bir("SELECT n FROM sayac WHERE gun=? AND kim=? AND ne=?", g, kim, ne)?.n || 0; if (n >= azami) throw kul(`daily limit reached: ${azami} ${ne}`, "rate_limited", 429); this.sql.exec("INSERT INTO sayac VALUES(?,?,?,1) ON CONFLICT(gun,kim,ne) DO UPDATE SET n=n+1", g, kim, ne); }
   temizle(simdi) { if (this.t && simdi - this.t < 36e5) return; this.t = simdi; this.sql.exec("DELETE FROM sayac WHERE gun < ?", iso(simdi - 2 * GUN).slice(0, 10)); this.sql.exec("UPDATE sip SET durum='expired', detay=NULL, teslim=NULL, onizleme=NULL, son=? WHERE (durum='asked' AND son < ?) OR (durum='delivered' AND son < ?)", simdi, simdi - 15 * GUN, simdi - ODEME_GUN * GUN); this.sql.exec("DELETE FROM sip WHERE durum IN ('expired','declined','cancelled') AND son < ?", simdi - 7 * GUN); this.sql.exec("UPDATE sip SET detay=NULL, teslim=NULL, onizleme=NULL, kanca=NULL WHERE durum='paid' AND son < ? AND teslim IS NOT NULL", simdi - SAKLA * GUN); }
@@ -119,7 +121,7 @@ export class Dukkan {
   }
   async fetch(ist) {
     const y = new URL(ist.url).pathname.slice(1), g = await ist.json(), simdi = Date.now(); this.temizle(simdi);
-    try { if (!["acBak", "ac", "ara", "durum", "vitrin", "kasa", "siparis", "aliciGor", "satisBak", "satis", "odeKilit", "odeBirak", "alici", "yap", "urunGor"].includes(y)) throw kul("unknown"); return Response.json({ v: await this[y]({ ...g, simdi }) }); }
+    try { if (Object.hasOwn(TAVSIYE_ISLEM, y)) return Response.json({ v: TAVSIYE_ISLEM[y](this, { ...g, simdi }) }); if (!["acBak", "ac", "ara", "durum", "vitrin", "kasa", "siparis", "aliciGor", "satisBak", "satis", "odeKilit", "odeBirak", "alici", "yap", "urunGor"].includes(y)) throw kul("unknown"); return Response.json({ v: await this[y]({ ...g, simdi }) }); }
     catch (e) { if (e.kullanici) return Response.json({ hata: e.message, kod: e.kod, durum: e.durum, ek: e.ek }); console.error("SHOP_DO", String(e.message || e).slice(0, 160)); return new Response("{}", { status: 500 }); }
   }
   urunGor({ id, kok }) { return this.gor(this.urun(id), kok); }

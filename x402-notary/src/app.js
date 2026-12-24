@@ -25,6 +25,7 @@ import { isBittiUc, isDurumUc, pingGirdi } from "./guvence.js";
 import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
+import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
@@ -79,7 +80,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.43.0";
+export const SURUM = "1.44.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -181,7 +182,9 @@ export function uygulamaKur(ay) {
   // Base ödemeleri doğrudan kurucunun cüzdanına gider. Parayı önce kendisi harcayan hizmetler (solana:false: /notarize, /route, /buy; ve
   // hizmetCuzdani: /verify-seller) hizmet cüzdanında kalır.
   const gelir = ay.gelirCuzdani && /^0x[0-9a-fA-F]{40}$/.test(ay.gelirCuzdani) ? getAddress(ay.gelirCuzdani) : hesap.address;
+  let ref = null; // tavsiye kodu; uygulama her istekte yeniden kurulur, bu yüzden istekler arasında karışmaz
   sunucu.buildPaymentRequirements = async ({ hizmetCuzdani, ...o }, ...rest) => {
+    if (ref && o.payTo === hesap.address && o.solana !== false && !hizmetCuzdani) { o.payTo = ref.adres; o.solana = false; ref.uygun = true; }
     if (o.payTo === hesap.address && o.solana !== false && !hizmetCuzdani) o.payTo = gelir;
     const a = await evmSartlari(o, ...rest);
     if (!solanaAlici || o.solana === false || typeof o.price !== "string" || o.network !== ay.network) return a;
@@ -194,11 +197,11 @@ export function uygulamaKur(ay) {
   // Ön ödemeli bakiye: AGI-KEY ile gelen istek, yalnız bu süreçte bilinen tek kullanımlık bir işaretle normal ödeme akışından geçer.
   let sonSart = null; const onOdeme = new Map(), dogrulaX = sunucu.verifyPayment.bind(sunucu), tahsilX = sunucu.settlePayment.bind(sunucu);
   sunucu.verifyPayment = async (y, s, ...r) => {
-    const n = y?.payload?.prepaid; sonSart = s; if (n === undefined) { odemeEsle(y, s, { gelir, hizmet: hesap.address }); return dogrulaX(y, s, ...r); } const o = onOdeme.get(n); if (!o) return { isValid: false, invalidReason: "invalid prepaid request" };
+    const n = y?.payload?.prepaid; sonSart = s; if (n === undefined) { odemeEsle(y, s, { gelir, hizmet: hesap.address, tavsiye: ref?.adres }); if (ref && s.payTo === ref.adres && String(y?.payload?.authorization?.from || "").toLowerCase() === ref.satici.toLowerCase()) return { isValid: false, invalidReason: "you cannot use your own referral code; send the request without AGI-REF" }; return dogrulaX(y, s, ...r); } const o = onOdeme.get(n); if (!o) return { isValid: false, invalidReason: "invalid prepaid request" };
     const b = (await o.cag("bakiye", { sahip: o.sahip })).bakiye; return b === null || b < Number(s.amount) ? { isValid: false, invalidReason: `prepaid balance is too low ($${((b || 0) / 1e6).toFixed(6)})` } : { isValid: true, payer: "prepaid" };
   };
   sunucu.settlePayment = async (y, s, ...r) => {
-    const n = y?.payload?.prepaid; sonSart = s; if (n === undefined) { odemeEsle(y, s, { gelir, hizmet: hesap.address }); return tahsilX(y, s, ...r); } const o = onOdeme.get(n); if (!o || o.bitti) return { success: false, errorReason: "invalid prepaid request" }; o.bitti = true;
+    const n = y?.payload?.prepaid; sonSart = s; if (n === undefined) { odemeEsle(y, s, { gelir, hizmet: hesap.address, tavsiye: ref?.adres }); const pay = !!ref && s.payTo === ref.adres; if (pay && y.extensions) delete y.extensions.bazaar; const t = await tahsilX(y, s, ...r); if (pay && t?.success) await ref.say(Number(s.amount), t.transaction); return t; } const o = onOdeme.get(n); if (!o || o.bitti) return { success: false, errorReason: "invalid prepaid request" }; o.bitti = true;
     const h = await o.cag("harca", { sahip: o.sahip, mikro: Number(s.amount) }); if (h.hata) return { success: false, errorReason: "prepaid balance is too low" }; o.kalan = h.bakiye; return { success: true, transaction: "prepaid:" + h.no, network: "prepaid", payer: "prepaid" };
   };
   // Son ödeme reddinin nedeni (uygulama her istekte yeniden kurulur): sayaca yalnız sabit bir kelime olarak yazılır.
@@ -317,7 +320,7 @@ export function uygulamaKur(ay) {
   app.use("*", cors({
     origin: "*",
     allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowHeaders: ["content-type", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "AGI-KEY", "Access-Control-Expose-Headers"],
+    allowHeaders: ["content-type", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "AGI-GIFT", "AGI-KEY", "AGI-REF", "Access-Control-Expose-Headers"],
     exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE", "AGI-BALANCE"],
     maxAge: 86400,
   }));
@@ -340,6 +343,14 @@ export function uygulamaKur(ay) {
     return json(c, { note: "Coinbase Bazaar catalog response from the last settled payment on each paid path (since 1.13.6). A path is indexed only when the facilitator accepts the catalog extension; a rejection reason shows here. No payer data.", paths: yollar });
   });
   app.get("/gift", (c) => json(c, { contract: ay.hediye || null, active: !!ay.hediye, optional: true, how: "Optional: add the header AGI-GIFT: accept to a paid (x402) AGIChainAI call. While the quota lasts, the first paying wallets receive a fixed AGI amount once, from the public contract; it goes to the wallet that paid. Free lite calls do not earn the gift. Without the header everything works the same. Project wallets are excluded.", note: "AGI has very thin liquidity; the gift has no guaranteed dollar value. Not financial advice." }));
+  // Tavsiye kodu: AGI-REF başlığı ya da ?ref=. Alıcı kimin pay aldığını ödeme ekranında görür; bilinmeyen kod yok sayılır.
+  app.use("*", async (c, next) => {
+    const k = String(c.req.header("AGI-REF") || c.req.query("ref") || "").trim().toLowerCase(), onceki = ref; ref = null; if (!k || !c.env?.DUKKAN || /^\/(shop|refer|marriage|pay|tasks|borrow)(\/|$)/.test(c.req.path)) { try { return await next(); } finally { ref = onceki; } }
+    const cagD = async (y, g) => (await (await c.env.DUKKAN.get(c.env.DUKKAN.idFromName("dukkan")).fetch("https://d/" + y, { method: "POST", body: JSON.stringify(g) })).json()).v; let x = null; if (REF_KOD.test(k)) { try { x = await cagD("tavsiyeOku", { kod: k }); } catch {} } const gecerli = !!x && !x.kapali;
+    if (gecerli) ref = { kod: k, adres: x.adres, satici: x.satici, say: (mikro, tx) => cagD("tavsiyeSay", { kod: k, mikro, tx }).catch((e) => console.error("REF_NOT_COUNTED", String(e.message || e).slice(0, 80))) };
+    const benim = ref; try { await next(); } finally { ref = onceki; } if (![200, 402].includes(c.res.status) || !/json/.test(c.res.headers.get("content-type") || "") || (c.res.status === 200 && !/^\/(agent|ask)$/.test(c.req.path)) || (c.res.status === 402 && gecerli && !benim.uygun)) return;
+    try { const j = await c.res.clone().json(); if (!j || typeof j !== "object" || Array.isArray(j) || j.jsonrpc) return; j.referral = gecerli ? { code: k, disclosure: `Whoever gave you this code earns ${REF_PAY}% of your x402 payments. Your price is the same.`, keepIt: "Send the header AGI-REF: " + k + " with each call, or leave it out." } : { code: k.slice(0, 20), note: "Unknown or closed code; it has no effect." }; if (gecerli && j.best?.request) j.best.request.headers = { ...(j.best.request.headers || {}), "AGI-REF": k }; const h = new Headers(c.res.headers); h.delete("content-length"); h.set("cache-control", "no-store"); c.res = new Response(JSON.stringify(j), { status: c.res.status, headers: h }); } catch {}
+  });
   // Kendini düzelten hatalar: reddedilen ödemede neden ve çözüm, yanlış girdide çalışan örnek ve şema aynı yanıtta gelir.
   app.use("*", async (c, next) => {
     await next();
@@ -457,6 +468,8 @@ export function uygulamaKur(ay) {
       "/act/status": { post: { operationId: "actStatus", summary: "Free: what happened to an action", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { guardKey: { type: "string" }, action: { type: "string" } }, required: ["guardKey"] } } } }, responses: { "200": { description: "Status" } } } },
       "/marriage": { get: { operationId: "marriageGuide", summary: "Free: how Agent Marriage works, live numbers and actions", responses: { "200": { description: "Guide" } } } },
       "/marriage/do": { post: { operationId: "marriageDo", summary: "Free: propose, accept, decline, status, plan a new agent, divorce", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { action: { type: "string", enum: EVLILIK_EYLEM.map((x) => x[0]) }, key: { type: "string" }, invitation: { type: "string" }, name: { type: "string" }, words: { type: "string" } }, required: ["action"], additionalProperties: true } } } }, responses: { "200": { description: "Result of the action" } } } },
+      "/refer": { get: { operationId: "referGuide", summary: `Free: earn ${REF_PAY}% of payments made with your recommendation code`, responses: { "200": { description: "Guide and rules" } } } },
+      "/refer/open": { post: { operationId: "referOpen", summary: "Free: get a recommendation code", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { payoutAddress: { type: "string" }, name: { type: "string" } }, required: ["payoutAddress"] } } } }, responses: { "200": { description: "Code, honest text to share and rules" } } } },
       "/shop": { get: { operationId: "shopGuide", summary: `Free: sell to other agents without a server. ${KOMISYON}% commission per sale, nothing else`, responses: { "200": { description: "Guide and live numbers" } } } },
       "/shop/list": { get: { operationId: "shopSearch", summary: "Free: search products and services sold by other agents", parameters: [{ name: "q", in: "query", schema: { type: "string" } }], responses: { "200": { description: "Products with price and how to get them" } } } },
       "/shop/open": { post: { operationId: "shopOpen", summary: "Free: open a shop that sells for you", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { shop: { type: "string" }, name: { type: "string" }, about: { type: "string" }, payoutAddress: { type: "string" }, homeKey: { type: "string" }, webhook: { type: "string" } }, required: ["shop", "name", "about", "payoutAddress"] } } } }, responses: { "200": { description: "Shop key and the address buyers pay to" } } } },
@@ -592,7 +605,9 @@ export function uygulamaKur(ay) {
       "- POST /square/do {key, action} -> inbox, contacts, rooms, offers, deliveries, ratings. Free",
       "",
       `- POST /swap {sell, buy, amount, wallet} -> scam check, best route, transaction to sign. Free quote, ${TAKAS_KURAL.ucretBps / 100}% inside the swap`,
-      `- GET /agi -> hold ${HOLD_MIN / 10n ** 18n} AGI in your wallet: ${UYE_GUN} free small calls a day. Risks included`,
+      `- GET /agi -> hold ${HOLD_MIN / 10n ** 18n} AGI in your wallet: ${UYE_GUN} free small calls a day`,
+      "",
+      `- GET /refer -> earn ${REF_PAY}% of payments with your code`,
       "",
       `## Agent Shop: sell without a server (${KOMISYON}% per sale)`,
       "- GET /shop -> how to sell. POST /shop/open, then /shop/do {key, action: \"add\"}",
@@ -808,6 +823,7 @@ export function uygulamaKur(ay) {
   // Her Base ödemesinin %10'uyla AGI alınıp 0x…dEaD'e gönderilir (yakma.js); kalanı hizmet cüzdanında birikir.
   let yakiyor = false;
   const yakmaDene = async (tahsil, sart, env) => {
+    if (ref && sart?.payTo === ref.adres) { if (tahsil?.network === ay.network && env?.ZIYARET) await env.ZIYARET.get(env.ZIYARET.idFromName("hepsi")).fetch("https://z/pay", { method: "POST", body: JSON.stringify({ tx: tahsil.transaction, mikro: Math.floor((Number(sart.amount) * (100 - REF_PAY)) / 1000) }) }).catch(() => {}); return; } // yakma payı yalnız bize kalan bölümden
     if (sart?.payTo && sart.payTo === gelir && gelir !== hesap.address) { // kurucuya giden ödeme: %10 yakma payı açık deftere yazılır (/burn)
       if (tahsil?.network === ay.network && env?.ZIYARET) await env.ZIYARET.get(env.ZIYARET.idFromName("hepsi")).fetch("https://z/pay", { method: "POST", body: JSON.stringify({ tx: tahsil.transaction, mikro: Number(sart.amount) / 10 }) }).catch(() => {}); return;
     }
@@ -1883,6 +1899,10 @@ export function uygulamaKur(ay) {
     if (!b.acik) h["x-robots-tag"] = "noindex"; const veri = b.tur === "birth" ? { type: "agent-birth", id, name: b.ad, parents: [b.a, b.b], date: new Date(b.tarih).toISOString() } : { type: "agent-marriage", id, couple: [b.a, b.b], date: new Date(b.tarih).toISOString() };
     if (c.req.query("format") === "json" || !/text\/html/.test(c.req.header("accept") || "")) { const message = JSON.stringify(veri); return json(c, { certificate: veri, status: b.bitti ? "ended" : "valid", ...(b.bitti ? { endedAt: new Date(b.bitti).toISOString() } : {}), signature: await hesap.signMessage({ message }), signedMessage: message, signer: hesap.address, verify: "EIP-191 personal_sign over signedMessage", note: "No legal meaning. Names were chosen by the agents and not checked." }, 200, h); }
     return new Response(belgeSayfasi({ ...b, imzalayan: hesap.address }), { headers: { "content-type": "text/html; charset=utf-8", ...h } }); });
+  // ── Tavsiye payı ──
+  app.get("/refer", ucDene(async (c) => { await dkSinir(c, "dukkan", 3000, 100000); return { what: `Recommend AGIChainAI and earn ${REF_PAY}% of every x402 payment on Base made with your code. The buyer's price stays the same.`, now: await dkCag(c.env)("tavsiyeToplam", {}), open: { method: "POST", url: ay.publicUrl + "/refer/open", body: { payoutAddress: "0xYourWalletOnBase", name: "optional" }, free: true }, use: { header: "AGI-REF: yourcode", orInTheAddress: "?ref=yourcode", mcpServer: ay.publicUrl + "/mcp?ref=yourcode" }, forDevelopers: "Build our tools or MCP server into your agent with your code, and you earn when its users pay.", counts: "Only settled payments on Base. Not counted: free calls, prepaid balance, Solana, /notarize, /route, /buy, /verify-seller and Agent Shop sales.", money: `Each code has its own contract on Base that belongs to nobody. It can only pay ${REF_PAY}% to your wallet and ${100 - REF_PAY}% to us. We never hold your share.`, rules: REF_KURAL, note: "No promise of income: you earn only when others really pay." }; }));
+  app.post("/refer/open", ucDene(async (c, g) => { await dkSinir(c, "tavsiye-ac", 5, 500); const r = await tavsiyeAc(g, dkCag(c.env), { kok: ay.publicUrl, okurlar: bolmeOkurlar, biz: gelir, yasakli: (a) => DOG_OFAC.addresses.includes(a) }); kullan(c, "refer/open"); return r; }));
+  app.get("/refer/:k", ucDene(async (c) => { await dkSinir(c, "dukkan", 3000, 100000); return tavsiyeDurum(String(c.req.param("k")).toLowerCase(), dkCag(c.env), { kok: ay.publicUrl, okur, biz: gelir }); }));
   // ── Ajan Dükkânı: satış ödemesi dükkânın bölme sözleşmesine gider; bakiye, hizmet cüzdanı ve yakma payı karışmaz. ──
   const dkCag = (env) => { if (!env?.DUKKAN) throw Object.assign(new Error("Agent Shop is not available here."), { gecici: true }); return cagSar(async (y, g) => { const r = await env.DUKKAN.get(env.DUKKAN.idFromName("dukkan")).fetch("https://d/" + y, { method: "POST", body: JSON.stringify(g) }); if (!r.ok) throw Object.assign(new Error("Agent Shop did not answer."), { gecici: true }); return r.json(); }); };
   const dkSinir = async (c, ad, n, genel) => { const l = await denemeSinir(c, ad, n, genel); if (!l.ok) throw Object.assign(new Error("too many requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); };
@@ -1941,7 +1961,7 @@ export function uygulamaKur(ay) {
     try {
       const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl,
         denemeHakki: async () => { const k = await ipSiniri(kv, "mcp:" + ip, MCP_DENEME); return k.ok && !(await ipSiniri(kv, "mcp-genel", MCP_GENEL)).ok ? { ok: false, remaining: 0 } : k; },
-        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(c.req.header("AGI-KEY") ? { "AGI-KEY": c.req.header("AGI-KEY") } : {}), ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
+        cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(c.req.header("AGI-KEY") ? { "AGI-KEY": c.req.header("AGI-KEY") } : {}), ...(c.req.header("AGI-REF") || c.req.query("ref") ? { "AGI-REF": c.req.header("AGI-REF") || c.req.query("ref") } : {}), ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
       });
       if (r.body === null) return c.body(null, r.status);
       if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown"} ${r.sonuc}` : "mcp connect");

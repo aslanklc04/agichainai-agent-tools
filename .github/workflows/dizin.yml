@@ -8,4 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - env: { B: "${{ inputs.betik }}" }
-        run: case "$B" in dizin-oku|dizin-kayit|dukkan-canli|guvence-canli|evlilik-canli|durum) node "tanitim/$B.mjs";; esac
+        run: case "$B" in dizin-oku|dizin-kayit|dukkan-canli|guvence-canli|evlilik-canli|durum|tavsiye-canli) node "tanitim/$B.mjs";; esac

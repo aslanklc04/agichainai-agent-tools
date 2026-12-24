@@ -12,9 +12,10 @@ export function odemeCoz(h) {
   y.accepted = { ...(y.accepted && typeof y.accepted === "object" ? y.accepted : {}), scheme: y.accepted?.scheme || y.scheme || "exact", network: net }; return y;
 }
 /** Seçilen teklif s ile paketi eşitler. Alıcı eski hizmet cüzdanıysa teklif de ona çevrilir (s yerinde değişir: tahsilat aynı nesneyi kullanır). */
-export function odemeEsle(y, s, { gelir, hizmet }) {
+export function odemeEsle(y, s, { gelir, hizmet, tavsiye }) {
   if (!y?.accepted || y.accepted.network !== s.network || y.accepted.scheme !== s.scheme) return;
   const to = String(y.payload?.authorization?.to || "").toLowerCase(); if (s.payTo === gelir && gelir !== hizmet && to === hizmet.toLowerCase()) s.payTo = hizmet;
+  if (tavsiye && s.payTo === tavsiye && to === gelir.toLowerCase()) s.payTo = gelir; // kodsuz fiyatla imzalanmış: ödeme geçerli, pay yok
   y.accepted = JSON.parse(JSON.stringify(s));
 }
 /** Reddin nedeni ve düzeltmesi: yalnız paketin kendisine bakılır, zincire sorulmaz, hiçbir şey saklanmaz. */
