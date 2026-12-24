@@ -10,4 +10,4 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: "22" }
       - env: { B: "${{ inputs.betik }}" }
-        run: npm install --no-save viem >/tmp/n.txt 2>&1 || tail -5 /tmp/n.txt; case "$B" in etkilesim|agi-durum|kaynak-olcum) (cd x402-notary && npm ci --no-audit --no-fund 2>&1 | tail -3); node "arastirma/$B.mjs";; esac
+        run: npm install --no-save viem >/tmp/n.txt 2>&1 || tail -5 /tmp/n.txt; case "$B" in etkilesim|agi-durum|kaynak-olcum|tx-check-bak) (cd x402-notary && npm ci --no-audit --no-fund 2>&1 | tail -3); node "arastirma/$B.mjs";; esac
