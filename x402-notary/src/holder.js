@@ -123,14 +123,22 @@ export async function enDusukBakiye({ okur, agi, adres, pencereBlok, parca = 500
   return { address: a, balance: bakiye, minBalance: enDusuk, fromBlock: bas, toBlock: son, transfers: sirali.length };
 }
 
+export const ORNEK = 12;
+/** Son 24 saatten rastgele anlarda (ve şimdi) bakiyenin en düşüğü. Anlar önceden bilinmez: tokenı gezdirerek birden çok cüzdan üye olamaz. */
+export async function ornekBakiye({ okur, arsiv, agi, adres, rastgele = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 }) {
+  const a = getAddress(adres), son = await okur.getBlockNumber({ cacheTime: 0 }), p = await pencereBlokHesapla(okur, son), oku = (o, b) => o.readContract({ address: agi, abi: ERC20_BAKIYE, functionName: "balanceOf", args: [a], ...(b ? { blockNumber: b } : {}) }), simdiki = await oku(okur);
+  if (simdiki === 0n) return { address: a, balance: 0n, minBalance: 0n };
+  const L = await Promise.all([son - p, ...Array.from({ length: ORNEK - 1 }, () => son - BigInt(Math.floor(rastgele() * Number(p))) - 1n)].map((b) => oku(arsiv, b > 0n ? b : 1n))); return { address: a, balance: simdiki, minBalance: L.reduce((x, y) => (y < x ? y : x), simdiki) };
+}
+
 // Önbellekli (1 saat) tutma durumu: RPC yükünü sınırlar.
-export async function tutmaDurumu({ okur, kv, agi, adres, minimum, pencereBlok, simdiMs = Date.now() }) {
+export async function tutmaDurumu({ okur, kv, agi, adres, minimum, pencereBlok, arsiv, simdiMs = Date.now() }) {
   const anahtar = "hb:" + getAddress(adres).toLowerCase();
   if (kv) {
     const o = await kv.get(anahtar);
     if (o) { const j = JSON.parse(o); if (simdiMs - j.t < 3600_000) return { ...j, minBalance: BigInt(j.minBalance), eligible: BigInt(j.minBalance) >= minimum, cached: true }; }
   }
-  const r = await enDusukBakiye({ okur, agi, adres, pencereBlok });
+  const r = arsiv ? await ornekBakiye({ okur, arsiv, agi, adres }) : await enDusukBakiye({ okur, agi, adres, pencereBlok });
   if (kv) await kv.put(anahtar, JSON.stringify({ address: r.address, minBalance: String(r.minBalance), t: simdiMs }), { expirationTtl: 7200 });
   return { address: r.address, minBalance: r.minBalance, t: simdiMs, eligible: r.minBalance >= minimum, cached: false };
 }
@@ -155,7 +163,7 @@ export async function holderDogrula({ okur, kv, agi, minimum, gunluk, baslik, si
   if (!g.active) {
     if (!tutma) return { ok: false, reason: gecisYok };
     let t;
-    try { t = await tutmaDurumu({ okur, kv, agi, adres, minimum: tutma.minimum, pencereBlok: tutma.pencereBlok, simdiMs }); }
+    try { t = await tutmaDurumu({ okur, kv, agi, adres, minimum: tutma.minimum, pencereBlok: tutma.pencereBlok, arsiv: tutma.arsiv, simdiMs }); }
     catch { return { ok: false, reason: "could not read AGI balance history right now; try again" }; }
     if (!t.eligible) return { ok: false, reason: `${gecisYok}; or hold at least ${tutma.minimum / 10n ** 18n} AGI for 24 hours for ${tutma.gunluk} free calls a day (lowest balance in the last 24 h: ${t.minBalance / 10n ** 18n} AGI)` };
     tur = "agi-hold"; limit = tutma.gunluk; sayacOnek = onek + "t";

@@ -18,3 +18,4 @@ jobs:
           anvil --fork-url https://mainnet.base.org --fork-retry-backoff 1000 --retries 10 --compute-units-per-second 100 --hardfork osaka --port 8545 > anvil.log 2>&1 &
           for i in $(seq 1 40); do curl -s -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
           node test/dukkan-catal.mjs || { tail -30 anvil.log; exit 1; }
+          if [ -f test/uyelik-catal.mjs ]; then node test/uyelik-catal.mjs || { tail -30 anvil.log; exit 1; }; fi
