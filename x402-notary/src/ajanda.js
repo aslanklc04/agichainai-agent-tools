@@ -46,7 +46,9 @@ export class Ajanda {
     const m = JSON.stringify(govde), an = await crypto.subtle.importKey("raw", new TextEncoder().encode(g.sir), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), im = [...new Uint8Array(await crypto.subtle.sign("HMAC", an, new TextEncoder().encode(m)))].map((x) => x.toString(16).padStart(2, "0")).join("");
     try { const r = await this.f(g.kanca, { method: "POST", redirect: "manual", headers: { "content-type": "application/json", "user-agent": "AGIChainAI-wake/1 (+https://agichainai.com)", "agi-signature": "sha256=" + im }, body: m, signal: AbortSignal.timeout(10000) }); try { r.body?.cancel().catch(() => {}); } catch {} return r.status; } catch (e) { return e.name === "TimeoutError" ? "timeout" : "unreachable"; }
   }
-  async alarm(simdi = Date.now()) {
+  /** Cloudflare alarm() işlevine bir bilgi nesnesi verir; saat hiçbir zaman ondan okunmaz. */
+  async alarm() { await this.tara(Date.now()); }
+  async tara(simdi) {
     const L = [...this.sql.exec("SELECT * FROM gorev WHERE durum='bekliyor' AND sirada<=? ORDER BY sirada LIMIT 8", simdi)];
     // Sırayı baştan ileri al: iş yarıda kesilirse aynı görev sonsuz döngüye girmez.
     for (const g of L) this.sql.exec("UPDATE gorev SET sirada=?, deneme=deneme+1 WHERE id=?", simdi + 15 * 6e4, g.id);
