@@ -7,6 +7,7 @@ import { uygulamaKur } from "./app.js";
 import { BASE_LP } from "./lplock.js";
 export { Ziyaret } from "./ziyaret.js";
 export { Kasa } from "./kasa.js";
+export { Ajanda } from "./ajanda.js";
 
 const BASE = {
   noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc",

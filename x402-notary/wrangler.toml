@@ -43,6 +43,15 @@ class_name = "Kasa"
 tag = "v2"
 new_sqlite_classes = ["Kasa"]
 
+# Agent memory, wake-up calls and page watches (src/ajanda.js).
+[[durable_objects.bindings]]
+name = "AJANDA"
+class_name = "Ajanda"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Ajanda"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

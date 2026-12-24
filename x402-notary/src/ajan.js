@@ -3,6 +3,9 @@
 const ETH = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/, H32 = /0x[0-9a-fA-F]{64}(?![0-9a-fA-F])/, SOL = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/, URLR = /https?:\/\/[^\s"'<>]+/i, ALAN = /(?<![@\w.-])((?:[a-z0-9-]{1,63}\.)+(?:com|io|ai|dev|org|net|co|app|xyz|so|tech|cloud|me|de|fr|uk|eu|tr|es|it|nl|ch|us|in|ca|au|jp|br|pl|se|finance|exchange|markets|fun|gg|sh))(?![\w-])/i;
 // yol: [[ağırlık, desen]…]. Birden çok desen toplanır.
 const K = {
+  "/memory": [[10, /\b(remember|memory(?! foam| card| stick| game)|memori[sz]e|persist\w*|save (this|my|state|notes?|context)|store (this|my|state|notes?|context|data)|between (sessions|runs)|hand ?(off|over))\b/]],
+  "/wake": [[11, /\b(wake (me|up)|remind (me|myself)|schedul\w*(?! of| for (flights|trains|games))|cron|call me back|run (this|me) (later|again|at|in)|timer)\b/]],
+  "/web/watch": [[14, /\b(watch|monitor|track|notify|alert|tell me)\b.*\b(page|site|website|url|https?:\/\/\S+)\b.*\b(chang\w*|updat\w*|appears?|when)\b|\b(notify|alert|tell) me when\b.*(https?:\/\/|\b(page|website)\b)/]],
   "/web/read": [[8, /\b(scrape|crawl|extract|read|fetch|markdown|open|get|summari[sz]e)\b.*(https?:\/\/|\b(page|url|website|webpage|article|link)\b)|\b(webpage|web page|url|website|html)\b.*\b(to|as|into) (markdown|text)/]],
   "/package/check": [[10, /\b(npm|pypi|pip|node|python)\b.*\b(package|librar(y|ies)|module|dependenc(y|ies)|install)\b|\b(package|librar(y|ies)|dependenc(y|ies))\b.*\b(safe|malicious|malware|vulnerab\w*|cves?|exists?|typosquat\w*|npm|pypi|pip)\b|\b(npm|pip) install\b|\b(cves?|vulnerab\w*|malware)\b.*\b(package|librar(y|ies)|dependenc(y|ies))\b/]],
   "/domain/check": [[9, /\b(whois|domain (age|check|info|registration|expir\w*)|how old is|registrar|dnssec|name ?servers?|dns records?|when was .* registered|phishing)\b/]],
@@ -50,6 +53,9 @@ function doldur(yol, metin, s) {
   if (yol === "/jobs/company") { const m = a || /\b(?:[Ii]s|[Dd]oes|at|by|[Hh]as|[Dd]id|[Ff]or) ([A-Z0-9][\w.&-]*(?: [A-Z][\w.&-]*)*)/.exec(metin)?.[1] || /^([A-Z][\w.&-]*(?: [A-Z][\w.&-]*)*) (?:is |hiring)/.exec(metin)?.[1]; if (m) g.company = m; return g; }
   if (yol === "/company/profile") { if (a) g.domain = a; return g; }
   if (yol === "/web/read") { if (u || a) g.url = u || "https://" + a; return g; }
+  if (yol === "/memory") return g;
+  if (yol === "/wake") { const m = /\bin (\d{1,5}) ?(minutes?|mins?|hours?|days?)\b/i.exec(metin); if (m) g.inMinutes = Number(m[1]) * (/^d/i.test(m[2]) ? 1440 : /^h/i.test(m[2]) ? 60 : 1); return g; }
+  if (yol === "/web/watch") { if (u || a) g.url = u || "https://" + a; const m = /["'“]([^"'”]{2,200})["'”]/.exec(metin); if (m) g.contains = m[1]; return g; }
   if (yol === "/domain/check" || yol === "/company/contacts") { if (a) g.domain = a; return g; }
   if (yol === "/email/check") { const m = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(metin)?.[0]; if (m) g.email = m; return g; }
   if (yol === "/sanctions/check") { if (e) g.address = e; return g; }
