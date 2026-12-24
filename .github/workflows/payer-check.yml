@@ -7,4 +7,4 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - run: node arastirma/odeme-kim.mjs
+      - run: node arastirma/etkilesim.mjs
