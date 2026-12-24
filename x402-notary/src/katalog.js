@@ -33,6 +33,8 @@ const U = {
   "/compress": ["tools", "Shrink tool output", "Cuts long HTML, JSON, CSV or logs down before they fill your context.", { content: "long text", budget: 1500 }],
   "/x402-test": ["tools", "Payment client test", "A real $0.001 payment that shows what the server received.", "", "/x402-test/check"],
 };
+/** Hizmet yolu → yayımladığımız örnek girdi (ilgi.js bununla karşılaştırır). */
+export const ORNEKLER = Object.fromEntries(Object.entries(U).map(([y, u]) => [y, u[3]]));
 const fiyat = (p) => (p.mode === "dynamic" ? { min: Number(p.min), max: Number(p.max) } : { fixed: Number(p.amount) });
 export const fiyatYaz = (p) => (p.fixed != null ? `${p.fixed} USDC` : p.max > p.min ? `${p.min} to ${p.max} USDC` : `from ${p.min} USDC`);
 /** Yaklaşık ETH ve BTC karşılığı (canlı kurla). */

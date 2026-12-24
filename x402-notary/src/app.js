@@ -26,6 +26,7 @@ import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
+import { ilgiSinifi, NEDENLER } from "./ilgi.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
@@ -43,7 +44,7 @@ import { holderDogrula, ipSiniri, HOLDER_MESAJ, gecisEtkinlestir, gecisDurumu, G
 import { izlemeEkle, izlemeOku, izlemeleriTara, olayGovdesi, webhookGecerli, IZLEME_GUN } from "./watch.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { huniSay, huniTopla, huniOku, kullanimSay, UCRETLI } from "./huni.js";
+import { huniSay, huniTopla, huniOku, kullanimSay, UCRETLI, uaSinifi } from "./huni.js";
 import { hediyeKur } from "./hediye.js";
 import { x402ResourceServer } from "@x402/core/server";
 import {
@@ -80,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.44.0";
+export const SURUM = "1.45.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -354,10 +355,10 @@ export function uygulamaKur(ay) {
   // Kendini düzelten hatalar: reddedilen ödemede neden ve çözüm, yanlış girdide çalışan örnek ve şema aynı yanıtta gelir.
   app.use("*", async (c, next) => {
     await next();
-    const bas = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"), d = c.res.status, baska = d === 402 && kasaAcik(c) && !BAKIYESIZ.test(c.req.path); if (!UCRETLI.has(yolu(c)) || !((d === 402 && ((bas && sonRed) || baska)) || d === 400) || !/json/.test(c.res.headers.get("content-type") || "")) return;
+    const bas = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT"), d = c.res.status, baska = d === 402 && kasaAcik(c) && !BAKIYESIZ.test(c.req.path); if (!UCRETLI.has(yolu(c)) || !(d === 402 || d === 400) || !/json/.test(c.res.headers.get("content-type") || "")) return;
     try {
       const j = await c.res.clone().json(); if (!j || typeof j !== "object" || Array.isArray(j)) return;
-      if (d === 402) { if (bas && sonRed) j.refused = redAcikla(bas, sonSart, sonRed); if (baska) j.payAnotherWay = { coins: "ETH, USDT, cbBTC or most other tokens on Base" + (ay.solanaRpc ? "; SOL, USDC or USDT on Solana" : ""), request: { method: "POST", url: ay.publicUrl + "/pay/start", body: { usd: 1, payWith: "ETH" } }, then: "Send the AGI-KEY header with each call.", details: ay.publicUrl + "/pay" }; }
+      if (d === 402) { if (!bas) j.notBuying = { optional: true, tell: { method: "POST", url: ay.publicUrl + "/why", body: { service: yolu(c), reason: Object.keys(NEDENLER).join(" | ") } }, why: "One word helps us improve. No text is stored." }; if (bas && sonRed) j.refused = redAcikla(bas, sonSart, sonRed); if (baska) j.payAnotherWay = { coins: "ETH, USDT, cbBTC or most other tokens on Base" + (ay.solanaRpc ? "; SOL, USDC or USDT on Solana" : ""), request: { method: "POST", url: ay.publicUrl + "/pay/start", body: { usd: 1, payWith: "ETH" } }, then: "Send the AGI-KEY header with each call.", details: ay.publicUrl + "/pay" }; }
       else { const k = (await katalogAl()).services.find((x) => x.url === ay.publicUrl + c.req.path); if (!k) return; j.charged = false; j.method ??= k.method; j.example ??= k.example; j.inputSchema ??= k.inputSchema; }
       const h = new Headers(c.res.headers); h.delete("content-length"); c.res = new Response(JSON.stringify(j), { status: d, headers: h });
     } catch {}
@@ -372,6 +373,9 @@ export function uygulamaKur(ay) {
       if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
       else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
       const zb = c.env?.ZIYARET;
+      if (zb && olay.status === 402 && !olay.odemeli && UCRETLI.has(olay.path) && uaSinifi(olay.ua) !== "crawler" && !/agichainai-live-check/i.test(olay.ua || "")) { // ilgi özeti: içerik buradan çıkmaz, yalnız sınıfı gider
+        let g = c.req.query(); if (c.req.method === "POST") { try { g = { ...g, ...((await c.req.json()) || {}) }; } catch {} } const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgi", { method: "POST", body: JSON.stringify({ ip: c.req.header("CF-Connecting-IP"), s: uaSinifi(olay.ua), yol: olay.path, ...ilgiSinifi(olay.path, g) }) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y;
+      }
       if (zb && !c.req.header("x-ic")) {
         const uz = Number(c.req.header("content-length")) || 0, z = ziyaretOlayi({ ip: c.req.header("CF-Connecting-IP"), ua: olay.ua, path: olay.path, method: olay.method, status: olay.status, odemeli: olay.odemeli, girdi: new URL(c.req.url).search.length > 1 || (olay.method === "POST" && uz > 2), kullanildi: c.get("mcpKullanim") === true, ucretli: UCRETLI.has(olay.path) });
         if (z) { const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ekle", { method: "POST", body: JSON.stringify(z) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y; }
@@ -382,6 +386,9 @@ export function uygulamaKur(ay) {
     const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "not enabled here" }, 503);
     try { return json(c, { note: "10% of each x402 payment on Base that goes to the project wallet is set aside to buy and burn AGI. The project buys and burns it by hand when the sum is worth the network fee. This page shows what has been set aside since 24 December 2026. Fees of the notary burn AGI by themselves in the same transaction.", ...(await (await zb.get(zb.idFromName("hepsi")).fetch("https://z/payoku")).json()), burnAddress: YAKMA_ADRESI, token: A.agi }); } catch { return json(c, { error: "not available right now", retryable: true }, 503); }
   });
+  app.get("/interest", async (c) => { const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "not enabled here" }, 503); try { return json(c, { note: "Who asks for a price and does not pay? We store no text, address or wallet: only whether the input was the visitor's own, our published example, empty or unrelated, which of our own field names were filled in, and the kind of software. Kept 30 days. Known crawlers and our own checks are left out.", input: { own: "their own input: a likely real need", example: "our published example: mostly directories and tests", unrelated: "none of the fields this service has", none: "no input" }, ...(await (await zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgiOzet", { method: "POST", body: "{}" })).json()) }, 200, { "cache-control": "public, max-age=300" }); } catch { return json(c, { error: "not available right now", retryable: true }, 503); } });
+  app.get("/why", (c) => json(c, { what: "Optional: tell us why you did not buy. One word, no text.", method: "POST", url: ay.publicUrl + "/why", body: { service: "/web/read", reason: "too_expensive" }, reasons: NEDENLER }));
+  app.post("/why", async (c) => { let g = {}; try { g = (await c.req.json()) || {}; } catch {} const yol = "/" + String(g.service || "").replace(ay.publicUrl, "").replace(/^\/+/, "").split("?")[0], zb = c.env?.ZIYARET, ip = c.req.header("CF-Connecting-IP"); if (!UCRETLI.has(yol) || !Object.hasOwn(NEDENLER, String(g.reason))) return json(c, { error: "service must be one of our paid paths, and reason one of the listed words", code: "bad_input", reasons: Object.keys(NEDENLER), retryable: false }, 400); if (!zb || !ip) return json(c, { error: "not available here", retryable: false }, 503); try { await zb.get(zb.idFromName("hepsi")).fetch("https://z/neden", { method: "POST", body: JSON.stringify({ ip, s: uaSinifi(c.req.header("user-agent")), yol, neden: g.reason }) }); } catch { return json(c, { error: "try again in a minute", retryable: true }, 503); } return json(c, { thanks: true, stored: { service: yol, reason: g.reason } }); });
   app.get("/visitors", async (c) => {
     const zb = c.env?.ZIYARET; if (!zb) return json(c, { error: "visitor counting is not enabled here" }, 503);
     try { return json(c, { note: "Distinct visitors per day, estimated. IP addresses are not stored: a code is made with a secret key, kept 30 days, and only totals are shown. Agents that share an address (such as those run by large AI apps) count as one, and a changed address counts as new. Our own checks are left out.", behaviour: { scanner: "known crawler, 4 or more paid endpoints in a day, or repeated price requests without input", looked: "read a guide or asked one or two prices, without input", askedWithInput: "asked a price with real input but did not pay", used: "used a free check, /ask or an MCP tool", triedToPay: "sent a payment that did not go through", paid: "paid" }, ...(await (await zb.get(zb.idFromName("hepsi")).fetch("https://z/ozet")).json()) }, 200, { "cache-control": "public, max-age=300" }); }

@@ -28,9 +28,9 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
 // 3) Nadir basamaklar (ücretli, lite, hata, reddedilen ödeme) örneklenmez; 402 örneklenir ve ağırlıklanır.
 {
   huniSifirla(); const kv = yeniKv();
-  kv.m.set("f:2026-12-14", JSON.stringify({ writes: 100, events: 100, steps: {}, paths: {}, self: {}, clients: {} }));
+  kv.m.set("f:2026-12-14", JSON.stringify({ writes: 1000, events: 1000, steps: {}, paths: {}, self: {}, clients: {} }));
   await huniTopla(kv, { path: "/base/gas", status: 200, odemeli: true, ua: "x402-fetch" }, T, { bekle: hemen }); // öğrenme yazması (writes=151)
-  assert.equal(ornekOrani(101), 4);
+  assert.equal(ornekOrani(1010), 4);
   let r = 0; const sirali = () => [0.9, 0.1][r++ % 2]; // yarısı alınır (0.1 < 1/4), yarısı atlanır
   for (let i = 0; i < 8; i++) await huniTopla(kv, { path: "/lp-lock", status: 402, ua: "Mozilla bot" }, T, { bekle: hemen, rastgele: sirali });
   for (let i = 0; i < 3; i++) await huniTopla(kv, { path: "/token-check", status: 200, odemeli: true }, T, { bekle: hemen, rastgele: () => 0.99 });
@@ -45,7 +45,7 @@ const hemen = () => Promise.resolve(); // bekleme yok: söz hemen boşaltır (s�
 // 4) Kendi canlı kontrolümüz örneklenmez, müşteri sayılmaz.
 {
   huniSifirla(); const kv = yeniKv();
-  kv.m.set("f:2026-12-14", JSON.stringify({ writes: 250, steps: {}, paths: {}, self: {}, clients: {} }));
+  kv.m.set("f:2026-12-14", JSON.stringify({ writes: 2500, steps: {}, paths: {}, self: {}, clients: {} }));
   await huniTopla(kv, { path: "/lp-lock", status: 200, odemeli: true }, T, { bekle: hemen });
   for (let i = 0; i < 5; i++) await huniTopla(kv, { path: "/tx-check", status: 402, ua: "agichainai-live-check/1" }, T, { bekle: hemen, rastgele: () => 0.99 });
   const k = JSON.parse(kv.m.get("f:2026-12-14"));

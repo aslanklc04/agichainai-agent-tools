@@ -1,12 +1,12 @@
 // Huni sayacı: günlük, toplu, kişisel veri içermeyen istek sayıları (IP, adres, gövde ya da ödeme adresi YOK).
 // Amaç: ücretsiz (lite) çağrı → 402 (ödeme koşulu) → ücretli çağrı dönüşümünü ölçmek.
 // Kendi canlı kontrolümüz (User-Agent "agichainai-live-check") ayrı sayılır, müşteri sayılmaz.
-// KV ücretsiz planı günde 1.000 yazma verir: sayaç günde en çok YAZMA_TAVANI yazma yapar, sonra "capped" olur.
+// Kayıtlar artık Durable Object deposunda (depo.js; KV'nin 1.000 yazma sınırı yok): sayaç günde en çok YAZMA_TAVANI yazma yapar, sonra "capped" olur.
 // Eşzamanlı isteklerde birkaç sayım kaybolabilir (oku-yaz); sayılar alt sınırdır. Ödeme basamakları (1.14.4) ayrı anahtarlara anında yazılır ve kaybolmaz.
 
 import { ALETLER } from "./aletler.js";
 import { KALICI } from "./kalici.js";
-export const YAZMA_TAVANI = 300; // leaves room under the 1,000/day KV write limit for rate limits, alerts and watches
+export const YAZMA_TAVANI = 3000; // was 300 under the KV limit; on 24 Dec the day filled up by evening
 
 export const UCRETLI = new Set(["/shop/buy", "/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance", ...Object.keys(ALETLER), ...Object.keys(KALICI)]);
 const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check", "/x402-test/check", "/jobs/check", "/company/check"]);
@@ -134,7 +134,7 @@ export async function huniBosalt(kv) {
 // Nadir ve önemli basamaklar (lite, ücretli, reddedilen ödeme, ödeme başlıklı hatalar, geçersiz girdi) HER ZAMAN tam sayılır;
 // ödeme başlığı olmayan paidError (GET ile yoklayan botlar) yoğun basamak gibi örneklenir.
 export const ORNEKLENEN = new Set(["paywall402", "discovery", "wrongMethod"]);
-export function ornekOrani(yazma) { return yazma < 60 ? 1 : yazma < 150 ? 4 : yazma < 240 ? 16 : 64; }
+export function ornekOrani(yazma) { return yazma < 600 ? 1 : yazma < 1500 ? 4 : yazma < 2400 ? 16 : 64; }
 
 // A fresh isolate does not know how many writes the day already has and would count everything at full weight, so the cap
 // filled up by morning (15 Dec 2026: 301 writes by 07:19 UTC). It now learns the number once, with one KV read, before sampling.
