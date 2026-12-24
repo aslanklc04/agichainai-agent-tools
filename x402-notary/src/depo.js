@@ -1,0 +1,30 @@
+// Anahtar-değer deposu (24 Aralık 2026). Workers KV'nin ücretsiz planı günde yalnız 1.000 yazma verir; dolunca hizmetler 500 döndü.
+// Aynı KV arayüzü burada bir Durable Object (SQLite) üzerinde durur. Eski kayıtlar KV'den OKUNMAYA devam eder, yeni yazmalar buraya gelir.
+const AZAMI = 1_900_000, UZUN = 400 * 86400;
+export class Depo {
+  constructor(durum) { this.sql = durum.storage.sql; this.temiz = 0;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS d(k TEXT PRIMARY KEY, v TEXT, b INTEGER)"); }
+  /** v = null: silindi işareti (KV'deki eski kopya yeniden görünmesin). */
+  islem({ op, k, v, b }, simdi = Math.floor(Date.now() / 1000)) {
+    if (simdi - this.temiz > 3600) { this.temiz = simdi; this.sql.exec("DELETE FROM d WHERE b IS NOT NULL AND b <= ?", simdi); }
+    if (op === "get") { const r = [...this.sql.exec("SELECT v, b FROM d WHERE k=?", k)][0]; if (!r) return { var: false }; return { var: true, v: r.b !== null && r.b <= simdi ? null : r.v }; }
+    if (op === "put") { this.sql.exec("INSERT INTO d VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, b=excluded.b", k, v ?? null, b ?? null); return { ok: true }; }
+    if (op === "list") return { L: [...this.sql.exec("SELECT k, v IS NULL s, b FROM d WHERE k >= ? AND k < ? ORDER BY k", k, k + "\uffff")].map((r) => [r.k, r.s || (r.b !== null && r.b <= simdi) ? 1 : 0, r.b]) };
+    throw new Error("bilinmeyen işlem");
+  }
+  async fetch(ist) { return Response.json(this.islem(await ist.json())); }
+}
+/** KV ile aynı arayüz: get, put, delete, list. */
+export function depoKv(ns, eski) {
+  const cagir = async (g) => { const r = await ns.get(ns.idFromName("depo")).fetch("https://depo/", { method: "POST", body: JSON.stringify(g) }); if (!r.ok) throw new Error("store " + r.status); return r.json(); };
+  const an = () => Math.floor(Date.now() / 1000);
+  return {
+    async get(k, tip) { const r = await cagir({ op: "get", k }), v = r.var ? r.v : await eski.get(k); return v !== null && v !== undefined && (tip === "json" || tip?.type === "json") ? JSON.parse(v) : v ?? null; },
+    async put(k, v, s = {}) { v = String(v); if (v.length * 3 > AZAMI && new TextEncoder().encode(v).length > AZAMI) throw new Error("value too large"); await cagir({ op: "put", k, v, b: s.expiration ? Math.floor(s.expiration) : s.expirationTtl ? an() + Math.floor(s.expirationTtl) : null }); },
+    async delete(k) { await cagir({ op: "put", k, v: null, b: an() + UZUN }); try { await eski.delete(k); } catch {} },
+    async list({ prefix = "", cursor, limit } = {}) {
+      const { L } = await cagir({ op: "list", k: prefix }), bizde = new Set(L.map((x) => x[0])), e = await eski.list({ prefix, ...(cursor ? { cursor } : {}), ...(limit ? { limit } : {}) });
+      return { ...e, keys: [...(cursor ? [] : L.filter((x) => !x[1]).map(([name, , b]) => ({ name, ...(b ? { expiration: b } : {}) }))), ...e.keys.filter((x) => !bizde.has(x.name))] };
+    },
+  };
+}

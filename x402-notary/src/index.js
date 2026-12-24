@@ -10,6 +10,11 @@ export { Kasa } from "./kasa.js";
 export { Ajanda } from "./ajanda.js";
 export { Meydan } from "./meydan.js";
 export { Ev } from "./ev.js";
+export { Depo } from "./depo.js";
+import { depoKv } from "./depo.js";
+
+/** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
+const ortam = (env) => (env.DEPO && env.WATCH_KV ? Object.create(env, { WATCH_KV: { value: depoKv(env.DEPO, env.WATCH_KV), enumerable: true } }) : env);
 
 const BASE = {
   noterUsdc: "0x722CC9E982008e55612fB86E184B1730ec9a26Cc",
@@ -74,6 +79,7 @@ function kur(env, url) {
 
 export default {
   async fetch(request, env, ctx) {
+    env = ortam(env);
     try {
       return await kur(env, request.url).app.fetch(request, env, ctx);
     } catch (e) {
@@ -82,6 +88,7 @@ export default {
   },
   // Cron (10 dakikada bir): Exit Guard her seferinde, LP izlemeleri yarım saatte bir taranır.
   async scheduled(_event, env, ctx) {
+    env = ortam(env);
     if (!env.WATCH_KV) return;
     const u = env.PUBLIC_URL || "https://agichainai-notary.aslanklc04.workers.dev";
     const dk = new Date(_event.scheduledTime || Date.now()).getUTCMinutes();

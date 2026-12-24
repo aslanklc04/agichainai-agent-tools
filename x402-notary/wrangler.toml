@@ -70,6 +70,15 @@ class_name = "Ev"
 tag = "v5"
 new_sqlite_classes = ["Ev"]
 
+# Key-value records (src/depo.js): Workers KV allows only 1,000 writes a day on the free plan. Old records are still read from WATCH_KV.
+[[durable_objects.bindings]]
+name = "DEPO"
+class_name = "Depo"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["Depo"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]
