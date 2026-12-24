@@ -11,5 +11,5 @@ const L = [
   ["true402", "https://true402.dev/api/v1/services/register", { url: KOK }],
   ["settled.tools", "https://settled.tools/v1/submit", { url: KOK + "/web/read", method: "GET" }],
 ];
-const sec = (process.env.SEC || "").split(",").filter(Boolean);
+const sec = (process.env.SEC || "true402").split(",").filter(Boolean);
 for (const [ad, u, b] of L) { if (sec.length && !sec.includes(ad)) continue; try { const r = await fetch(u, { method: "POST", headers: H, body: JSON.stringify(b), signal: AbortSignal.timeout(60000) }); console.log(`\n>> ${ad} ${r.status}\n${(await r.text()).slice(0, 1500)}`); } catch (e) { console.log(`\n>> ${ad} HATA ${e.message}`); } }
