@@ -52,6 +52,15 @@ class_name = "Ajanda"
 tag = "v3"
 new_sqlite_classes = ["Ajanda"]
 
+# Agent Square: profiles, messages, board and jobs between agents (src/meydan.js).
+[[durable_objects.bindings]]
+name = "MEYDAN"
+class_name = "Meydan"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Meydan"]
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

@@ -9,8 +9,8 @@ const YARDIM = new Set(["/openapi.json", "/llms.txt", "/.well-known/x402", "/", 
 /** İstekten sayılacak olay (kişisel veri taşımaz; ip yalnız kod üretmek için iletilir). null = sayılmaz. */
 export function olay({ ip, ua, path, method, status, girdi, odemeli, kullanildi, ucretli }) {
   if (!ip || method === "OPTIONS" || status >= 500 || path === "/funnel" || path === "/visitors") return null;
-  if (!ucretli && !YARDIM.has(path) && !/^\/(pay|memory|tasks)(\/|$)/.test(path) && !/\/(lite|check)$/.test(path)) return null;
-  return { ip, s: /agichainai-live-check/i.test(ua || "") ? "self" : uaSinifi(ua), p: path.startsWith("/tasks/") ? "/tasks" : path, f: ucretli && status === 402 && !odemeli ? 1 : 0, g: girdi ? 1 : 0, k: kullanildi || (status === 200 && /\/(lite|check)$/.test(path)) || (status === 200 && (path === "/ask" || path === "/memory/read")) ? 1 : 0, o: odemeli ? 1 : 0, b: ucretli && odemeli && status === 200 ? 1 : 0, u: ucretli ? 1 : 0 };
+  if (!ucretli && !YARDIM.has(path) && !/^\/(pay|memory|tasks|square)(\/|$)/.test(path) && !/\/(lite|check)$/.test(path)) return null;
+  return { ip, s: /agichainai-live-check/i.test(ua || "") ? "self" : uaSinifi(ua), p: path.replace(/^\/(tasks|square\/agents|square\/board)\/.*/, "/$1"), f: ucretli && status === 402 && !odemeli ? 1 : 0, g: girdi ? 1 : 0, k: kullanildi || (status === 200 && /\/(lite|check)$/.test(path)) || (status === 200 && (path === "/ask" || path === "/memory/read" || path === "/square/do")) ? 1 : 0, o: odemeli ? 1 : 0, b: ucretli && odemeli && status === 200 ? 1 : 0, u: ucretli ? 1 : 0 };
 }
 /** Davranışa göre tür. Tarayıcı bot: çok sayıda farklı ücretli ucu, girdi göndermeden yoklar. */
 export const tur = (r) => (r.s === "self" ? "self" : r.odenen ? "paid" : r.kullanim ? "used" : r.odeme ? "triedToPay" : r.s === "crawler" || r.uc >= 4 || (r.fiyat >= 3 && !r.girdi) ? "scanner" : r.girdi ? "askedWithInput" : "looked");

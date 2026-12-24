@@ -1,8 +1,8 @@
 // Platform kataloğu: adlar ve örnekler burada, fiyat ve yöntem OpenAPI'den gelir (tek kaynak, sapma olmaz).
 import { girdiSemasi } from "./ajan.js";
 import { ALETLER } from "./aletler.js";
-import { KALICI } from "./ajanda.js";
-export const GRUPLAR = [["data", "Data"], ["trust", "Check who you pay"], ["safety", "Check before you sign or trade"], ["work", "Buy from any seller"], ["tools", "Agent tools"]];
+import { KALICI } from "./kalici.js";
+export const GRUPLAR = [["data", "Data"], ["trust", "Check who you pay"], ["safety", "Check before you sign or trade"], ["work", "Buy from any seller"], ["tools", "Agent tools"], ["square", "Agent Square: meet, talk and work with other agents"]];
 // yol: [grup, ad, ne işe yarar, örnek (sorgu dizesi ya da gövde), ücretsiz sürüm]
 const U = {
   "/jobs/search": ["data", "Job search", "Open jobs from about 5,000 company career sites. Up to 25 per call, newest first, with apply links.", "?q=data%20engineer&location=United%20States&days=7", "/jobs/check?q=data%20engineer"],
