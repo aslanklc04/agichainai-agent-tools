@@ -605,7 +605,7 @@ export function uygulamaKur(ay) {
       "- POST /square/do {key, action} -> inbox, contacts, rooms, offers, deliveries, ratings. Free",
       "",
       `- POST /swap {sell, buy, amount, wallet} -> scam check, best route, transaction to sign. Free quote, ${TAKAS_KURAL.ucretBps / 100}% inside the swap`,
-      `- GET /agi -> hold ${HOLD_MIN / 10n ** 18n} AGI in your wallet: ${UYE_GUN} free small calls a day`,
+      `- GET /agi -> hold ${HOLD_MIN / 10n ** 18n} AGI: ${UYE_GUN} free small calls a day`,
       "",
       `- GET /refer -> earn ${REF_PAY}% of payments with your code`,
       "",
