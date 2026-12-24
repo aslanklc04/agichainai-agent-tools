@@ -67,7 +67,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.32.3";
+export const SURUM = "1.32.4";
 
 const NOTER_USDC_ABI = parseAbi([
   "function kaydet(bytes32 ozet, string etiket, uint256 asgariAgi) returns (uint256)",
@@ -185,6 +185,9 @@ export function uygulamaKur(ay) {
     const n = y?.payload?.prepaid; if (n === undefined) return tahsilX(y, s, ...r); const o = onOdeme.get(n); if (!o || o.bitti) return { success: false, errorReason: "invalid prepaid request" }; o.bitti = true;
     const h = await o.cag("harca", { sahip: o.sahip, mikro: Number(s.amount) }); if (h.hata) return { success: false, errorReason: "prepaid balance is too low" }; o.kalan = h.bakiye; return { success: true, transaction: "prepaid:" + h.no, network: "prepaid", payer: "prepaid" };
   };
+  // Son ödeme reddinin nedeni (uygulama her istekte yeniden kurulur): sayaca yalnız sabit bir kelime olarak yazılır.
+  let sonRed = null; const gerekliX = sunucu.createPaymentRequiredResponse.bind(sunucu);
+  sunucu.createPaymentRequiredResponse = (a, b, hata, ...r) => { if (hata) sonRed = hata; return gerekliX(a, b, hata, ...r); };
   sunucu.registerExtension(bazaarResourceServerExtension);
   const fiyatUsd = (Number(ay.fiyatHam) / 1e6).toFixed(2);
   let hazir = null;
@@ -311,7 +314,7 @@ export function uygulamaKur(ay) {
   app.use("*", async (c, next) => {
     await next();
     try {
-      const olay = { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage"), karar: c.res.headers.get("X-Swap-Decision"), usd: c.res.headers.get("X-Swap-Quote-Usd") };
+      const olay = { path: c.req.path, status: c.res.status, odemeli: !!(c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")), ua: c.req.header("user-agent"), method: c.req.method, asama: c.res.headers.get("X-Error-Stage"), karar: c.res.headers.get("X-Swap-Decision"), usd: c.res.headers.get("X-Swap-Quote-Usd"), red: sonRed };
       let ctx = null; try { ctx = c.executionCtx; } catch {}
       // On Workers: batched + sampled (huniTopla, flushed via waitUntil). Without an execution context (local tests): one write per event.
       if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
