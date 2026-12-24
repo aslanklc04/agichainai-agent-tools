@@ -66,7 +66,7 @@ const bazaarIlan = (cfg) => declareDiscoveryExtension(cfg?.output?.example !== u
 import { createPublicClient, createWalletClient, http, fallback, getAddress, isHex, parseAbi, formatUnits, formatEther, encodeAbiParameters, keccak256, toHex, pad, encodeFunctionData } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { lpKilitAnalizi } from "./lplock.js";
-import { txKontrol } from "./txcheck.js";
+import { txGirdi, txKontrol } from "./txcheck.js";
 import { kanitDogrula, kanitHash } from "./kanit.js";
 import { makbuzOlustur, makbuzDogrula, kararKaydet, kararIstatistik, kararOku, odenmisleriTasi, istekOzeti } from "./receipt.js";
 import { kalkanOnayi } from "./shield.js";
@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.45.0";
+export const SURUM = "1.45.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1311,14 +1311,15 @@ export function uygulamaKur(ay) {
   const tKaynak = () => ({ url: ay.publicUrl + "/tx-check", description: `Check a Base transaction BEFORE your agent signs it: simulated from your own wallet, returns ALLOW / WARN / BLOCK with balance changes, approvals given and why: approvals or NFT rights to a plain wallet, unlimited approvals to unknown contracts, sends to a token contract or never-used address, paying and receiving nothing, reverts, and your limits (maxSpendEth, mustReceive). $${T_USD} USDC, no API key; invalid input or an unreadable chain is not charged.`, mimeType: "application/json", serviceName: "AGIChainAI Tx Check", tags: ["pre-sign", "tx-simulation", "wallet-security", "agent-safety", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/tx-check", async (c) => {
     let govde = {}; try { govde = await c.req.json(); } catch {}
-    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
+    const oku_ = () => (govde = txGirdi(govde));
+    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { oku_(); const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
   });
   // 1.14.3: x402 clients call /tx-check with GET (101 such calls on 16 Dec) and got 405. GET/HEAD now run the same paid check:
   // fields come from the query string (?from=&to=&data=&value=); unpaid → 402 with payment terms, invalid input is never charged.
   app.on(["GET", "HEAD"], "/tx-check", async (c) => {
     const q = c.req.query(), govde = {};
-    for (const a of ["from", "to", "data", "value"]) if (typeof q[a] === "string" && q[a] !== "") govde[a] = q[a];
-    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
+    for (const a of ["from", "to", "data", "value", ...(q.data ? [] : ["input", "calldata"])]) if (typeof q[a] === "string" && q[a] !== "") govde[a] = q[a];
+    return odemeli(c, { etiket: "TX_CHECK", fiyat: T_FIYAT, gunluk: 200, onek: "t", makbuz: { servis: "tx-check", istek: () => govde }, bazaar: tBazaar, kaynak: tKaynak(), uret: async () => { const t = txGirdi(govde); if (t !== govde) { for (const a of Object.keys(govde)) delete govde[a]; Object.assign(govde, t); } const r = await txKontrol(okur, ay.lp, govde); const shield = await kalkanOnayi(hesap, r, govde, istekOzeti(govde), { chainId: Number(String(ay.network).split(":")[1]) || 8453 }); return { ...r, shield }; } });
   });
   // Bonded scam address registry: how to report, and a free evidence check (the arbiter's recommendation).
   app.get("/registry", (c) => json(c, {
@@ -1346,16 +1347,16 @@ export function uygulamaKur(ay) {
     } catch (e) { return json(c, { error: "Could not read the chain right now." }, 503); }
   });
 
-  app.post("/tx-check/lite", async (c) => {
+  app.on(["GET", "HEAD", "POST"], "/tx-check/lite", async (c) => {
     const s = await ipSiniri(c.env?.WATCH_KV, "t" + (c.req.header("CF-Connecting-IP") || ""), 20);
     if (!s.ok) return json(c, { error: `free lite limit reached; full check: POST ${ay.publicUrl}/tx-check ($${T_USD})` }, 429);
-    let govde = {}; try { govde = await c.req.json(); } catch {}
+    let govde = {}; if (c.req.method === "POST") { try { govde = await c.req.json(); } catch {} } else govde = c.req.query();
     try {
-      const r = await txKontrol(okur, ay.lp, govde);
+      const r = await txKontrol(okur, ay.lp, txGirdi(govde));
       return json(c, { verdict: r.verdict, findings: r.findings.map((f) => f.code), full: `POST ${ay.publicUrl}/tx-check ($${T_USD}: balance changes and reasons)`, remainingToday: s.remaining, checkedAt: r.checkedAt });
     } catch (e) {
-      if (e.kullanici) return json(c, { error: e.message }, 400);
-      return json(c, { error: "Could not read the chain right now." }, 503);
+      if (e.kullanici) return json(c, { error: e.message, code: "bad_input", retryable: false, example: { method: "POST", url: ay.publicUrl + "/tx-check/lite", body: { from: "0xYourWallet", to: "0xContract", data: "0x…", value: "0" } } }, 400);
+      return json(c, { error: "Could not read the chain right now.", retryable: true }, 503);
     }
   });
 

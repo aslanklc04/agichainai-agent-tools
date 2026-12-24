@@ -104,11 +104,23 @@ async function simuleV1(okur, cuzdan, hedef, deger, data, tokenler) {
 }
 
 /**
+ * Ajanların işlemi yazdığı yaygın biçimler tek biçime iner: {tx: {…}}, {transaction: {…}}, eth_sendTransaction params, input/calldata, onaltılık ya da sayı value.
+ * Zaten bizim biçimimizdeyse girdi AYNEN döner (makbuz ve kalkan imzası istek özetine bağlıdır). Anlam değiştirilmez; belirsizse hata verilir.
+ */
+export function txGirdi(g) {
+  if (!g || typeof g !== "object") return {}; const ic = [g.tx, g.transaction, g.txParams, g.input, Array.isArray(g.params) ? g.params[0] : g.params].find((x) => x && typeof x === "object" && !Array.isArray(x)), k = ic || g; if (!ic && !g.calldata && typeof g.input !== "string" && !g.signer && !g.wallet && g.chainId === undefined) return g;
+  const zincir = k.chainId ?? g.chainId; if (zincir !== undefined && zincir !== null && zincir !== "" && Number(String(zincir).replace(/^eip155:/, "")) !== 8453) throw hata("only Base (chainId 8453) is checked here");
+  if (ic) for (const [x, y, ad] of [[ic.from, g.from, "from"], [ic.to, g.to, "to"]]) if (x && y && String(x).toLowerCase() !== String(y).toLowerCase()) throw hata(`two different ${ad} addresses were given`);
+  const veri = [k.data, k.input, k.calldata].filter((x) => typeof x === "string" && x !== ""); if (new Set(veri.map((x) => x.toLowerCase())).size > 1) throw hata("data and input differ; send only one of them");
+  const c = { from: k.from ?? k.signer ?? k.wallet ?? g.from ?? g.signer ?? g.wallet, to: k.to ?? g.to }; if (veri.length) c.data = veri[0]; const v = k.value ?? g.value; if (v !== undefined && v !== null && v !== "") c.value = typeof v === "string" ? v : String(v); const e = g.expect ?? k.expect; if (e) c.expect = e; return c;
+}
+
+/**
  * @param {object} istek { from, to, data?, value?, expect? { maxSpendEth?, mustReceive? } }
  */
 export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE, kayit = ay.scamRegistry } = {}) {
   const { from, to } = istek || {};
-  if (!isAddress(String(from || ""))) throw hata("from must be the 0x address that will sign");
+  if (!isAddress(String(from || ""))) throw hata("from must be the 0x address that will sign. Example: {\"from\": \"0xSigner\", \"to\": \"0xContract\", \"data\": \"0x…\", \"value\": \"0\"}");
   if (!isAddress(String(to || ""))) throw hata("to must be a 0x address");
   const data = istek.data ? String(istek.data) : "0x";
   if (!/^0x([0-9a-fA-F]{2})*$/.test(data)) throw hata("data must be 0x-prefixed hex");
@@ -128,7 +140,7 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE, kayit
   adaylar = [...new Set(adaylar)].filter((a) => a !== cuzdan).slice(0, 16);
   // Paralel okumalar; üretimdeki istemci bunları multicall ile tek istekte birleştirir.
   const oku = (address, functionName, args = []) => okur.readContract({ address, abi: ERC20_BILGI, functionName, args }).then((result) => ({ status: "success", result }), (e) => { if (agHatasi(e) && !geriCevrildi(e)) throw e; return { status: "failure" }; });
-  const bilgi = await Promise.all(adaylar.flatMap((a) => [oku(a, "decimals"), oku(a, "symbol"), oku(a, "balanceOf", [cuzdan])]));
+  const [bilgi, ethBakiye, hedefBilgi] = await Promise.all([Promise.all(adaylar.flatMap((a) => [oku(a, "decimals"), oku(a, "symbol"), oku(a, "balanceOf", [cuzdan])])), okur.getBalance({ address: cuzdan }), adresBilgisi(okur, hedef)]);
   const tokenler = [];
   adaylar.forEach((a, i) => {
     const d = bilgi[i * 3], s = bilgi[i * 3 + 1], b = bilgi[i * 3 + 2];
@@ -136,7 +148,6 @@ export async function txKontrol(okur, ay, istek, { bilinen = BILINEN_BASE, kayit
   });
 
   // 3) Simülasyon: cüzdanın kendi adresinden
-  const [ethBakiye, hedefBilgi] = await Promise.all([okur.getBalance({ address: cuzdan }), adresBilgisi(okur, hedef)]);
   let s = await simuleV1(okur, cuzdan, hedef, deger, data, tokenler.map((t) => t.adres));
   if (!s) {
     // Düğüm eth_simulateV1 bilmiyorsa eski yol: cüzdan adresine geçici simülatör kodu.

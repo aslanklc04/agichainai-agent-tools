@@ -1,0 +1,5 @@
+// Ajanların farklı yazdığı işlemler aynı kontrole gider; belirsiz olan reddedilir.
+import assert from "node:assert"; import { txGirdi } from "../src/txcheck.js";
+const F = "0x4200000000000000000000000000000000000006", T = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", B = { from: F, to: T, data: "0xa9059cbb", value: "5" }; assert.equal(txGirdi(B), B, "bizim biçim aynen kalır");
+for (const g of [{ tx: B }, { transaction: { ...B, chainId: 8453 } }, { params: [{ from: F, to: T, input: "0xa9059cbb", value: "5" }] }, { signer: F, to: T, calldata: "0xa9059cbb", value: 5 }, { ...B, chainId: "0x2105" }, { ...B, chainId: "eip155:8453" }, { input: B }, { from: F, tx: { to: T, data: "0xa9059cbb", input: "0xA9059CBB", value: "5" } }]) assert.deepEqual(txGirdi(g), B, JSON.stringify(g));
+assert.throws(() => txGirdi({ ...B, chainId: 1 }), /Base/); assert.throws(() => txGirdi({ tx: { ...B, input: "0x1234" } }), /differ/); assert.deepEqual(txGirdi({ tx: B, expect: { maxSpendEth: 1 } }).expect, { maxSpendEth: 1 }); assert.throws(() => txGirdi({ to: F, tx: B }), /two different to/); assert.deepEqual(txGirdi(null), {}); console.log("txgirdi: tamam");
