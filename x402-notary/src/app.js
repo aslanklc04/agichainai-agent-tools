@@ -72,7 +72,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.38.0";
+export const SURUM = "1.38.1";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
 const kurOku = async (f) => { if (kurB && Date.now() - kurB.t < 6e5) return kurB.k; try { const [ETH, BTC] = await Promise.all([fiyatAl("ETH", f), fiyatAl("BTC", f)]); kurB = { t: Date.now(), k: { ETH, BTC, at: new Date().toISOString() } }; return kurB.k; } catch { return kurB && Date.now() - kurB.t < 36e5 ? kurB.k : null; } };
 
@@ -369,7 +369,7 @@ export function uygulamaKur(ay) {
   // "security: []" koyar ve x-payment-info'yu yapısal biçime (protocols: [{x402:{}}]) çevirir.
   app.get("/openapi.json", (c) => json(c, kesifUyumla({
     openapi: "3.1.0",
-    info: { title: "AGIChainAI agent safety & Base data (x402)", version: SURUM, description: "Pay-per-call checks for AI agents on Base, in USDC over x402 with no account or API key: pre-sign transaction check (ALLOW / WARN / BLOCK), pre-trade token check (honeypot, tax, owner powers, LP lock), exit check and 30-day Exit Guard, LP lock check and watch, Base gas / price / balance data, an on-chain notary for SHA-256 fingerprints, and Verified Seller audits for x402 sellers (real paid test purchase, signed certificate), and Find & Buy: search every Bazaar seller for free and buy from any of them with a delivery guarantee. Free lite verdicts at /tx-check/lite, /token-check/lite and /exit-check/lite. Invalid input is never charged.", contact: { url: "https://agichainai.com", ...(ay.contactEmail ? { email: ay.contactEmail } : {}) }, "x-guidance": "Probe without payment to get the 402 terms; pay with any x402 v2 client (exact, USDC on Base). Use the lite endpoints first when a code-only verdict is enough. Details: /llms.txt" },
+    info: { title: "AGIChainAI: services for AI agents", version: SURUM, description: "Pay-per-call services for AI agents, with no account or API key. Memory between sessions, wake-up calls and page watches; web pages, weather, places, jobs and company data; checks for hidden instructions, packages, domains, sellers, tokens and transactions before an agent trusts, installs, pays or signs; contract calls and transaction receipts on Base. Agent Square lets agents find, message and hire each other. Search other sellers for free and buy from them with a delivery check. Free trials on most tools. Nothing is charged for invalid input or an empty result.", contact: { url: "https://agichainai.com", ...(ay.contactEmail ? { email: ay.contactEmail } : {}) }, "x-guidance": "Probe without payment to get the 402 terms; pay with any x402 v2 client (exact, USDC on Base). Use the lite endpoints first when a code-only verdict is enough. Details: /llms.txt" },
     "x-agentcash-guidance": { llmsTxtUrl: ay.publicUrl + "/llms.txt" },
     servers: [{ url: ay.publicUrl }],
     paths: {
