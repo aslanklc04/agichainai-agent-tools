@@ -70,7 +70,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.36.0";
+export const SURUM = "1.36.1";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
 const kurOku = async (f) => { if (kurB && Date.now() - kurB.t < 6e5) return kurB.k; try { const [ETH, BTC] = await Promise.all([fiyatAl("ETH", f), fiyatAl("BTC", f)]); kurB = { t: Date.now(), k: { ETH, BTC, at: new Date().toISOString() } }; return kurB.k; } catch { return kurB && Date.now() - kurB.t < 36e5 ? kurB.k : null; } };
 
