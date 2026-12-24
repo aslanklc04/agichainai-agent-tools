@@ -36,7 +36,7 @@ export async function guvenceCalistir(D, g, simdi) {
 }
 
 // ── Kaynak kontrolü ──
-const sade = (t) => String(t).normalize("NFKC").toLowerCase().replace(/[\u2018\u2019\u201a\u02bc`´]/g, "'").replace(/(\d)[,\u00a0\u202f ](?=\d{3}\b)/g, "$1").replace(/'(?=s\b)/g, "").replace(/[^\p{L}\p{N}.%$€£]+/gu, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim(), sayilar = (t) => (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+const sade = (t) => String(t).normalize("NFKC").toLowerCase().replace(/[\u2018\u2019\u201a\u02bc`´]/g, "'").replace(/\[(\d{1,3}|[a-z]|note \d+|citation needed)\]/g, " ").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/'(?=s\b)/g, "").replace(/[^\p{L}\p{N}.%$€£]+/gu, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim(), sayilar = (t) => (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
 export const sayfaMetni = (html) => coz(html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<\/?(p|div|li|h\d|td|th|tr|br|section|article|blockquote)\b[^>]*>/gi, " ").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
 export function alintiBul(metin, alinti) {
   const M = sade(metin), parca = String(alinti).split(/\s*(?:\[?\.\.\.\]?|…|\[…\])\s*/).map(sade).filter(Boolean), sinirli = (p) => (" " + M + " ").includes(" " + p + " "); if (!parca.length) return { verdict: "NOT_FOUND" }; if (parca.every(sinirli)) return { verdict: "EXACT" };
