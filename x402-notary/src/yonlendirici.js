@@ -20,6 +20,7 @@ export function guvenilirlik(ist, onsel = VARSAYILAN.onsel) {
 
 export function teklif(saticilar, payBps = VARSAYILAN.payBps) {
   const tavan = saticilar.reduce((m, s) => (BigInt(s.fiyat) > m ? BigInt(s.fiyat) : m), 0n);
+  if (saticilar.sabit) return { saticiTavani: tavan, ajanFiyati: BigInt(saticilar.sabit) }; // elle konan fiyat: yedek satıcı bundan pahalı olabilir, farkı biz öderiz
   return { saticiTavani: tavan, ajanFiyati: (tavan * BigInt(10000 + payBps) + 9999n) / 10000n };
 }
 
@@ -54,7 +55,8 @@ export function yonlendiriciKur(o) {
   const sirala = async (kat) => {
     const l = ay.katalog[kat] || [];
     const skor = await Promise.all(l.map(async (s) => ({ s, g: guvenilirlik(await istatistik(s.id), ay.onsel) })));
-    return skor.sort((a, b) => b.g - a.g || (BigInt(a.s.fiyat) < BigInt(b.s.fiyat) ? -1 : 1)).map((x) => x.s);
+    const pahali = (x) => (l.sabit && BigInt(x.s.fiyat) > BigInt(l.sabit) ? 1 : 0); // zararına satıcı yalnız yedektir
+    return skor.sort((a, b) => pahali(a) - pahali(b) || b.g - a.g || (BigInt(a.s.fiyat) < BigInt(b.s.fiyat) ? -1 : 1)).map((x) => x.s);
   };
 
   async function isle({ kategori, girdi, odeme, idempotencyKey }) {
@@ -78,7 +80,7 @@ export function yonlendiriciKur(o) {
       const [url, init] = s.istek ? s.istek(girdi) : [s.url, { method: s.method || "GET" }];
       const r = await ay.saticiyaOde(s, url, init).catch((e) => ({ odendi: false, hata: String(e.message || e) }));
       const d = r.yanit ? await (s.dogrula ? s.dogrula(r.yanit, girdi) : varsayilanDogrula(r.yanit)).catch((e) => ({ ok: false, neden: String(e.message || e).slice(0, 80) })) : { ok: false, neden: r.hata || "yanıt yok" };
-      const kayip = r.odendi && !d.ok ? BigInt(s.fiyat) : 0n;
+      const kayip = !r.odendi ? 0n : !d.ok ? BigInt(s.fiyat) : BigInt(s.fiyat) > ajanFiyati ? BigInt(s.fiyat) - ajanFiyati : 0n; // fiyat farkı da günlük kayıp tavanına yazılır
       await kaydet(s.id, d.ok, kayip);
       denemeler.push({ satici: s.id, odendi: r.odendi, teslim: d.ok, neden: d.ok ? undefined : d.neden });
       if (!d.ok) continue;

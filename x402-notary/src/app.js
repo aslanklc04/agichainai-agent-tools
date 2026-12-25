@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.54.0";
+export const SURUM = "1.54.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1584,7 +1584,7 @@ export function uygulamaKur(ay) {
   const yonUsd = (atomik) => "$" + (Number(atomik) / 1e6).toFixed(6);
   // Bazaar (Coinbase dizini) bilgisi: dizin bir kaynağı ancak tahsilatla birlikte bu uzantı gelirse ekler.
   const YON_ORNEK = {
-    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 500 characters)" } }, secmeli: { max_results: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "How many results. Same price for 1 or 10." }, freshness: { type: "string", enum: TAZELIK, description: "Only pages from the past day, week, month or year" }, include_domains: { type: "array", items: { type: "string" }, maxItems: 5, description: "Only results from these sites, e.g. [\"github.com\"]" } }, cikti: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }], result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "5003" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
+    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 400 characters)" } }, secmeli: { max_results: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "How many results. Same price for 1 or 10." }, freshness: { type: "string", enum: TAZELIK, description: "Only pages from the past day, week, month or year" }, include_domains: { type: "array", items: { type: "string" }, maxItems: 5, description: "Only results from these sites, e.g. [\"github.com\"]" } }, cikti: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }], result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "3500" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
     "web-extract": { girdi: { url: "https://example.com" }, sema: { url: { type: "string", description: "Public http(s) page URL" } }, cikti: { result: { normalized: { markdown: "# Example Domain\n\nThis domain is for use in documentation examples..." } }, seller: "halowerk-extract", charged: "2300" }, etiket: ["scrape", "markdown", "web-extract", "guaranteed-delivery", "router"] },
     "token-price": { girdi: { symbol: "ETH" }, sema: { symbol: { type: "string", description: "Token symbol, e.g. ETH, BTC, USDC" } }, cikti: { result: { normalized: { symbol: "ETH", usd: 1486.09 } }, seller: "anchor-price", charged: "2300" }, etiket: ["token-price", "crypto-price", "usd", "guaranteed-delivery", "router"] },
   };
@@ -1630,8 +1630,8 @@ export function uygulamaKur(ay) {
   }));
   // Tek seferlik canlı öz-test (kullanıcı onayı, 13 Aralık): her görev bir kez gerçek satıcılara servis cüzdanından
   // ödenerek çalıştırılır; ajan tahsilatı YOKTUR (operatör testi, gelir sayılmaz). Sonuç GET /route/selftest'te.
-  const OZTEST = "oztest:v1";
-  const OZTEST_GIRDI = { "web-search": { query: "Base network gas fees" }, "web-extract": { url: "https://example.com" }, "token-price": { symbol: "ETH" } };
+  const OZTEST = "oztest:v2-arama";
+  const OZTEST_GIRDI = { "web-search": { query: "x402 payment protocol", max_results: 10, freshness: "month" } }; // v2: yalnız arama, en çok 0.00735 USDC
 
 
   // Servis cüzdanının USDC'si satıcıya ödemeye yetiyor mu? (Bul ve Al ve Satıcı Doğrulaması önce biz öderiz.)
@@ -2295,7 +2295,7 @@ b.onclick = async () => {
     const sonuc = {};
     for (const [k, g] of Object.entries(OZTEST_GIRDI)) {
       const t = await y.isle({ kategori: k, girdi: g, odeme: { operatorSelftest: true } }).catch((e) => ({ durum: 0, govde: { error: String(e.message || e).slice(0, 120) } }));
-      sonuc[k] = { status: t.durum, seller: t.govde.seller || null, attempts: t.govde.attempts || [], sample: t.govde.result ? JSON.stringify(t.govde.result.normalized).slice(0, 300) : t.govde.error };
+      sonuc[k] = { status: t.durum, seller: t.govde.seller || null, attempts: t.govde.attempts || [], sample: t.govde.result ? ((t.govde.result.normalized?.results?.length ?? '') + ' ' + JSON.stringify(t.govde.result.normalized)).slice(0, 900) : t.govde.error };
     }
     const kayit = { durum: "done", at: new Date().toISOString(), note: "One-time operator self-test: sellers were paid from the service wallet; no agent was charged; not revenue.", sonuc };
     await d.put(OZTEST, kayit);

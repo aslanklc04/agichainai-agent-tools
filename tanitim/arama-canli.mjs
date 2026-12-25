@@ -6,3 +6,4 @@ for (const [ad, y, g] of [["yeni", "/route/web-search", { input: { query: "x402"
   const r = await fetch(K + y, { method: g ? "POST" : "GET", headers: H, body: g && JSON.stringify(g) }), j = p(r);
   console.log("####", ad, r.status, j.accepts?.[0]?.amount, j.error || "", Object.keys(j.extensions?.bazaar?.schema?.properties?.input?.properties?.body?.properties?.input?.properties || {}).join());
 }
+console.log("#### öztest", (await (await fetch(K + "/route/selftest", { headers: H })).text()).slice(0, 1500));

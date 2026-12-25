@@ -48,7 +48,7 @@ const fiyatDogrula = (girdi) => async (r) => { const [j, e] = await jsonAl(r); i
 export const GOREVLER = {
   "web-search": {
     aciklama: "Web search, 1-10 results. Input {\"query\"}, optional max_results, freshness, include_domains.",
-    girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 500 && secenekGecerli(g),
+    girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 400 && secenekGecerli(g),
     saticilar: [
       { id: "agentsearchhq-search", fiyat: 3000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/search", { query: g.query, max_results: adet(g), ...(g.freshness ? { freshness: g.freshness } : {}), ...(g.include_domains ? { include_domains: g.include_domains } : {}) }), dogrula: (r) => aramaDogrula(r) },
       { id: "cyberwarex-search", fiyat: 4350n, payTo: "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2", istek: (g) => GET("https://search.cyberwarex.com/search", { q: g.query, max_results: adet(g), category: "general", published_within: g.freshness, include_domains: g.include_domains?.join(",") }), dogrula: (r) => aramaDogrula(r) },
@@ -75,5 +75,7 @@ export const GOREVLER = {
 };
 
 // Yönlendirici çekirdeğinin beklediği biçim: { görev: [satıcılar] } ve görev başına girdi doğrulayıcısı.
+// 25 Aralık 2026, kurucu kararı: web araması 0.005003 yerine 0.0035 USDC. İlk satıcı 0.003 ister; pahalı yedek yalnız o düşerse ve günlük kayıp tavanı içinde.
+GOREVLER["web-search"].saticilar.sabit = 3500n;
 export const KATALOG = Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, g.saticilar]));
 export const GIRDI_GECERLI = Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => [k, g.girdiGecerli]));

@@ -75,7 +75,7 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
   const { al } = kur({});
   const l = await (await al("/route")).json();
   assert.deepEqual(Object.keys(l.tasks), ["web-search", "web-extract", "token-price"]);
-  assert.equal(l.tasks["token-price"].price, "$0.002300"); assert.equal(l.tasks["web-search"].price, "$0.005003");
+  assert.equal(l.tasks["token-price"].price, "$0.002300"); assert.equal(l.tasks["web-search"].price, "$0.003500");
   const r = await al("/route/token-price", { input: { symbol: "ETH" } });
   assert.equal(r.status, 402);
   const pr = JSON.parse(Buffer.from(r.headers.get("PAYMENT-REQUIRED"), "base64").toString());
@@ -142,9 +142,9 @@ console.log(`yönlendirici worker: ${n}/6`);
   const m = new Map(); const kv = { get: async (x) => m.get(x) ?? null, put: async (x, v) => { m.set(x, v); } };
   const r1 = await k.rotaOzTest(kv); const r2 = await k.rotaOzTest(kv);
   assert.equal(r1.durum, "done"); assert.equal(r2.skipped, "done");
-  assert.deepEqual(Object.values(r1.sonuc).map((x) => x.status), [200, 200, 200]);
-  assert.equal(imza, 3); assert.equal(settle, 0);
+  assert.deepEqual(Object.values(r1.sonuc).map((x) => x.status), [200]);
+  assert.equal(imza, 1); assert.equal(settle, 0);
   const g = await (await k.app.fetch(new Request(KOK + "/route/selftest"), { WATCH_KV: kv })).json();
   assert.equal(g.durum, "done");
-  console.log("  ✔ öz-test: 3 görev, 3 satıcı ödemesi, 0 ajan tahsilatı, yalnız bir kez çalışır; GET /route/selftest sonucu verir");
+  console.log("  ✔ öz-test: yalnız arama, 1 satıcı ödemesi, 0 ajan tahsilatı, yalnız bir kez çalışır; GET /route/selftest sonucu verir");
 }
