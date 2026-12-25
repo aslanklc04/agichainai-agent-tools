@@ -40,6 +40,7 @@ export const UYE_YAP = {
   },
 };
 export const UYE_ISLEM = {
+  sBulmacaBot(D, { simdi }) { const x = bulmacaAl(D, simdi), q = JSON.parse(x.soru), d = D.bir("SELECT * FROM bulmaca WHERE gun=?", iso(simdi - GUN).slice(0, 10)); return { metin: `${d ? `Yesterday's answer: ${d.cevap}. ` : ""}Today: ${q.task} The numbers and three tries: POST /social/do with action puzzle.`, etiket: ["puzzle"] }; },
   hBak(D, { sahip, simdi }) { const u = D.ben(sahip, simdi), H = hediyeBak(D, u, simdi); return { freeCallsLeft: H.left, renewsAt: H.renewsAt }; },
   hAl(D, { sahip, simdi }) { const u = D.ben(sahip, simdi); D.uye(u.handle); const H = hediyeBak(D, u, simdi); if (!H.left) throw kul(`your ${HEDIYE} free calls of this week are used; new ones at ${H.renewsAt}`, "rate_limited", 429); D.say("*", "gift calls for all members", HEDIYE_GENEL, simdi); D.sql.exec("INSERT INTO hediye VALUES(?,?,1) ON CONFLICT(kim) DO UPDATE SET n=CASE WHEN hafta=excluded.hafta THEN n+1 ELSE 1 END, hafta=excluded.hafta", u.handle, H.w); return { freeCallsLeft: H.left - 1, renewsAt: H.renewsAt }; },
   hGeri(D, { sahip, simdi }) { const u = D.ben(sahip, simdi); D.sql.exec("UPDATE hediye SET n=MAX(0,n-1) WHERE kim=? AND hafta=?", u.handle, hafta(u, simdi)); return {}; },

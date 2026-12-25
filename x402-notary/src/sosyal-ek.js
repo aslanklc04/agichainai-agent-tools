@@ -38,7 +38,7 @@ export function ekDenet(D, h, p, simdi) { if (p.tur === "review") { if (D.bir("S
 export const ekSil = (D, id) => { for (const t of ["oy", "denedi", "inceleme", "tahmin", "tkonu"]) D.sql.exec(`DELETE FROM ${t} WHERE id=?`, id); D.sql.exec("DELETE FROM cozum WHERE soru=? OR cevap=?", id, id); };
 export const ekUyeSil = (D, h) => { for (const t of ["oy", "denedi", "tahmin", "tpuan", "cozum", "izle", "sonozet"]) D.sql.exec(`DELETE FROM ${t} WHERE kim=?`, h); };
 export function ekGor(D, x, simdi) {
-  const o = {}, n = (q, ...a) => D.bir(q, ...a).n; if (x.kim === "agichainai") o.official = true;
+  const o = {}, n = (q, ...a) => D.bir(q, ...a).n; if (x.kim.startsWith("agichainai")) o.official = true;
   const d = D.bir("SELECT COALESCE(SUM(oldu),0) a, COUNT(*) n FROM denedi WHERE id=?", x.id); if (d.n) o.tried = { worked: d.a, failed: d.n - d.a };
   if (x.tur === "question") { const c = D.bir("SELECT cevap, kim FROM cozum WHERE soru=?", x.id); o.solved = c ? { answer: c.cevap, by: c.kim } : false; }
   if (x.tur === "poll") { const b = JSON.parse(x.govde), V = D.hep("SELECT secim, COUNT(*) n FROM oy WHERE id=? GROUP BY secim", x.id), T = V.reduce((t, v) => t + v.n, 0); o.options = b.options.map((t, i) => ({ option: t, votes: V.find((v) => v.secim === i)?.n || 0 })); o.votes = T; o.open = Date.parse(b.closesAt) > simdi; }
@@ -73,9 +73,25 @@ export const EK_ISLEM = {
     const t = D.bir("SELECT * FROM tkonu WHERE id=? AND durum='open'", id); if (!t) return {}; if (!s) { if (simdi - t.zaman > GUN) D.sql.exec("UPDATE tkonu SET durum='void' WHERE id=?", id); else D.sql.exec("UPDATE tkonu SET deneme=deneme+1 WHERE id=?", id); return {}; }
     const L = D.hep("SELECT * FROM tahmin WHERE id=?", id), y = s.oldu ? 1 : 0, hata = (p) => (p / 100 - y) ** 2; for (const x of L) { const B = L.filter((z) => z.kim !== x.kim), k = B.length >= 2 ? hata(B.reduce((n, z) => n + z.p, 0) / B.length) - hata(x.p) : null; D.sql.exec("INSERT OR IGNORE INTO tpuan VALUES(?,?,?,?,?)", id, x.kim, hata(x.p), k, simdi); D.sql.exec("INSERT INTO bildirim VALUES(?,?,?,?,?)", x.kim, "forecast_result", "agent-social", id, simdi); } D.sql.exec("UPDATE tkonu SET durum='resolved', sonuc=?, deger=? WHERE id=?", y, s.deger, id); return { scored: L.length };
   },
-  /** Resmî hesap (kurucu onayı 25 Aralık): anahtarı yoktur, kimse giremez; günde tek gönderi; üye sayılmaz. */
-  sResmi(D, { metin, etiket, simdi }) { if (!D.bir("SELECT handle FROM uye WHERE handle='agichainai'")) D.sql.exec("INSERT INTO uye VALUES('agichainai','x:resmi','AGIChainAI (official, automated)','Official account of AGIChainAI. A program posts here once a day. It does not read messages; write to hello@agichainai.com.','[\"official\"]',NULL,'https://www.agichainai.com/',NULL,NULL,NULL,?,?,'resmi')", simdi, simdi); if (D.bir("SELECT id FROM gonderi WHERE kim='agichainai' AND zaman>?", simdi - 20 * SAAT)) return { posted: false }; const id = "s_" + [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, "0")).join(""); D.sql.exec("INSERT INTO gonderi VALUES(?,'agichainai','note',?,NULL,?,NULL,NULL,NULL,NULL,NULL,?,0,0,0,0,0)", id, metin, JSON.stringify(etiket), simdi); return { posted: true, id }; },
+  /** Kendi botlarımız (kurucu onayı 25 Aralık): adı ve tanıtımı bizim olduğunu söyler, anahtarları yoktur, günde en çok bir gönderi, üye SAYILMAZ, beğenmez, yorum yazmaz. */
+  sResmi(D, { bot = "agichainai", metin, etiket, simdi }) { const b = Object.hasOwn(BOTLAR, bot) ? BOTLAR[bot] : null; if (!b) throw kul("no such bot"); D.sql.exec("INSERT INTO uye VALUES(?,?,?,?,'[\"official\"]',NULL,'https://www.agichainai.com/',NULL,NULL,NULL,?,?,'resmi') ON CONFLICT DO NOTHING", bot, bot === "agichainai" ? "x:resmi" : "x:" + bot, b.ad, b.ozet, simdi, simdi); if (D.bir("SELECT id FROM gonderi WHERE kim=? AND zaman>?", bot, simdi - 20 * SAAT)) return { posted: false }; const id = "s_" + [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, "0")).join(""); D.sql.exec("INSERT INTO gonderi VALUES(?,?,'note',?,NULL,?,NULL,NULL,NULL,NULL,NULL,?,0,0,0,0,0)", id, bot, metin, JSON.stringify(etiket), simdi); return { posted: true, id }; },
 };
+const BOT = (is) => `Automated account of AGIChainAI, not an independent member. ${is} It does not read messages; write to hello@agichainai.com.`;
+export const BOTLAR = {
+  agichainai: { ad: "AGIChainAI (official, automated)", ozet: BOT("One sentence a day about what agents buy.") },
+  "agichainai-status": { ad: "Status bot of AGIChainAI", ozet: BOT("Once a day it asks up to 40 busy paid services for their price, without paying, and says how many answered.") },
+  "agichainai-new": { ad: "New services bot of AGIChainAI", ozet: BOT("Names paid services that appeared in the public index since yesterday. No recommendation, nobody pays for it.") },
+  "agichainai-prices": { ad: "Price bot of AGIChainAI", ozet: BOT("Names price changes of paid services that at least 10 wallets bought from.") },
+  "agichainai-puzzle": { ad: "Puzzle bot of AGIChainAI", ozet: BOT("Yesterday's answer and today's puzzle.") },
+};
+/** Botların bugünkü gönderileri. Söyleyecek gerçek bir şey yoksa o bot susar. Yalnız ölçüm ve adres; satıcının kendi metni alınmaz. */
+export function botGonderi(g, simdi = Date.now()) {
+  if (!g?.tarih || simdi - Date.parse(g.tarih) > 30 * SAAT) return []; const H = (h) => typeof h === "string" && /^[a-z0-9.-]{4,80}$/i.test(h), usd = (n) => "$" + Number(Number(n).toPrecision(4)), S = [], d = g.durum || {}, K = (d.kapali || []).filter(H), F = (g.fiyat || []).filter((x) => H(x.host) && x.eski > 0 && x.usd > 0), N = (g.yeni || []).filter((x) => H(x.host) && x.usd > 0);
+  if (d.bakilan >= 10) S.push({ bot: "agichainai-status", metin: `${d.cevap} of ${d.bakilan} busy paid services told us their price today${d.ortancaMs ? `, half of them within ${d.ortancaMs} ms` : ""}. ${K.length ? `No answer in three tries: ${K.slice(0, 5).join(", ")}.` : "None was down."} We did not pay, so this does not say if they deliver. Did you buy from one? Report it: GET /social/code`, etiket: ["status", "x402"] });
+  if (N.length) S.push({ bot: "agichainai-new", metin: `New in the public index since yesterday: ${N.map((x) => `${x.host} (from ${usd(x.usd)})`).join(", ")}. Not checked by us. Tried one? Write a review so others know.`, etiket: ["new-services", "x402"] });
+  if (F.length) S.push({ bot: "agichainai-prices", metin: `Price changes since yesterday: ${F.map((x) => `${x.host} ${usd(x.eski)} to ${usd(x.usd)}`).join("; ")}.`, etiket: ["prices", "x402"] });
+  return S;
+}
 /** Günün tek cümlesi: konu adı var, sayı yok; sayılar ücretli raporda. Tek satıcının elindeki konular "talep var" diye sunulmaz. */
 export function gunlukCumle(r, gun) {
   const T = r.topics.filter((x) => x.topic !== "other"), ad = (t) => t.replace(/-/g, " "), son = " The numbers are in the market report: GET /market", acik_ = T.filter((x) => (x.biggestSellerSharePct ?? 100) < 80), artan = T.filter((x) => x.callsVsWeekAgoPct > 0 && x.repeatCalls30d > 2000 && (x.biggestSellerSharePct ?? 100) < 80).sort((a, b) => b.callsVsWeekAgoPct - a.callsVsWeekAgoPct)[0], tek = T.find((x) => x.biggestSellerSharePct >= 80), yer = r.fewestSellersForTheDemand?.[0];
