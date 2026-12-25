@@ -47,7 +47,7 @@ const fiyatDogrula = (girdi) => async (r) => { const [j, e] = await jsonAl(r); i
 
 export const GOREVLER = {
   "web-search": {
-    aciklama: "Live web search, 1-10 results. Input {\"query\"}, optional max_results, freshness, include_domains. Output results[{title,url,snippet}].",
+    aciklama: "Live web search, 1-10 results. Input {\"query\"}, optional max_results, freshness, include_domains.",
     girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 500 && secenekGecerli(g),
     saticilar: [
       { id: "agentsearchhq-search", fiyat: 3000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/search", { query: g.query, max_results: adet(g), ...(g.freshness ? { freshness: g.freshness } : {}), ...(g.include_domains ? { include_domains: g.include_domains } : {}) }), dogrula: (r) => aramaDogrula(r) },
