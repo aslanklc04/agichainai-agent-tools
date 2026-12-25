@@ -66,7 +66,7 @@ globalThis.fetch = async (u, i) => String(u?.url || u).includes("indeks.json") ?
 const red = await app.request("/quick/find?q=weather", { headers: { "PAYMENT-SIGNATURE": son } }), rj = await red.json(); globalThis.fetch = asil;
 assert.equal(red.status, 402); assert.match(rj.diagnose, /x402-test\/check/); assert.equal(tahsil, 1);
 const q = await app.request("/quick/find?q=weather"); assert.equal((await q.json()).diagnose, undefined); gecerli = true;
-const g = await app.request("/buy"); assert.equal(g.status, 405); assert.match(g.headers.get("allow"), /POST/);
-ok("refused payments point to the free diagnosis; GET /buy explains itself (405, not 404)");
+const g = await app.request("/buy"); assert.equal(g.status, 402); assert.equal((await g.json()).howToCall.method, "POST");
+ok("refused payments point to the free diagnosis; GET /buy explains itself (402 with the terms)");
 assert.equal((await app.request("/x402-test/check")).status, 200);
 rpc.close(); console.log(`istemcitest: ${n}/8`); process.exit(0);
