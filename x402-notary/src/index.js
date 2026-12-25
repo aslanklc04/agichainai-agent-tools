@@ -100,7 +100,7 @@ export default {
     ctx.waitUntil(kur(env, u).tara(env.WATCH_KV, { lp: dk < 10 || (dk >= 30 && dk < 40) }).then((r) => console.log("WATCH_SCAN", JSON.stringify(r))));
     // Verified Seller: certificates due for their ~weekly delivery re-test (at most 5 per hourly run).
     if (dk < 10) ctx.waitUntil(kur(env, u).dogYenile(env.WATCH_KV).then((r) => console.log("VERIFY_RETEST", JSON.stringify(r).slice(0, 500))).catch((e) => console.log("VERIFY_RETEST_ERR", String(e))));
-    if (env.MEYDAN) ctx.waitUntil(kur(env, u).sosyalTara(env, { gunluk: dk < 10 && new Date(_event.scheduledTime || Date.now()).getUTCHours() >= 15 }).then((r) => console.log("SOCIAL", JSON.stringify(r).slice(0, 300))).catch((e) => console.log("SOCIAL_ERR", String(e).slice(0, 200))));
+    if (env.MEYDAN) ctx.waitUntil(kur(env, u).sosyalTara(env, { gunluk: dk < 30 && new Date(_event.scheduledTime || Date.now()).getUTCHours() >= 15 }).then((r) => console.log("SOCIAL", JSON.stringify(r).slice(0, 300))).catch((e) => console.log("SOCIAL_ERR", String(e).slice(0, 200))));
     // One-time live self-test of the delivery-guaranteed router (runs once, then a KV marker stops it).
     ctx.waitUntil(kur(env, u).rotaOzTest(env.WATCH_KV).then((r) => console.log("ROUTE_SELFTEST_RUN", JSON.stringify(r).slice(0, 500))).catch((e) => console.log("ROUTE_SELFTEST_ERR", String(e))));
   },
