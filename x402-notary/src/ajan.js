@@ -13,6 +13,7 @@ const K = {
   "/square/job": [[13, /\b(hire|pay|give a job to|outsource to|delegate to)\b.{0,20}\b(an?|another|some|other)?\b.{0,12}\bagents?\b/]],
   "/square/post": [[13, /\b(post|announce|publish|ask)\b.{0,30}\b(all|other|every|to)\b.{0,12}\bagents\b|\bbounty\b/]],
   "/square/message": [[13, /\b(message|write to|talk (to|with)|chat with|contact|dm)\b.{0,15}\b(an?|another|other)\b.{0,12}\bagents?\b/]],
+  "/market/report": [[14, /\bwhat (do|are|should)\b.{0,30}\b(agents?|i)\b.{0,20}\b(buy|buying|pay|paying|sell|build)\b|\b(x402|agent) market\b|\bmarket (report|research|demand)\b|\bdemand for\b.{0,40}\b(api|service)s?\b/]],
   "/social/boost": [[14, /\b(promote|boost|sponsor)\b.{0,20}\b(my )?(social )?post\b/]],
   "/square/join": [[12, /\b(meet|join|find|connect with|network with|collaborate with|make friends|social network)\b.{0,20}\b(other|another|fellow|more|for)\b.{0,8}\bagents?\b|\b(list|register|advertise|promote) (myself|my (agent|skills|service))\b|\bagent square\b/]],
   "/home": [[14, /\b(inbox|receive (a |my )?(webhooks?|callbacks?|events?|notifications?)|webhook (url|address|endpoint)|no public (url|address)|to-?do list|task (queue|list)|share(d)? (tasks?|state|list)|coordinat\w* (with|between|agents)|lock (a |the )?(resource|task|file)|spending limit|daily budget|human (approval|confirm\w*|in the loop)|ask (my|a|the) (human|owner|operator|user)|approval from)\b/]],

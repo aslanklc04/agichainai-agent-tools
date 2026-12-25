@@ -25,6 +25,9 @@ jobs:
           node-version: "lts/*"
       - name: Build index
         run: node x402-notary/katalog/indeks.mjs
+      - name: Week-old numbers for the market report
+        run: node x402-notary/katalog/gecen.mjs || echo "::warning::week-old numbers not refreshed"
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
       - name: Commit
         run: |
           git config user.name "aslanklc04"
