@@ -8,7 +8,7 @@ import { ALETLER } from "./aletler.js";
 import { KALICI } from "./kalici.js";
 export const YAZMA_TAVANI = 3000; // was 300 under the KV limit; on 24 Dec the day filled up by evening
 
-export const UCRETLI = new Set(["/shop/buy", "/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance", ...Object.keys(ALETLER), ...Object.keys(KALICI)]);
+export const UCRETLI = new Set(["/shop/buy", "/shop/call", "/jobs/search", "/jobs/company", "/company/profile", "/agent-check", "/verify-seller", "/buy", "/x402-test", "/quick/find", "/quick/agent-check", "/quick/token-check", "/sol/token-check", "/route/web-search", "/route/web-extract", "/route/token-price", "/tx-check", "/token-check", "/exit-check", "/exit-guard", "/notarize", "/lp-lock", "/lp-watch", "/base/gas", "/base/price", "/base/balance", ...Object.keys(ALETLER), ...Object.keys(KALICI)]);
 const LITE = new Set(["/agent-check/lite", "/sol/token-check/lite", "/tx-check/lite", "/token-check/lite", "/exit-check/lite", "/mcp-ready/check", "/x402-test/check", "/jobs/check", "/company/check"]);
 const KESIF = new Set(["/route", "/", "/openapi.json", "/llms.txt", "/.well-known/x402", "/registry", "/borrow/alerts", "/mcp-ready", "/platform", "/catalog.json", "/mcp", "/agent", "/ask", "/.well-known/api-catalog", "/.well-known/agent-card.json", "/a2a"]);
 
