@@ -19,7 +19,7 @@ const U = {
   "/agent-check": ["trust", "Seller check", "Real paying and returning customers, uptime and scam lists for another agent or seller, with a live test of its URL.", "?q=api.example.com", "/agent-check/lite?q=api.example.com"],
   "/quick/agent-check": ["trust", "Seller check, short", "The verdict and score only.", "?q=api.example.com", "/agent-check/lite?q=api.example.com"],
   "/verify-seller": ["trust", "Verified Seller", "For sellers: we buy from you once for real and publish a signed 30-day certificate.", { url: "https://your-endpoint" }, "/verify-seller/lite?url=https://your-endpoint"],
-  "/notarize": ["trust", "Notary", "Record a file's fingerprint on Base, so anyone can check when it existed.", { hash: "0x + SHA-256 of your file" }],
+  "/notarize": ["trust", "Notary", "Record a file's fingerprint on Base, so anyone can check when it existed.", { hash: "0x" + "ab".repeat(32) }],
   "/tx-check": ["safety", "Transaction check", "Simulates a transaction from the signer's address: allow, warn or block, with reasons.", { from: "0xSigner", to: "0xContract", data: "0x", value: "0" }, "/tx-check/lite"],
   "/token-check": ["safety", "Base token check", "Honeypot and sell-tax test, owner powers, liquidity lock and past scams.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/token-check/lite?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],
   "/quick/token-check": ["safety", "Base token check, short", "The verdict and risk codes only.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/token-check/lite?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],

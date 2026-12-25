@@ -55,7 +55,7 @@ export function uaSinifi(ua) {
 
 // Tek bir olayı bellekteki günlük özete ekler (KV'ye dokunmaz). Saklanan yalnız sabit kelimeler ve sayılardır.
 /** Ödeme neden reddedildi? Serbest metin saklanmaz, yalnız sabit kelime. */
-export const redNedeni = (h) => { const t = String(h || "").toLowerCase(); return !t ? "" : /insufficient|balance|funds/.test(t) ? "funds" : /invalid payment header|decode|parse/.test(t) ? "badHeader" : /signature/.test(t) ? "signature" : /recipient|pay_?to|payto/.test(t) ? "recipient" : /value|amount/.test(t) ? "amount" : /valid_?(after|before)|expir|time/.test(t) ? "time" : /nonce|already|used/.test(t) ? "nonce" : /network|scheme|asset|version|requirements/.test(t) ? "terms" : /payload|schema|request|400|bad/.test(t) ? "badPayload" : /settle/.test(t) ? "settle" : "other"; };
+export const redNedeni = (h) => { const t = String(h || "").toLowerCase(); return !t ? "" : /must match one of|\(400\)/.test(t) ? "format" : /insufficient|balance|funds/.test(t) ? "funds" : /invalid payment header|decode|parse/.test(t) ? "badHeader" : /signature/.test(t) ? "signature" : /recipient|pay_?to|payto/.test(t) ? "recipient" : /value|amount/.test(t) ? "amount" : /valid_?(after|before)|expir|time/.test(t) ? "time" : /nonce|already|used/.test(t) ? "nonce" : /network|scheme|asset|version|requirements/.test(t) ? "terms" : /payload|schema|request|400|bad/.test(t) ? "badPayload" : /settle/.test(t) ? "settle" : "other"; };
 function olayEkle(k, { path, status, odemeli, ua, method, asama, karar, usd, red }, w = 1) {
   const sinif = huniSinifi({ path, status, odemeli, karar });
   if (!sinif) return false;

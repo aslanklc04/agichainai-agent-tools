@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.46.0";
+export const SURUM = "1.46.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -761,7 +761,7 @@ export function uygulamaKur(ay) {
     try { [onceki, eth] = await Promise.all([kayitBul(ozet), okur.getBalance({ address: hesap.address })]); }
     catch (e) { console.error("NOTARIZE_READ_FAILED", String(e.shortMessage || e.message || e)); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
     // Belgelerdeki örnek hash zaten kayıtlı: onunla gelen ödemesiz keşif denemesi 409 değil ödeme koşullarını görür.
-    if (onceki && !baslik && ozet === "0x" + "ab".repeat(32)) return odemeIste("this is the documentation example and is already recorded; send your own SHA-256 hash");
+    if (onceki && !baslik && ozet === "0x" + "ab".repeat(32)) return odemeIste();
     if (onceki) return json(c, { error: "This hash is already recorded; nothing was charged.", record: onceki }, 409);
 
     if (eth < ASGARI_ETH) return json(c, { error: "Service temporarily unavailable (low gas balance); nothing was charged." }, 503);
@@ -1545,7 +1545,7 @@ export function uygulamaKur(ay) {
   // which reads as "this resource is broken". Answer 405 with Allow: POST and how to call it instead.
   const YALNIZ_POST = {
     "/tx-check": { free: "/tx-check/lite (POST, same body)", example: { from: "0x…", to: "0x…", data: "0x…", value: "0" } },
-    "/notarize": { example: { hash: "0x<64 hex>", label: "optional note" } },
+    "/notarize": { example: { hash: "0x" + "ab".repeat(32), label: "optional note" } },
     "/buy": { free: "/find?q=<what you need> (GET)", example: { url: "<url from /find>", method: "GET", input: { query: {} } } },
     "/lp-watch": { example: { token: "0x…", webhook: "https://…" } },
     "/exit-guard": { free: "/exit-check/lite?wallet=0x… (GET)", example: { wallet: "0x…", webhook: "https://…" } },

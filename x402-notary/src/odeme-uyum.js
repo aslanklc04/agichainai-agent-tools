@@ -9,7 +9,14 @@ export function odemeCoz(h) {
   if (!y || typeof y !== "object" || Array.isArray(y)) throw new Error("invalid payment header");
   if (["1", "2", 1].includes(y.x402Version)) y.x402Version = 2;
   const net = agAdi(y.accepted?.network ?? y.network ?? (typeof y.payload?.transaction === "string" ? "solana" : "base"));
-  y.accepted = { ...(y.accepted && typeof y.accepted === "object" ? y.accepted : {}), scheme: y.accepted?.scheme || y.scheme || "exact", network: net }; return y;
+  y.accepted = { ...(y.accepted && typeof y.accepted === "object" ? y.accepted : {}), scheme: y.accepted?.scheme || y.scheme || "exact", network: net }; return sade(y);
+}
+/** Ödeme aracısı tanımadığı tek bir alanda paketi reddediyor (25 Aralık: bütün v1 ödemeler böyle düşüyordu). Zarf yalnız bilinen alanlarla kurulur; imzalı değerler değişmez, sayılar yazıya çevrilir. */
+const nesne = (x) => !!x && typeof x === "object" && !Array.isArray(x), ALAN = ["from", "to", "value", "validAfter", "validBefore", "nonce"];
+function sade(y) {
+  const p = y.payload, z = p?.authorization, r = nesne(y.resource) ? y.resource : typeof y.resource === "string" ? { url: y.resource } : null;
+  const payload = nesne(p) && nesne(z) && p.prepaid === undefined ? { signature: p.signature, authorization: Object.fromEntries(ALAN.filter((k) => z[k] !== undefined).map((k) => [k, ["number", "bigint"].includes(typeof z[k]) ? String(z[k]) : z[k]])) } : p;
+  return { x402Version: y.x402Version, accepted: y.accepted, payload, ...(r && /^https?:\/\//.test(String(r.url)) ? { resource: r } : {}), ...(nesne(y.extensions) ? { extensions: y.extensions } : {}) };
 }
 /** Seçilen teklif s ile paketi eşitler. Alıcı eski hizmet cüzdanıysa teklif de ona çevrilir (s yerinde değişir: tahsilat aynı nesneyi kullanır). */
 export function odemeEsle(y, s, { gelir, hizmet, tavsiye }) {
@@ -28,5 +35,6 @@ export function redAcikla(baslik, sart, hata) {
   if (/^solana/.test(sart.network)) return son("transaction", "Build a fresh transaction from the Solana offer in accepts, including extra.feePayer, and send it at once.");
   const ilk = yerelDenetim({ ...y, accepted: sart }, sart).checks.find((x) => !x.ok); if (ilk) return son(ilk.id, ilk.fix, ilk.detail);
   if (/signature|parity/i.test(hata || "")) return son("signature", `Sign EIP-712 TransferWithAuthorization with domain name "${sart.extra?.name}", version "${sart.extra?.version}", chainId 8453, verifyingContract ${sart.asset}.`);
+  if (/must match one of|invalid.request|\(400\)/i.test(hata || "")) return son("format", "The payment service could not read this package. Send x402Version 2 with accepted copied from our offer, and payload with only signature and authorization.");
   return son("refused", "Sign a new payment with a new random nonce. If it fails again, send the same header to /x402-test/check (free).", String(hata || "").slice(0, 120));
 }
