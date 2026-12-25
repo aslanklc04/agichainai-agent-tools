@@ -1,3 +1,3 @@
 # Find & Buy index
 
-Updated 2026-12-24T14:22:57.591Z. Scanned 52200 Bazaar resources; 11576 Base-USDC resources from 2302 sellers are searchable (AVOID sellers and dead endpoints without customers removed). 4.42 MB.
+Updated 2026-12-25T14:19:26.766Z. Scanned 54016 Bazaar resources; 11748 Base-USDC resources from 2307 sellers are searchable (AVOID sellers and dead endpoints without customers removed). 4.48 MB.
