@@ -21,6 +21,7 @@ const kur = (davranis) => {
   };
   const saticilar = Object.values(GOREVLER).flatMap((g) => g.saticilar);
   const saticiFetch = async (istek) => {
+    if (/search/.test(istek.url)) sayac.arama = { url: istek.url, govde: istek.method === "POST" ? await istek.clone().json() : null };
     const u = new URL(istek.url);
     const s = saticilar.find((x) => { const [url] = x.istek({ query: "q", url: "https://example.com", symbol: "ETH" }); return new URL(url).origin + new URL(url).pathname === u.origin + u.pathname; });
     if (!s) return json({ error: "unknown" }, 404);
@@ -48,6 +49,27 @@ const kur = (davranis) => {
   return { al, sayac };
 };
 const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "exact", network: "eip155:8453" }, payload: { signature: "0x00", authorization: { from: "0x0000000000000000000000000000000000000abc" } } })).toString("base64");
+
+{ // 1.54.0 web araması: seçenekler satıcıya gider, sonuçlar üstte, compact, düz gövde, GET, kötü girdi ücretsiz reddedilir
+  const { al, sayac } = kur({});
+  let r = await al("/route/web-search", { input: { query: "x402", max_results: 10, freshness: "week", include_domains: ["github.com"] } }, ODEME), j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.results[0].url, "https://x.org"); assert.deepEqual(j.result.normalized.results, j.results);
+  assert.deepEqual(sayac.arama.govde, { query: "x402", max_results: 10, freshness: "week", include_domains: ["github.com"] });
+  j = await (await al("/route/web-search", { q: "x402", numResults: 3, compact: true }, ODEME)).json(); assert.equal(j.result, undefined); assert.equal(j.results.length, 1); assert.deepEqual(sayac.arama.govde, { query: "x402", max_results: 3 });
+  j = await (await al("/route/web-search?q=x402&count=7&compact=true", null, ODEME)).json(); assert.equal(j.results.length, 1); assert.equal(sayac.arama.govde.max_results, 7);
+  await al("/route/web-search", { input: { query: "eski" } }, ODEME); assert.deepEqual(sayac.arama.govde, { query: "eski", max_results: 5 });
+  const once = sayac.settle; for (const k of [{ max_results: 50 }, { max_results: "abc" }, { freshness: "bugün" }, { include_domains: ["http://a b"] }]) assert.equal((await al("/route/web-search", { input: { query: "x", ...k } }, ODEME)).status, 400); assert.equal(sayac.settle, once);
+  const y = kur({ "agentsearchhq-search": "hata" }); j = await (await y.al("/route/web-search", { query: "x", max_results: 9, freshness: "day", include_domains: "a.com,b.org" }, ODEME)).json();
+  const u = new URL(y.sayac.arama.url); assert.equal(j.seller, "cyberwarex-search"); assert.equal(u.searchParams.get("max_results"), "9"); assert.equal(u.searchParams.get("published_within"), "day"); assert.equal(u.searchParams.get("include_domains"), "a.com,b.org");
+  ok("web araması: sonuç sayısı, tazelik, site süzgeci, compact, düz gövde ve GET; kötü girdi ücretsiz");
+}
+{ // ilan ettiğimiz örnek "kendi girdisi" sayılmaz
+  const { ilgiSinifi, ilanOrnegi } = await import("../src/ilgi.js"), { al } = kur({});
+  for (const [y, g] of [["/route/web-search", { input: { query: "Base network gas fees" } }], ["/notarize", { hash: "0x" + "ab".repeat(32) }], ["/tx-check", { from: "0x" + "0".repeat(40), to: "0x" + "0".repeat(40), data: "0x" }]]) assert.equal(ilgiSinifi(y, g, ilanOrnegi((await al(y, g)).headers.get("PAYMENT-REQUIRED"))).tur, "example", y);
+  for (const y of ["/tx-check", "/notarize", "/route/web-search", "/route/web-extract", "/route/token-price", "/verify-seller", "/lp-watch"]) { const o = ilanOrnegi((await al(y, {})).headers.get("PAYMENT-REQUIRED")); assert.ok(Object.keys(o).length, y); assert.equal(ilgiSinifi(y, o, o).tur, "example", y); }
+  assert.equal(ilgiSinifi("/route/web-search", { input: { query: "best pizza in Rome" } }, { input: { query: "Base network gas fees" } }).tur, "own");
+  ok("ilgi: ilan örneği ve boş kalıp gerçek ilgi sayılmaz");
+}
 
 {
   const { al } = kur({});

@@ -2,12 +2,18 @@
 // Kaydedilen: gün, hizmet, girdinin sınıfı (kendi / bizim örnek / boş / ilgisiz), doldurulan BİLİNEN alan adları, yazılım türü ve ziyaret.js'teki 30 günlük kod.
 import { ALETLER } from "./aletler.js"; import { KALICI } from "./kalici.js"; import { ORNEKLER } from "./katalog.js";
 export const NEDENLER = { too_expensive: "the price is too high", no_wallet: "I have no wallet or no funds", not_allowed: "my human must approve payments", not_what_i_need: "it does not do what I need", unclear: "I could not tell what I would get", found_elsewhere: "I use another provider", only_looking: "I was only checking or indexing" };
-const duzen = (x) => (Array.isArray(x) ? x.map(duzen) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, duzen(x[k])])) : x), ayni = (a, b) => JSON.stringify(duzen(a)) === JSON.stringify(duzen(b)), ATLA = new Set(["ref", "trial"]);
+const duzen = (x) => (Array.isArray(x) ? x.map(duzen) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, duzen(x[k])])) : x), ATLA = new Set(["ref", "trial"]);
 const ornek = (yol) => { const o = ORNEKLER[yol]; return typeof o === "string" ? Object.fromEntries(new URLSearchParams(o)) : o || {}; };
+// 25 Aralık 2026: 402 cevabında ilan ettiğimiz örnek (Bazaar bildirimi) ve boş kalıplar (sıfır adres, "string") da "example" sayılır; önce "own" sayılıp gerçek ilgi gibi görünüyordu.
+const KALIP = /^(0x([0-9a-f])\2{7,}|0x|string|test|example|query|x|https?:\/\/(www\.)?example\.(com|org)\/?\S*|example\.(com|org))$/i;
+const yazi = (v) => String(v && typeof v === "object" ? JSON.stringify(duzen(v)) : v);
+const kalip = (v) => (v && typeof v === "object" ? Object.values(v).length > 0 && Object.values(v).every(kalip) : KALIP.test(String(v)));
+/** Ödeme istenen cevabın kendisinden, dizinlere ilan ettiğimiz örnek girdi. */
+export function ilanOrnegi(baslik) { try { const i = JSON.parse(atob(baslik)).extensions?.bazaar?.info?.input; return i?.body || i?.queryParams || {}; } catch { return {}; } }
 /** Dönen nesnede kullanıcının yazdığı hiçbir değer yoktur; tanınmayan alan adları da yazılmaz. */
-export function ilgiSinifi(yol, girdi) {
-  const o = ornek(yol), bilinen = new Set([...Object.keys(ALETLER[yol]?.girdi || {}), ...Object.keys(KALICI[yol]?.girdi || {}), ...Object.keys(o)]), g = Object.fromEntries(Object.entries(girdi && typeof girdi === "object" && !Array.isArray(girdi) ? girdi : {}).filter(([k, v]) => !ATLA.has(k) && v !== undefined && v !== null && v !== "")), K = Object.keys(g); if (!K.length) return { tur: "none", alan: "" };
-  const ic = K.filter((k) => bilinen.has(k)).sort(); if (!ic.length) return { tur: "unrelated", alan: "" }; return { tur: ic.every((k) => k in o && ayni(String(typeof o[k] === "object" ? JSON.stringify(duzen(o[k])) : o[k]), String(typeof g[k] === "object" ? JSON.stringify(duzen(g[k])) : g[k]))) ? "example" : "own", alan: ic.slice(0, 8).join(",") };
+export function ilgiSinifi(yol, girdi, ilan = {}) {
+  const o = ornek(yol), bilinen = new Set([...Object.keys(ilan), ...Object.keys(ALETLER[yol]?.girdi || {}), ...Object.keys(KALICI[yol]?.girdi || {}), ...Object.keys(o)]), g = Object.fromEntries(Object.entries(girdi && typeof girdi === "object" && !Array.isArray(girdi) ? girdi : {}).filter(([k, v]) => !ATLA.has(k) && v !== undefined && v !== null && v !== "")), K = Object.keys(g); if (!K.length) return { tur: "none", alan: "" };
+  const ic = K.filter((k) => bilinen.has(k)).sort(); if (!ic.length) return { tur: "unrelated", alan: "" }; return { tur: ic.every((k) => (k in o && yazi(o[k]) === yazi(g[k])) || (k in ilan && yazi(ilan[k]) === yazi(g[k])) || kalip(g[k])) ? "example" : "own", alan: ic.slice(0, 8).join(",") };
 }
 const SIRA = { none: 0, unrelated: 1, example: 2, own: 3 }, gun = (t) => new Date(t).toISOString().slice(0, 10);
 export const ILGI_TABLO = ["ilgi(gun TEXT, yol TEXT, kod TEXT, tur TEXT, alan TEXT, s TEXT, PRIMARY KEY(gun, yol, kod))", "neden(gun TEXT, yol TEXT, kod TEXT, neden TEXT, PRIMARY KEY(gun, yol, kod))"];

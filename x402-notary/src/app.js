@@ -26,7 +26,7 @@ import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
-import { ilgiSinifi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle } from "./sosyal-ek.js"; import { getle } from "./getle.js"; import { pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
+import { ilgiSinifi, ilanOrnegi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle } from "./sosyal-ek.js"; import { getle } from "./getle.js"; import { pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, INDIRIMLI, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, maliyetOku, maliyetYenile, uyeTeklif, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
@@ -75,13 +75,13 @@ import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, al
 import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
 import { yonlendiriciKur, saticiPolitikasi, teklif as rotaTeklifi } from "./yonlendirici.js";
-import { GOREVLER, KATALOG, GIRDI_GECERLI } from "./yonlendirici-katalog.js";
+import { GOREVLER, KATALOG, GIRDI_GECERLI, aramaGirdisi, TAZELIK } from "./yonlendirici-katalog.js";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.53.1";
+export const SURUM = "1.54.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -376,7 +376,7 @@ export function uygulamaKur(ay) {
       else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
       const zb = c.env?.ZIYARET;
       if (zb && olay.status === 402 && !olay.odemeli && UCRETLI.has(olay.path) && uaSinifi(olay.ua) !== "crawler" && !/agichainai-live-check/i.test(olay.ua || "")) { // ilgi özeti: içerik buradan çıkmaz, yalnız sınıfı gider
-        let g = c.req.query(); if (c.req.method === "POST") { try { g = { ...g, ...((await c.req.json()) || {}) }; } catch {} } const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgi", { method: "POST", body: JSON.stringify({ ip: c.req.header("CF-Connecting-IP"), s: uaSinifi(olay.ua), yol: olay.path, ...ilgiSinifi(olay.path, g) }) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y;
+        let g = c.req.query(); if (c.req.method === "POST") { try { g = { ...g, ...((await c.req.json()) || {}) }; } catch {} } const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgi", { method: "POST", body: JSON.stringify({ ip: c.req.header("CF-Connecting-IP"), s: uaSinifi(olay.ua), yol: olay.path, ...ilgiSinifi(olay.path, g, ilanOrnegi(c.res.headers.get("PAYMENT-REQUIRED"))) }) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y;
       }
       if (zb && !c.req.header("x-ic")) {
         const uz = Number(c.req.header("content-length")) || 0, z = ziyaretOlayi({ ip: c.req.header("CF-Connecting-IP"), ua: olay.ua, path: olay.path, method: olay.method, status: olay.status, odemeli: olay.odemeli, girdi: new URL(c.req.url).search.length > 1 || (olay.method === "POST" && uz > 2), kullanildi: c.get("mcpKullanim") === true, ucretli: UCRETLI.has(olay.path) });
@@ -1584,11 +1584,11 @@ export function uygulamaKur(ay) {
   const yonUsd = (atomik) => "$" + (Number(atomik) / 1e6).toFixed(6);
   // Bazaar (Coinbase dizini) bilgisi: dizin bir kaynağı ancak tahsilatla birlikte bu uzantı gelirse ekler.
   const YON_ORNEK = {
-    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 500 characters)" } }, cikti: { result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "5003" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
+    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 500 characters)" } }, secmeli: { max_results: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "How many results. Same price for 1 or 10." }, freshness: { type: "string", enum: TAZELIK, description: "Only pages from the past day, week, month or year" }, include_domains: { type: "array", items: { type: "string" }, maxItems: 5, description: "Only results from these sites, e.g. [\"github.com\"]" } }, cikti: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }], result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "5003" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
     "web-extract": { girdi: { url: "https://example.com" }, sema: { url: { type: "string", description: "Public http(s) page URL" } }, cikti: { result: { normalized: { markdown: "# Example Domain\n\nThis domain is for use in documentation examples..." } }, seller: "halowerk-extract", charged: "2300" }, etiket: ["scrape", "markdown", "web-extract", "guaranteed-delivery", "router"] },
     "token-price": { girdi: { symbol: "ETH" }, sema: { symbol: { type: "string", description: "Token symbol, e.g. ETH, BTC, USDC" } }, cikti: { result: { normalized: { symbol: "ETH", usd: 1486.09 } }, seller: "anchor-price", charged: "2300" }, etiket: ["token-price", "crypto-price", "usd", "guaranteed-delivery", "router"] },
   };
-  const yonBazaar = Object.fromEntries(Object.entries(YON_ORNEK).map(([k, o]) => [k, bazaarIlan({ method: "POST", bodyType: "json", input: { input: o.girdi }, inputSchema: { properties: { input: { type: "object", properties: o.sema, required: Object.keys(o.sema) }, idempotencyKey: { type: "string", description: "Optional. Same key never charges twice." } }, required: ["input"] }, output: { example: o.cikti } })]));
+  const yonBazaar = Object.fromEntries(Object.entries(YON_ORNEK).map(([k, o]) => [k, bazaarIlan({ method: "POST", bodyType: "json", input: { input: o.girdi }, inputSchema: { properties: { input: { type: "object", properties: { ...o.sema, ...(o.secmeli || {}) }, required: Object.keys(o.sema) }, idempotencyKey: { type: "string", description: "Optional. Same key never charges twice." } }, required: ["input"] }, output: { example: o.cikti } })]));
   const yonIsle = async (c, gorev, govde) => {
     const g = GOREVLER[gorev];
     if (!g) return json(c, { error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
@@ -1599,7 +1599,7 @@ export function uygulamaKur(ay) {
     const bz = yonBazaar[gorev];
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300, solana: false });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bz); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
-    const girdi = govde?.input ?? govde ?? {};
+    const ham = govde?.input ?? govde ?? {}, girdi = gorev === "web-search" ? aramaGirdisi(typeof ham === "string" ? { query: ham } : ham) : ham;
     if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
     let yuk;
     try { yuk = paketTemizle(odemeCoz(baslik)); } catch { return odemeIste("invalid payment header"); }
@@ -1617,7 +1617,9 @@ export function uygulamaKur(ay) {
     const t = await y.isle({ kategori: gorev, girdi, odeme: yuk, idempotencyKey: anahtar });
     if (t.durum === 402) return odemeIste(t.govde.error);
     console.log("ROUTE", JSON.stringify({ task: gorev, status: t.durum, seller: t.govde.seller, attempts: (t.govde.attempts || []).length, replay: !!t.tekrar }));
-    return json(c, { ...t.govde, ...(t.tekrar ? { replay: true } : {}) }, t.durum);
+    const kisa = gorev === "web-search" && t.durum === 200 ? { results: t.govde.result?.normalized?.results } : {}; // 1.54.0: sonuçlar en üstte; eski "result" yerinde durur
+    const cevap = { ...kisa, ...t.govde, ...(t.tekrar ? { replay: true } : {}) }; if (kisa.results && (govde?.compact === true || govde?.compact === "true")) delete cevap.result; // compact: aynı sonuç, daha az token
+    return json(c, cevap, t.durum);
   };
   app.get("/route", async (c) => json(c, {
     lastSettlementCatalogResponse: await yonDepo(c.env?.WATCH_KV).get("sonBazaar").catch(() => null),
@@ -2308,8 +2310,9 @@ b.onclick = async () => {
     const k = c.req.param("gorev"), o = YON_ORNEK[k];
     if (!GOREVLER[k] || !o) return c.json({ error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
     const q = c.req.query(), input = {};
+    if (k === "web-search") for (const [a, v] of Object.entries(aramaGirdisi(q))) if (v !== undefined) input[a] = v;
     for (const a of Object.keys(o.sema)) if (typeof q[a] === "string" && q[a] !== "") input[a] = q[a];
-    return yonIsle(c, k, { input, ...(q.idempotencyKey ? { idempotencyKey: q.idempotencyKey } : {}) });
+    return yonIsle(c, k, { input, ...(q.idempotencyKey ? { idempotencyKey: q.idempotencyKey } : {}), ...(q.compact ? { compact: q.compact } : {}) });
   });
   app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));

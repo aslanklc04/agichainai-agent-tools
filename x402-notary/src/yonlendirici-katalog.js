@@ -12,8 +12,22 @@ const GET = (url, q) => { const u = new URL(url); for (const [k, v] of Object.en
 const POST = (url, b) => [url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(b) }];
 
 // web-search: girdi {query}; çıktı { results: [{title, url, snippet}] } en az 1 sonuç.
+// 25 Aralık 2026: sonuç sayısı, tazelik ve site süzgeci. İki satıcı da bunları aynı fiyata veriyor (ödemesiz ölçüldü); verilmezse eski davranış (5 sonuç).
+export const TAZELIK = ["day", "week", "month", "year"];
+const alanAdi = (x) => typeof x === "string" && /^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i.test(x);
+const adet = (g) => (g.max_results === undefined ? 5 : Number(g.max_results));
+const secenekGecerli = (g) => Number.isInteger(adet(g)) && adet(g) >= 1 && adet(g) <= 10 && (g.freshness === undefined || TAZELIK.includes(g.freshness)) && (g.include_domains === undefined || (Array.isArray(g.include_domains) && g.include_domains.length > 0 && g.include_domains.length <= 5 && g.include_domains.every(alanAdi)));
+/** Ajanların kullandığı başka adları ("q", "numResults", "count", "limit") bizimkine çevirir; düz gövde de kabul edilir. */
+export function aramaGirdisi(g) {
+  if (!g || typeof g !== "object" || Array.isArray(g)) return g;
+  const c = { query: g.query ?? g.q }, n = g.max_results ?? g.maxResults ?? g.numResults ?? g.num_results ?? g.count ?? g.limit, a = g.include_domains ?? g.includeDomains;
+  if (n !== undefined && n !== "") c.max_results = Number(n);
+  if (g.freshness !== undefined && g.freshness !== "") c.freshness = g.freshness;
+  if (a !== undefined && a !== "") c.include_domains = typeof a === "string" ? a.split(",").map((x) => x.trim()).filter(Boolean) : a;
+  return c;
+}
 const aramaSonuclari = (j) => (Array.isArray(j?.results) ? j.results : Array.isArray(j?.data?.results) ? j.data.results : [])
-  .map((x) => ({ title: String(x.title || ""), url: String(x.url || x.link || ""), snippet: String(x.snippet || x.content || x.description || "").slice(0, 500) }))
+  .map((x) => ({ title: String(x.title || ""), url: String(x.url || x.link || ""), snippet: String(x.snippet || x.content || x.description || "").slice(0, 500), ...((x.published_date || x.published || x.published_at) ? { published: String(x.published_date || x.published || x.published_at).slice(0, 30) } : {}) }))
   .filter((x) => /^https?:\/\//.test(x.url));
 const aramaDogrula = async (r) => { const [j, e] = await jsonAl(r); if (e) return { ok: false, neden: e }; const s = aramaSonuclari(j); return s.length ? { ok: true, veri: { normalized: { results: s }, raw: j } } : { ok: false, neden: "sonuç yok" }; };
 
@@ -33,11 +47,11 @@ const fiyatDogrula = (girdi) => async (r) => { const [j, e] = await jsonAl(r); i
 
 export const GOREVLER = {
   "web-search": {
-    aciklama: "Search the live web. Input {\"query\": \"...\"}. Output normalized.results[{title,url,snippet}].",
-    girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 500,
+    aciklama: "Live web search, 1-10 results. Input {\"query\"}, optional max_results, freshness, include_domains. Output results[{title,url,snippet}].",
+    girdiGecerli: (g) => typeof g?.query === "string" && g.query.trim().length > 0 && g.query.length <= 500 && secenekGecerli(g),
     saticilar: [
-      { id: "agentsearchhq-search", fiyat: 3000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/search", { query: g.query, max_results: 5 }), dogrula: (r) => aramaDogrula(r) },
-      { id: "cyberwarex-search", fiyat: 4350n, payTo: "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2", istek: (g) => GET("https://search.cyberwarex.com/search", { q: g.query, max_results: 5, category: "general" }), dogrula: (r) => aramaDogrula(r) },
+      { id: "agentsearchhq-search", fiyat: 3000n, payTo: "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337", istek: (g) => POST("https://api.agentsearchhq.com/x402/v1/search", { query: g.query, max_results: adet(g), ...(g.freshness ? { freshness: g.freshness } : {}), ...(g.include_domains ? { include_domains: g.include_domains } : {}) }), dogrula: (r) => aramaDogrula(r) },
+      { id: "cyberwarex-search", fiyat: 4350n, payTo: "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2", istek: (g) => GET("https://search.cyberwarex.com/search", { q: g.query, max_results: adet(g), category: "general", published_within: g.freshness, include_domains: g.include_domains?.join(",") }), dogrula: (r) => aramaDogrula(r) },
     ],
   },
   "web-extract": {
