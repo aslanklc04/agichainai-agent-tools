@@ -5,4 +5,5 @@ import { EVLER } from "./ev.js";
 import { GUVENCE } from "./guvence.js";
 import { EVLILIK } from "./evlilik.js";
 import { ZEKA } from "./zeka.js";
-export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN, ...EVLILIK, ...ZEKA };
+import { SOSYAL } from "./sosyal.js";
+export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN, ...SOSYAL, ...EVLILIK, ...ZEKA };
