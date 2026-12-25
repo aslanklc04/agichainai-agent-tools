@@ -2,10 +2,11 @@
 // Gönderen adresi ve tx YAZILMAZ: yalnız zaman, tutar, alıcı türü, gönderen sınıfı ve davranış özeti.
 const U = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", T = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const K = "0x0F3A5d0f1977c2b3863a6903eD18568C55700426".toLowerCase(), S = "0x36FBcbB32E384F147919ffbAA918314D9b0C04B6".toLowerCase(), GUN = Number(process.env.GUN || 2);
-const RPC = ["https://base-rpc.publicnode.com", "https://mainnet.base.org", "https://1rpc.io/base"], pad = (a) => "0x" + a.slice(2).padStart(64, "0"), h = (n) => "0x" + n.toString(16), n6 = (x) => Number(BigInt(x.data)) / 1e6;
+const RPC = ["https://mainnet.base.org", "https://base.drpc.org", "https://base-rpc.publicnode.com"], P = Number(process.env.PARCA || 1900), pad = (a) => "0x" + a.slice(2).padStart(64, "0"), h = (n) => "0x" + n.toString(16), n6 = (x) => Number(BigInt(x.data)) / 1e6;
 async function c(m, p) { let s; for (let i = 0; i < 9; i++) { try { const r = await fetch(RPC[i % 3], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }), signal: AbortSignal.timeout(20000) }), j = await r.json(); if (j.result !== undefined && j.result !== null) return j.result; s = JSON.stringify(j.error); } catch (e) { s = e.message; } await new Promise((r) => setTimeout(r, 700)); } throw new Error(m + " " + String(s).slice(0, 160)); }
 const son = parseInt(await c("eth_blockNumber", []), 16), bas = son - GUN * 43200;
-const tara = async (t, from) => { const A = []; let hata = 0; for (let b = son; b > from; b -= 9000) { try { A.push(...await c("eth_getLogs", [{ address: U, topics: t, fromBlock: h(Math.max(from, b - 8999)), toBlock: h(b) }])); } catch { hata++; } } return { A, hata }; };
+const tara = async (t, from) => { const A = []; let hata = 0; for (let b = son; b > from; b -= P) { try { A.push(...await c("eth_getLogs", [{ address: U, topics: t, fromBlock: h(Math.max(from, b - P + 1)), toBlock: h(b) }])); } catch { hata++; } } return { A, hata }; };
+{ const k = await c("eth_getLogs", [{ address: U, topics: [T, null, pad(K)], fromBlock: h(74481565 - 1000), toBlock: h(74481565 + 899) }]); console.log("DENETIM bilinen eski ödeme bulundu mu:", k.length > 0, k.length); }
 let okunamayan = 0; const gelen = [];
 for (const [ad, a] of [["kurucu", K], ["hizmet", S]]) { const o = await tara([T, null, pad(a)], bas); okunamayan += o.hata; for (const y of o.A) gelen.push({ ad, y }); }
 console.log("GELEN son", GUN, "gün:", gelen.length, "transfer | okunamayan parça", okunamayan);
