@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.53.0";
+export const SURUM = "1.53.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
