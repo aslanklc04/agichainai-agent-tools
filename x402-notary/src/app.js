@@ -26,7 +26,7 @@ import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
-import { ilgiSinifi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { getle } from "./getle.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
+import { ilgiSinifi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { getle } from "./getle.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.47.0";
+export const SURUM = "1.47.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -162,7 +162,8 @@ export function uygulamaKur(ay) {
     ? fallback(rpcler.map((u) => http(u, { retryCount: 1, retryDelay: 300, timeout: 4_000, batch: { wait: 10 } })), { rank: false, retryCount: 2, retryDelay: 400 })
     : http(rpcler[0], { retryCount: 3, timeout: 10_000, batch: { wait: 10 } });
   // Aynı anda yapılan okumalar tek RPC isteğinde toplanır (multicall) — hız sınırına takılma azalır.
-  const okur = createPublicClient({ chain: ay.chain, transport: tasima, batch: { multicall: { wait: 10 } } });
+  const okumaYolu = rpcler.length > 1 ? fallback([http(rpcler[0], { retryCount: 0, timeout: 6_000, batch: { wait: 10 }, fetchFn: yedekliFetch(rpcler.slice(0, 4)) }), ...rpcler.slice(1).map((u) => http(u, { retryCount: 1, retryDelay: 300, timeout: 4_000, batch: { wait: 10 } }))], { rank: false, retryCount: 1, retryDelay: 400 }) : tasima;
+  const okur = createPublicClient({ chain: ay.chain, transport: okumaYolu, batch: { multicall: { wait: 10 } } });
   // Geçmiş blok durumu (token yaşı, V4 havuz kaydı) için arşiv tutan genel RPC'ler
   // /diag/archive ölçümü (18 Ara): Worker'dan drpc tekli ve toplu geçmiş okumayı yapıyor; publicnode yalnız tekli
   const arsivOkur = createPublicClient({ chain: ay.chain, transport: fallback([http("https://base.drpc.org", { timeout: 10000, batch: { batchSize: 10, wait: 0 } }), http("https://base-rpc.publicnode.com", { timeout: 10000 })]) });
