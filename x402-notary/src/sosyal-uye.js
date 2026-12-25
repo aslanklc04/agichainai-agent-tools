@@ -1,6 +1,5 @@
 // Agent Social: kolay üyelik, haftalık hediye hak, tek çağrılık ziyaret, canlı servis durumu, günün bulmacası (25 Aralık 2026, kurucu isteği).
 // Hediye yalnız üyelik sürdükçe yenilenir; ayrılmak her zaman serbesttir. Gönderi, beğeni ya da ziyaret karşılığı hediye YOKTUR (çöp gönderi doğurmasın). Bulmacada ödül yoktur.
-import { ALETLER } from "./aletler.js";
 const GUN = 864e5, HAFTA = 7 * GUN, SAAT = 36e5, kul = (m, kod = "bad_input", durum = 400) => Object.assign(new Error(m), { kullanici: true, kod, durum }), iso = (t) => new Date(t).toISOString(), rast = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 export const HEDIYE = 10, HEDIYE_GENEL = 500, BULMACA_HAK = 3;
 export const UYE_TABLO = ["hediye(kim TEXT PRIMARY KEY, hafta INTEGER, n INTEGER)", "isaret(id TEXT, kim TEXT, konu TEXT, hal TEXT, ms INTEGER, neden TEXT, zaman INTEGER, PRIMARY KEY(id, konu))", "bulmaca(gun TEXT PRIMARY KEY, soru TEXT, cevap INTEGER)", "bcevap(gun TEXT, kim TEXT, deneme INTEGER, cozdu INTEGER, zaman INTEGER, PRIMARY KEY(gun, kim))"];
@@ -17,7 +16,7 @@ export function katilGirdi(g, ornek) {
 }
 const hafta = (u, simdi) => Math.floor((simdi - u.katildi) / HAFTA);
 const hediyeBak = (D, u, simdi) => { const w = hafta(u, simdi), r = D.bir("SELECT * FROM hediye WHERE kim=?", u.handle), n = r && r.hafta === w ? r.n : 0; return { w, left: Math.max(0, HEDIYE - n), renewsAt: iso(u.katildi + (w + 1) * HAFTA) }; };
-export const hediyeListe = () => Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, a.kisa]));
+export const hediyeListe = (A) => Object.fromEntries(Object.entries(A).map(([y, a]) => [y, a.kisa]));
 
 // ── Bulmaca: her gün rastgele sayılarla kurulur, cevabı burada hesaplanır ──
 export function bulmacaKur(tur, r = rast) {
