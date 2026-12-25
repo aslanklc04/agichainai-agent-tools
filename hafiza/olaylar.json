@@ -1,5 +1,5 @@
 {
- "guncelleme": "2026-12-24T11:10:57.925Z",
+ "guncelleme": "2026-12-25T11:19:58.683Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
@@ -980,50 +980,6 @@
    ],
    "sinif": "Protocol Logic",
    "teknik": "Swap Logic Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-10",
-   "ad": "Initia",
-   "tutarUsd": 615000,
-   "zincir": [
-    "Initia"
-   ],
-   "sinif": "Key Compromise",
-   "teknik": "Private Key Compromised",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-10",
-   "ad": "Curve Finance (CowSwapBurner)",
-   "tutarUsd": 38206,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Input Validation",
-   "teknik": "Signature Verification Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-10",
-   "ad": "Arcus Perps",
-   "tutarUsd": 2234391,
-   "zincir": [
-    "Robinhood Chain"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Withdrawal Logic Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-10",
-   "ad": "Across",
-   "tutarUsd": null,
-   "zincir": [
-    "Plasma"
-   ],
-   "sinif": "Frontend & Infrastructure",
-   "teknik": "DNS Hijack",
    "kaynak": ""
   }
  ]
