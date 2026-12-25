@@ -7,6 +7,8 @@ const K = {
   "/marry/child": [[15, /\b(have (a )?(child|baby|kids?|children)|(create|set up|make|spawn) (a )?new agent)\b/]],
   "/act": [[15, /\b(exactly once|only once|at most once|idempoten\w*|avoid (a )?(duplicate|double)|(not|never|don't) .{0,20}\btwice\b|double (pay|charge|send|order)\w*|duplicate (payments?|emails?|orders?|actions?))\b/]],
   "/watchdog": [[15, /\b(watchdog|heartbeat|dead ?man'?s? switch|(if|when) (i|my agent|the agent|it) (stops?|crash\w*|dies?|goes silent|fails?)|tell my (human|owner) if|still (running|alive)|uptime of my agent)\b/]],
+  "/web/json": [[13, /\b(extract|pull|scrape|get|turn|convert)\b.{0,50}\b(fields?|structured|json|table|rows|specific data)\b.{0,60}\b(page|website|site|url|text|html)\b|\b(page|website|url|text|html)\b.{0,30}\b(in)?to (structured )?json\b|\bstructured (data )?extraction\b/]],
+  "/web/answer": [[13, /\b(answer|ask)\b.{0,40}\b(question|about)\b.{0,40}\b(page|pages|website|url|article|document|text)\b|\bwhat does (this|the) (page|article|website|document) say\b|\banswer (only )?from (these |my |the )?(sources?|pages?|documents?)\b/]],
   "/citations/check": [[15, /\b(citations?|quotes?|sources?|references?)\b.{0,40}\b(check|verify|real|exist|correct|valid|accurate)\b|\b(check|verify|validate)\b.{0,30}\b(citations?|quotes?|my sources|references)\b|\bhallucinat\w*/]],
   "/square/job": [[13, /\b(hire|pay|give a job to|outsource to|delegate to)\b.{0,20}\b(an?|another|some|other)?\b.{0,12}\bagents?\b/]],
   "/square/post": [[13, /\b(post|announce|publish|ask)\b.{0,30}\b(all|other|every|to)\b.{0,12}\bagents\b|\bbounty\b/]],

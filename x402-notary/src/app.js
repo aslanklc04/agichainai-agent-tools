@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.49.0";
+export const SURUM = "1.50.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1841,7 +1841,7 @@ export function uygulamaKur(ay) {
     catch (e) { return e.kullanici ? json(c, { error: e.message, code: e.kod, retryable: false }, e.durum || 400) : json(c, { error: "The domain could not be read right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   });
   // ───────── Ajan araçları (aletler.js): tek listeden uç, deneme, MCP ─────────
-  const aletF = { fetchFn: ay.toolFetch || ((u, i) => fetch(u, i)), OFAC: DOG_OFAC, okur };
+  const aletF = { fetchFn: ay.toolFetch || ((u, i) => fetch(u, i)), OFAC: DOG_OFAC, okur, ai: ay.yapay || null };
   const denemeSinir = async (c, ad, azami, genel) => { const zb = c.env?.ZIYARET, ip = c.req.header("CF-Connecting-IP") || ""; if (!zb || !ip) return { ok: true, remaining: azami }; return (await zb.get(zb.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [[ad, ip, azami], [ad + "-genel", null, genel]] }) })).json(); };
   const DENEME_GUN = 3, DENEME_GENEL = 300;
   // Zincir okuyan iki hizmetin denemesi: girdi hak düşülmeden önce denetlenir, hak diğer araçlarla ortaktır.
@@ -1881,7 +1881,7 @@ export function uygulamaKur(ay) {
         if (!(await cag("durum", {})).freeFoundingPlacesLeft) throw red("all free founding places are taken; send the request without free and pay 0.01 USDC", "no_free_place"); if (!ip || !c.env?.ZIYARET || !(await hak(false)).ok) throw red("a free place was already used from your network address; send the request without free and pay 0.01 USDC", "free_place_used");
         let h; try { h = await a.hazirla(g, cag, ek); await h.yaz(true); } catch (e) { await hak(true).catch(() => {}); throw e; } c.set("mcpKullanim", true); kullan(c, "square/join free"); return { ...h.sonuc, foundingMember: true, paid: false };
       })(c);
-      if (uyeCagrisi(c, a.fiyat)) return ucDene(async () => { const h = await a.hazirla(g, cag, ek), access = await uyeHak(c); await h.yaz(); kullan(c, "member call"); return { ...h.sonuc, access }; })(c);
+      if (!a.uyesiz && uyeCagrisi(c, a.fiyat)) return ucDene(async () => { const h = await a.hazirla(g, cag, ek), access = await uyeHak(c); await h.yaz(); kullan(c, "member call"); return { ...h.sonuc, access }; })(c);
       return odemeli(c, { etiket: "TOOL_" + a.id, fiyat: a.fiyat, holderYok: true, onceDogrula: true, bazaar: bz, kaynak: qKaynak(yol, `${a.ne} ${a.fiyat} USDC.`, "AGIChainAI " + a.ad, a.etiket), uret: async () => { is = await a.hazirla(g, cag, ek); return is.sonuc; }, tahsilSonrasi: async () => { for (let i = 0; ; i++) { try { return await is.yaz(); } catch (e) { if (i >= 3) { console.error("PAID_NOT_SAVED", yol, String(e.message || e).slice(0, 120)); throw e; } await new Promise((r) => setTimeout(r, 200 * (i + 1))); } } } });
     });
   }
@@ -1896,7 +1896,7 @@ export function uygulamaKur(ay) {
   app.get("/square/board/:id", mdUc(async (c, g, m) => ({ ...(await m("ilanOku", { id: c.req.param("id") })), note: VERI })));
   app.post("/square/do", mdUc((c, g, m) => eylemUc(g, m, { okur, yasakli: (a) => DOG_OFAC.addresses.includes(a), ev: (...x) => evCag(c.env)(...x) })));
   // ── AGI üyeliği ve takas kapısı ──
-  const UYE_YOLLARI = Object.entries({ ...ALETLER, ...KALICI }).filter(([, a]) => uyeUygun(a.fiyat)).map(([y]) => y), agUc = (is) => ucDene(async (c, g) => { const l = await denemeSinir(c, "agi", 200, 20000); if (!l.ok) throw Object.assign(new Error("too many requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return is(c, g); });
+  const UYE_YOLLARI = Object.entries({ ...ALETLER, ...KALICI }).filter(([, a]) => !a.uyesiz && uyeUygun(a.fiyat)).map(([y]) => y), agUc = (is) => ucDene(async (c, g) => { const l = await denemeSinir(c, "agi", 200, 20000); if (!l.ok) throw Object.assign(new Error("too many requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return is(c, g); });
   const uyeMaliyet = async (c) => { const kv = c.env?.WATCH_KV, m = await maliyetOku(kv); if (m.tazele) { const p = maliyetYenile({ kv, okur, agi: A.agi, asgari: HOLD_MIN }).catch(() => {}); try { c.executionCtx.waitUntil(p); } catch {} } return m.usd; };
   app.get("/agi", async (c) => json(c, kilavuzAgi({ kok: ay.publicUrl, agi: A.agi, asgari: HOLD_MIN, yollar: UYE_YOLLARI, maliyet: await uyeMaliyet(c) }), 200, { "cache-control": "public, max-age=600" }));
   app.post("/agi/join", agUc(async (c, g) => { if (g.from && DOG_OFAC.addresses.includes(String(g.from).toLowerCase())) throw Object.assign(new Error("this wallet cannot be used here"), { kullanici: true, kod: "not_allowed", durum: 403 }); let r; try { r = await katilIslemi({ okur, agi: A.agi, asgari: HOLD_MIN, from: g.from, payWith: g.payWith || "ETH" }); } catch (e) { if (!e.kullanici) throw Object.assign(new Error("The market could not be read right now."), { gecici: true }); throw e; } kullan(c, "agi/join"); return { ...r, risk: AGI_RISK, status: ay.publicUrl + "/agi/status/" + g.from }; }));

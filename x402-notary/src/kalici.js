@@ -4,4 +4,5 @@ import { MEYDAN } from "./meydan.js";
 import { EVLER } from "./ev.js";
 import { GUVENCE } from "./guvence.js";
 import { EVLILIK } from "./evlilik.js";
-export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN, ...EVLILIK };
+import { ZEKA } from "./zeka.js";
+export const KALICI = { ...EVLER, ...GUVENCE, ...AJANDA, ...MEYDAN, ...EVLILIK, ...ZEKA };

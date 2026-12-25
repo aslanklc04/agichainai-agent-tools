@@ -97,6 +97,10 @@ class_name = "Aile"
 tag = "v8"
 new_sqlite_classes = ["Aile"]
 
+# Workers AI, free daily allowance only (src/zeka.js).
+[ai]
+binding = "AI"
+
 # Every 10 minutes: Exit Guard + borrow liquidation alerts each run, LP watches every ~30 minutes.
 [triggers]
 crons = ["*/10 * * * *"]

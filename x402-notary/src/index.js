@@ -1,3 +1,4 @@
+import { GUNLUK, GUNLUK_DENEME } from "./zeka.js";
 import { TOOL_MANIFESTS } from "./manifests.js";
 // Cloudflare Workers girişi. Gizli değişken: SERVICE_PRIVATE_KEY (yalnızca küçük bakiyeli hizmet cüzdanı).
 import { base } from "viem/chains";
@@ -32,6 +33,8 @@ function kur(env, url) {
   let onbellek;
   if (!env.SERVICE_PRIVATE_KEY) throw new Error("SERVICE_PRIVATE_KEY secret is not set");
   onbellek = uygulamaKur({
+    // Cloudflare Workers AI (src/zeka.js): ücretsiz günlük kota; ayrıca kendi günlük üst sınırımız var, böylece ücretli plana geçilse bile gider sınırlı kalır.
+    yapay: env.AI ? { run: (m, g) => env.AI.run(m, g), hak: async (deneme) => { if (!env.ZIYARET) return false; const r = await env.ZIYARET.get(env.ZIYARET.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [["yapay", null, GUNLUK], ...(deneme ? [["yapay-deneme", null, GUNLUK_DENEME]] : [])] }) }); return (await r.json()).ok; } } : null,
     chain: base,
     network: "eip155:8453",
     rpcUrl: (env.RPC_URL ? [env.RPC_URL] : []).concat([
