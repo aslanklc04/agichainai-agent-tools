@@ -1,7 +1,8 @@
-// mrscraper'ın ek kural sayfaları. Yalnız okur, para yok.
-const duz = (h) => h.replace(/<(script|style|nav|header|footer)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&\w+;|&#\w+;/g, " ").replace(/\s+/g, " ");
-const al = async (u) => { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 agichainai-research" } }); return [r.status, await r.text()]; };
-const [, h] = await al("https://mrscraper.com/terms-of-use");
-const L = [...new Set([...h.matchAll(/href="([^"]*(?:acceptable|general-cond|conditions|policy)[^"]*)"/gi)].map((m) => new URL(m[1], "https://mrscraper.com").href))].filter((u) => !/cookie|privacy/.test(u));
-console.log("####", L.join(" "));
-for (const u of L.slice(0, 4)) { const [s, t] = await al(u), x = duz(t); console.log("####", u, s, x.length); for (let i = 0; i < Math.min(x.length, 24000); i += 3000) console.log("####", i, x.slice(i, i + 3000)); }
+// minifetch şartları ve ödemesiz teklifi. Para yok.
+const duz = (h) => h.replace(/<(script|style|nav|header|footer)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+for (const u of ["https://minifetch.com/terms", "https://minifetch.com/terms-of-service", "https://minifetch.com/legal/terms", "https://minifetch.com/llms.txt", "https://nojunk-web-search.mick8511.workers.dev/", "https://nojunk-web-search.mick8511.workers.dev/terms"]) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 agichainai-research" } }), x = duz(await r.text()); console.log("####", u, r.status, x.length, r.ok ? [...x.matchAll(/.{0,200}(resell|resale|redistribut|sublicen|competing|competitive).{0,200}/gi)].map((m) => m[0]).slice(0, 5).join(" || ") : ""); if (r.ok && /terms|legal/.test(u)) for (let i = 0; i < Math.min(9000, x.length); i += 3000) console.log("####", x.slice(i, i + 3000)); } catch (e) { console.log("####", u, e.message); } }
+const uc = (r, t) => { const h = r.headers.get("payment-required"); try { return h ? JSON.parse(Buffer.from(h, "base64").toString()) : JSON.parse(t); } catch { return {}; } };
+for (const [ad, m, u, g] of [["mrscraper", "GET", "https://api.mrscraper.com/v1/cdp/web-search?query=x402&numResults=10"], ["minifetch", "POST", "https://minifetch.com/api/v1/x402/search/keyword", { query: "x402 payment protocol" }], ["webintel", "GET", "https://api.webintel-api.workers.dev/api/search/google-search?q=x402&limit=10"], ["nojunk", "GET", "https://nojunk-web-search.mick8511.workers.dev/search?q=x402"]]) {
+  const r = await fetch(u, { method: m, headers: { "content-type": "application/json", accept: "application/json" }, body: g && JSON.stringify(g) }), j = uc(r, await r.text());
+  console.log("####", ad, r.status, JSON.stringify((j.accepts || []).filter((x) => /8453|^base$/.test(x.network)).map((x) => [x.scheme, x.network, x.amount ?? x.maxAmountRequired, x.payTo, x.asset])), "GİRDİ", JSON.stringify(j.extensions?.bazaar?.schema?.properties?.input || {}).slice(0, 1800)); console.log("#### ÇIKTI", ad, JSON.stringify(j.extensions?.bazaar?.info?.output || {}).slice(0, 700));
+}
