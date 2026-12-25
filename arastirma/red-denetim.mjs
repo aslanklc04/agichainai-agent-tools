@@ -1,5 +1,5 @@
 // Geçerli biçimli ama parasız (rastgele, boş) cüzdanlarla imzalı ödemeler: eski (v1) ve yeni (v2) biçim, GET/POST, birkaç hizmet. Para yok; amaç reddin nedeni doğru mu yazıyor.
-import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
+import { privateKeyToAccount, generatePrivateKey } from "../x402-notary/node_modules/viem/_esm/accounts/index.js";
 const K = "https://agichainai-notary.aslanklc04.workers.dev", H = { "content-type": "application/json", "user-agent": "agichainai-live-check" };
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString("base64");
 for (const [ad, y, m, g] of [["gas", "/base/gas", "GET"], ["fiyat", "/base/price?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "GET"], ["noter", "/notarize", "POST", { hash: "0x" + "ab".repeat(32) }]]) {
