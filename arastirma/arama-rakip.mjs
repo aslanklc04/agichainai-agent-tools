@@ -26,3 +26,10 @@ for (const [ad, m, u, g] of R) {
     if (ad.startsWith("mrs") || ad === "oneshot" || ad === "orthogonal") console.log("#### ÇIKTI", ad, JSON.stringify(j?.extensions?.bazaar?.info?.output || {}).slice(0, 900));
   } catch (e) { console.log("####", ad, "HATA", String(e.message).slice(0, 100)); }
 }
+
+// 10 sonuç istenince fiyat değişiyor mu? (ödemesiz)
+for (const [ad, m, u, g] of [["agentsearchhq-10", "POST", "https://api.agentsearchhq.com/x402/v1/search", { query: "x402", max_results: 10 }], ["cyberwarex-10", "GET", "https://search.cyberwarex.com/search?q=x402&max_results=10&category=general"]]) {
+  const r = await fetch(u, { method: m, headers: { "content-type": "application/json", accept: "application/json" }, body: g ? JSON.stringify(g) : undefined }), t = await r.text(), h = r.headers.get("payment-required");
+  let j; try { j = h ? JSON.parse(Buffer.from(h, "base64").toString()) : JSON.parse(t); } catch {}
+  console.log("####", ad, r.status, JSON.stringify((j?.accepts || []).map((x) => x.amount ?? x.maxAmountRequired)), "ŞEMA", JSON.stringify(j?.extensions?.bazaar || {}).slice(0, 1800));
+}
