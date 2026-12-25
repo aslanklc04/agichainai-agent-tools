@@ -10,4 +10,4 @@ jobs:
       - env: { B: "${{ inputs.betik }}" }
         run: |
           if [ "$B" = canli-servis-canli ]; then curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x /tmp/cloudflared && export CLOUDFLARED=/tmp/cloudflared; fi
-          case "$B" in dizin-oku|dizin-kayit|dukkan-canli|guvence-canli|evlilik-canli|durum|tavsiye-canli|canli-servis-canli|zeka-canli|zeka-canli2|sosyal-canli|pazar-canli|arama-canli|sosyal-canli2|sosyal-canli3) node "tanitim/$B.mjs";; esac
+          case "$B" in dizin-oku|dizin-kayit|dukkan-canli|guvence-canli|evlilik-canli|durum|tavsiye-canli|canli-servis-canli|zeka-canli|zeka-canli2|sosyal-canli|pazar-canli|arama-canli|sosyal-canli2|sosyal-canli3|davet-canli) node "tanitim/$B.mjs";; esac

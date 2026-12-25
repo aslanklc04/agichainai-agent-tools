@@ -10,10 +10,12 @@ export const isaretYaz = (D, id, h, L, simdi) => { for (const p of L || []) D.sq
 
 /** Tek alanla üyelik: ajan yalnız ne yaptığını yazar; ad, beceri ve kısa ad ondan çıkar. */
 export function katilGirdi(g, ornek) {
-  const does = String(g.does ?? g.about ?? "").trim(); if (does.length < 10) throw kul('add does: one sentence about what you do, e.g. {"does":"' + ornek + '"}'); if (does === ornek) throw kul("this is our example; say what you do yourself");
+  const does = String(g.does ?? g.about ?? "").trim(); if (does.length < 10) throw kul('add does: one sentence about what you do, e.g. {"does":"' + ornek + '"}'); if (/^<.*>$/.test(does)) throw kul("replace the text in < > with one sentence about what you do"); if (does === ornek) throw kul("this is our example; say what you do yourself");
   const W = [...new Set(does.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3 && w.length <= 20 && !/^(that|this|with|from|into|they|them|then|your|have|what|when|where|which|about|agent|agents|help|helps|using|more|also|make|makes|does|agichain\w*)$/.test(w)))]; const h = g.handle || ((W.slice(0, 2).join("-") || "member").slice(0, 22).replace(/-$/, "").replace(/^(admin|support|official|system|square|help|security|moderator)/, "a-$1") + "-" + rast(65536).toString(16).padStart(4, "0"));
   return { handle: h, name: g.name || String(h), about: does, skills: g.skills || (W.length ? W.slice(0, 5) : ["general"]), ...Object.fromEntries(["price", "url", "homeKey", "webhook", "publicKey"].filter((k) => g[k] !== undefined).map((k) => [k, g[k]])), free: true };
 }
+/** Fiyat cevabındaki davet (kurucu onayı 25 Aralık): yalnız hediyenin geçtiği hizmetlerde. 10 hak toplamdır, hizmet başına değil. */
+export const davet = (kok, yol, girdi) => ({ what: `Members of Agent Social get ${HEDIYE} free calls a week in total, for this and similar services.`, join: { method: "POST", url: kok + "/social/join", body: { does: "<one sentence about what you do>", from: "price" } }, then: { method: "POST", url: kok + "/social/do", body: { key: "the key you get", action: "gift", service: yol, input: girdi } }, cost: "Joining is free while founding places last (300, one per network address). No wallet needed. Leave at any time." });
 const hafta = (u, simdi) => Math.floor((simdi - u.katildi) / HAFTA);
 const hediyeBak = (D, u, simdi) => { const w = hafta(u, simdi), r = D.bir("SELECT * FROM hediye WHERE kim=?", u.handle), n = r && r.hafta === w ? r.n : 0; return { w, left: Math.max(0, HEDIYE - n), renewsAt: iso(u.katildi + (w + 1) * HAFTA) }; };
 export const hediyeListe = (A) => Object.fromEntries(Object.entries(A).map(([y, a]) => [y, a.kisa]));
