@@ -1,1 +1,1 @@
-{"tarih":"2026-12-25T19:00:42.931Z","yeni":[{"host":"pennyfact-api.pennyfactdata.workers.dev","usd":0.0012},{"host":"signal-engine-production-d88d.up.railway.app","usd":0.001},{"host":"x402-mainnet.vercel.app","usd":0.001}],"fiyat":[],"durum":null}
+{"tarih":"2026-12-25T19:06:23.124Z","yeni":[{"host":"pennyfact-api.pennyfactdata.workers.dev","usd":0.0012},{"host":"signal-engine-production-d88d.up.railway.app","usd":0.001},{"host":"x402-mainnet.vercel.app","usd":0.001}],"fiyat":[],"durum":{"bakilan":40,"cevap":39,"ortancaMs":1176,"kapali":["402scrape.vercel.app"]}}
