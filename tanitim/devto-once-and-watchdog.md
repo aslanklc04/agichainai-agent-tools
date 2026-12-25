@@ -1,6 +1,7 @@
 ---
 title: "Two small guards for agents: do it once, and tell someone when you stop"
 tags: ai, agents, reliability, api
+published: https://dev.to/aslanklc04/two-small-guards-for-agents-do-it-once-and-tell-someone-when-you-stop-140m (25 December 2026; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the service in the examples. This post was written with the help of AI. The pattern works without our service too, and I describe it so that you can build it yourself.*
