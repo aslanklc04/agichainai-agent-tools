@@ -12,7 +12,7 @@ const W = "0x4200000000000000000000000000000000000006", U = "0x833589fcd6edb6e08
 export const DERIN = {
   multicall: "0xca11bde05977b3631167028862be2a173976ca11", stateView: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71",
   v3: [{ dex: "uniswap-v3", fab: "0x33128a8fc17869897dce68ed026d694621f6fdfd", ucret: [100, 200, 300, 400, 500, 3000, 10000] }, { dex: "pancakeswap-v3", fab: "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", ucret: [100, 500, 2500, 10000] }],
-  slip: [{ dex: "aerodrome-slipstream", fab: "0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a", aralik: [1, 10, 50, 100, 200, 2000] }],
+  slip: [{ dex: "aerodrome-slipstream", fab: "0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a", aralik: [1, 50, 100, 200, 2000] }, { dex: "aerodrome-slipstream-2", fab: "0xade65c38cd4849adba595a4323a8c7ddfe89716a", aralik: [1, 10, 50, 100, 200, 2000] }, { dex: "aerodrome-slipstream-3", fab: "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef", aralik: [1, 10, 50, 100, 200, 2000] }], // github.com/aerodrome-finance/slipstream
   // Karşı taraf olabilecek paralar. ZORA ve VIRTUAL: launchpad tokenlarının çoğu bunlarla açılıyor.
   karsi: [["WETH", W, 18], ["USDC", U, 6], ["VIRTUAL", "0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b", 18], ["ZORA", "0x1111111111166b7fe7bd91427724b487980afc69", 18], ["cbBTC", "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", 8]],
   // V4 havuzunun kimliği anahtarından hesaplanır; aşağıdakiler ölçümde görülen kalıplardır: [hook, ücret, aralık]

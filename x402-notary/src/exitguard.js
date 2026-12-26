@@ -6,7 +6,7 @@
 import { encodeFunctionData, decodeFunctionResult, getAddress, parseAbi, parseAbiItem, formatEther, formatUnits } from "viem";
 import { EXIT_CODE, EXIT_ABI } from "./exit-bytecode.js";
 import { lpKilitAnalizi, agHatasi } from "./lplock.js";
-import { anlik, olaylar as lpOlaylari, webhookGecerli } from "./watch.js";
+import { derinFiyat } from "./derin.js"; import { v3Sat, denenir } from "./v3sim.js"; import { anlik, olaylar as lpOlaylari, webhookGecerli } from "./watch.js";
 
 export const GUARD_GUN = 30;
 export const MAX_TOKEN = 20;
@@ -42,7 +42,11 @@ export async function pozisyonOlc(okur, ay, cuzdan, token, simdi, eth = null) {
   const lp = await lpKilitAnalizi(okur, ay, token, simdi);
   const temel = { token, symbol: lp.token.symbol, rugRisk: lp.rugRisk, protectedPct: lp.protectedPctWeightedByLiquidity ?? null, lp: anlik(lp, simdi) };
   const havuz = (lp.v2Pools || []).filter((p) => p.quote === "WETH" && p.dex !== "aerodrome-stable").sort((a, b) => Number(b.reserves.WETH) - Number(a.reserves.WETH))[0];
-  if (!havuz) return { ...temel, measurable: false, reason: "no V2-style WETH pool (V3-only or USDC-only liquidity)" };
+  // Ana havuz V3 tipindeyse satış orada denenir (26 Ara): ince V2 havuzu gerçek çıkış değerini göstermez.
+  if (!havuz || lp.verdict === "MAIN_LIQUIDITY_IN_V3") { let f = null; try { f = await derinFiyat(okur, ay, token); } catch (e) { if (agHatasi(e) || e.gecici) throw e; }
+    if (f && denenir(f.source)) { const v = await v3Sat(okur, cuzdan, token, f.source); if (!v.held) return { ...temel, measurable: true, held: false }; const on = f.token.decimals, mik = Number(formatUnits(v.bakiye, on)), spotUsd = mik * f.priceUsd, usd = f.source.quote === "USDC" ? v.gelen : eth ? v.gelen * eth : null, kayip = v.sellable && usd !== null && spotUsd > 0 ? Math.max(0, Math.round((1 - usd / spotUsd) * 10000) / 100) : null;
+      return { ...temel, measurable: true, held: true, pool: f.source.pool, dex: f.source.dex, balance: formatUnits(v.bakiye, on), sellable: v.sellable, sellTaxPct: v.sellTaxPct, priceImpactPct: kayip === null ? null : Math.max(0, yuvarla(kayip - (v.sellTaxPct || 0), 2)), exitLossPct: kayip, exitValueEth: v.sellable && usd !== null && eth ? yuvarla(usd / eth, 8) : 0, spotValueEth: eth ? yuvarla(spotUsd / eth, 8) : null, exitValueUsd: usd === null ? null : yuvarla(usd, 2), error: v.error }; }
+    if (!havuz || (f && f.source.dex === "uniswap-v4")) return { ...temel, measurable: false, reason: f ? `the main pool is ${f.source.dex} against ${f.source.quote}, which this check cannot simulate` : "no pool with active liquidity was found", ...(f ? { marketPriceUsd: f.priceUsd } : {}) }; }
   const data = encodeFunctionData({ abi: EXIT_ABI, functionName: "cik", args: [havuz.pair, token, getAddress(ay.weth), havuz.dex.startsWith("aerodrome"), 0n] });
   let s;
   try {

@@ -3,9 +3,9 @@
 // zincirde hiçbir şey dağıtılmaz ve para harcanmaz.
 import { encodeFunctionData, decodeFunctionResult, toFunctionSelector, getAddress, zeroAddress, parseEther, formatEther } from "viem";
 import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
-import { lpKilitAnalizi } from "./lplock.js";
+import { lpKilitAnalizi, agHatasi } from "./lplock.js";
 import { hafizaDegerlendir } from "./hafiza.js";
-import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js";
+import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN } from "./derin.js";
 import * as yasModul from "./yas-v4.js";
 
 const SIM_ADRES = "0x5100000000000000000000000000000000005e11";
@@ -76,7 +76,7 @@ async function simule(okur, havuz, token, weth) {
 
 export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsiv = null, yasReferans } = {}) {
   token = getAddress(token);
-  const [lp, kod, impl, sahip] = await Promise.all([
+  let [lp, kod, impl, sahip] = await Promise.all([
     lpKilitAnalizi(okur, ay, token, simdi),
     okur.getCode({ address: token }),
     okur.getStorageAt({ address: token, slot: IMPL_SLOT }).catch(() => null),
@@ -87,8 +87,13 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   if (proxy) { try { yetki = { ...yetki, ...yetkiTara(await okur.getCode({ address: proxy })) }; } catch {} }
   const renounced = sahip ? DEAD.includes(sahip.toLowerCase()) : null;
 
+  // Ana havuz V3/V4'teyse (26 Ara): likidite hükmü ve deneme oradan yapılır; boş bir V2 havuzundaki deneme "güvenli" sayılmaz.
+  let derin = null, derinNeden = null; if (["MAIN_LIQUIDITY_IN_V3", "NO_POOL"].includes(lp.verdict)) { try { derin = await lpTam(okur, ay, token, { arsiv }); } catch (e) { if (e.kod === "not_assessed") { derinNeden = e.message; derin = { ...lp, mainPool: e.ek.partial.mainPool, rugRisk: "NOT_ASSESSED" }; } else if (!e.kullanici && agHatasi(e)) throw e; } }
+  const anaHavuz = derin?.mainPool || null, v2Ana = !anaHavuz || /^(uniswap-v2|agichainai|aerodrome-(volatile|stable))$/.test(anaHavuz.dex); if (derin) lp = { ...lp, verdict: derin.verdict, rugRisk: derin.rugRisk, interpretation: derin.interpretation || lp.interpretation, mainPool: anaHavuz, ...(derin.v3Positions ? { v3Positions: derin.v3Positions } : {}), ...(derin.lockedBy ? { lockedBy: derin.lockedBy } : {}) };
   const wethHavuz = (lp.v2Pools || []).filter((p) => p.quote === "WETH" && p.dex !== "aerodrome-stable").sort((a, b) => Number(b.reserves.WETH) - Number(a.reserves.WETH))[0];
-  const sim = wethHavuz ? await simule(okur, wethHavuz, token, getAddress(ay.weth || WETH)) : { simulated: false, reason: "no V2-style WETH pool to simulate (V3-only or USDC-only liquidity)" };
+  let v3s = null; if (!v2Ana && denenir(anaHavuz) && token.toLowerCase() !== DERIN.karsi[0][1]) { try { v3s = await v3AlSat(okur, token, anaHavuz); } catch (e) { if (agHatasi(e)) throw e; } }
+  const sim = v3s?.simulated ? v3s : wethHavuz ? await simule(okur, wethHavuz, token, getAddress(ay.weth || WETH)) : { simulated: false, reason: "no WETH or USDC pool of a type we can simulate (V4-only, or paired with another token)" };
+  const inceHavuz = !v2Ana && !v3s?.simulated && sim.simulated; // ana havuz denenemedi, deneme ince bir yan havuzda
 
   // Hüküm
   const riskler = [];
@@ -119,7 +124,9 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   if (lp.rugRisk === "HIGH") {
     if (yeni === true) ekle("danger", "LIQUIDITY_REMOVABLE", lp.interpretation + ` The token is ${yas.yasGun} days old: on new Base tokens, unlocked liquidity was pulled after buyers came in for 141 of 149 scams we measured.`);
     else ekle("caution", "LIQUIDITY_REMOVABLE", lp.interpretation + (yas && yas.eski ? " The token is older than 30 days, which makes a sudden pull less likely but not impossible." : " Token age could not be read."));
-  } else if (lp.rugRisk === "MEDIUM") ekle("caution", "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
+  } else if (lp.rugRisk === "MEDIUM") ekle(derin && yas?.eski ? "info" : "caution", derin && yas?.eski ? "LIQUIDITY_NOT_LOCKED" : "LIQUIDITY_PARTLY_LOCKED", lp.interpretation);
+  else if (lp.rugRisk === "NOT_ASSESSED") ekle(yeni === false ? "info" : "caution", "LIQUIDITY_NOT_ASSESSED", derinNeden || lp.interpretation);
+  if (inceHavuz) ekle("info", "SIMULATED_ON_SIDE_POOL", `The main pool (${anaHavuz.dex}) could not be simulated; the test trade ran on a smaller pool.`);
   else if (lp.rugRisk === "NO_LIQUIDITY") {
     // Launchpad havuzu varsa ana havuz odur (likidite launchpad sözleşmesinde); yoksa en likit havuz
     const sirali = v4 && v4.length ? [...v4].sort((a, b) => (BigInt(b.liquidity) > BigInt(a.liquidity) ? 1 : -1)) : [];
@@ -144,25 +151,27 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   if (proxy) ekle("caution", "UPGRADEABLE_PROXY", `EIP-1967 proxy: the logic (${proxy}) can be replaced by its admin.`);
   // Dolandırıcılık hafızası: yalnız risk ekler (aynı şablondan önceki rug'lar, rug çekmiş sahip, kara liste)
   const hf = hafizaDegerlendir(hafiza, kod, { owner: sahip, token });
-  for (const r of hf.risks) ekle(r.level, r.code, r.detail);
+  // Havuzların karşı parası (USDC, WETH…) ya da derin havuzu olan eski token, bir başkasının havuzu boşaltıldı diye dolandırıcı sayılmaz (26 Ara: USDC "DANGER" çıkıyordu).
+  const karsiPara = DERIN.karsi.some((k) => k[1] === token.toLowerCase()), yerlesik = karsiPara || (yas?.eski && (lp.liquidityUsd?.v2Style || 0) + (lp.liquidityUsd?.v3 || 0) >= 250_000);
+  for (const r of hf.risks) if (yerlesik && r.code === "LIQUIDITY_PULLED_AFTER_BUYS") { if (!karsiPara) ekle("info", "ONE_POOL_WAS_PULLED", "One of this token's pools was emptied once after outside buys. The token still has deep liquidity elsewhere, so this is not counted as a scam sign."); } else ekle(r.level, r.code, r.detail);
 
   const danger = riskler.filter((r) => r.level === "danger").length;
   const caution = riskler.filter((r) => r.level === "caution").length;
-  const verdict = danger ? "DANGER" : caution ? "CAUTION" : sim.simulated ? "SAFE" : "UNVERIFIED";
+  const verdict = danger ? "DANGER" : caution ? "CAUTION" : sim.simulated && !inceHavuz ? "SAFE" : "UNVERIFIED";
   const score = Math.max(0, 100 - danger * 45 - caution * 12);
 
   return {
     token: lp.token,
     verdict, score,
-    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: no V2-style WETH pool to simulate; see liquidity and V4 details.",
+    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: the main pool could not be simulated; see the liquidity details.",
     risks: riskler,
     simulation: sim,
     owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy },
-    liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes },
+    liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes, ...(lp.mainPool ? { mainPool: lp.mainPool } : {}), ...(lp.v3Positions ? { v3Positions: lp.v3Positions } : {}) },
     ...(hf.memory ? { scamMemory: hf.memory } : {}),
     age: yas ? { olderThan30Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : { unknown: true, reason: yasModul.sonYasHatasi },
     ...(v4 && v4.length ? { v4Pools: v4 } : {}),
     checkedAt: lp.checkedAt,
-    method: "Buy → wallet transfer → sell simulated in an eth_call against the deepest V2-style WETH pool (no transaction is sent); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
+    method: "Buy → wallet transfer → sell simulated in an eth_call against the main pool: Uniswap V2 or V3, Aerodrome or PancakeSwap (no transaction is sent; V4 pools are not simulated); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
   };
 }

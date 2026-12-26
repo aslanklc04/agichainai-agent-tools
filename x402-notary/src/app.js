@@ -84,7 +84,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.62.1";
+export const SURUM = "1.63.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1404,7 +1404,7 @@ export function uygulamaKur(ay) {
       positions: held.map(({ lp, gecici, measurable, held: _h, ...p }) => p),
       notHeldOrUnmeasurable: r.olcum.positions.filter((p) => !p.held).map((p) => ({ token: p.token, symbol: p.symbol, reason: p.reason || (p.measurable === false ? "unmeasurable" : p.error || "zero balance") })),
       tokensScanned: r.tokenler.length,
-      method: "Each position is sold in an eth_call from your own wallet address (state override puts a sell routine at the wallet), against the deepest V2-style WETH pool, for your full balance: measures whether it can be sold, the sell tax applied to your wallet, price impact and what you would receive. No transaction is sent. Tokens: those you pass plus any received in roughly the last 11 hours.",
+      method: "Each position is sold in an eth_call from your own wallet address (state override puts a sell routine at the wallet), against the token's main pool (Uniswap V2 or V3, Aerodrome, PancakeSwap), for your full balance: measures whether it can be sold, the sell tax applied to your wallet, price impact and what you would receive. No transaction is sent. Tokens: those you pass plus any received in roughly the last 11 hours.",
       checkedAt: new Date().toISOString(),
     };
   };
