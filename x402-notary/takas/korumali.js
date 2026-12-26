@@ -17,15 +17,18 @@ const ISTEMCI = "agichainai-guarded-swap";
 const ERC20 = parseAbi(["function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function decimals() view returns (uint8)"]);
 
 export const KURAL = {
-  ucretBps: 10, // %0,1
+  ucretBps: 50, // %0,5 (26 Aralık 2026, kurucu kararı). Eski yol /swap/guarded yayımlanmış paketlerde %0,1 diye anlatıldığı için orada feeBps: 10 geçilir.
+  eskiUcretBps: 10,
   varsayilanKaymaBps: 100, // %1
   azamiKaymaBps: 1000,
   azamiFiyatEtkisi: 0.05, // %5 üstü: işaretle
 };
 
 /** Token Check sonucundan karar. */
-export function karar(kontrol, { kabulRisk = false } = {}) {
+export function karar(kontrol, { kabulRisk = false, yon = "buy" } = {}) {
   const kodlar = new Set((kontrol.risks || []).map((r) => r.code));
+  // Satış: tehlikeli tokenı elinde tutanın çıkışı engellenmez (26 Ara). Yalnız satışın kendisi denemede başarısızsa durulur: işlem boşa gaz yakar.
+  if (yon === "sell") return kodlar.has("HONEYPOT") && !kabulRisk ? { decision: "BLOCK", reason: "A simulated sell of this token fails, so this transaction would only burn gas. Pass acceptRisk=true to get it anyway.", buildTx: false } : { decision: kontrol.verdict === "DANGER" ? "ALLOW_WITH_WARNING" : "ALLOW", reason: kontrol.verdict === "DANGER" ? "This token is dangerous to hold; selling is not blocked." : "Selling is not blocked by the token check.", buildTx: true };
   if (kontrol.verdict === "DANGER") return { decision: "BLOCK", reason: "Token check verdict DANGER: " + (kontrol.risks || []).filter((r) => r.level === "danger").map((r) => r.code).join(", "), buildTx: false };
   if (kontrol.verdict === "SAFE" || kontrol.verdict === "CAUTION") return { decision: "ALLOW", reason: kontrol.verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly." : "No danger found; review the caution items.", buildTx: true };
   // UNVERIFIED: satış simüle edilemedi
@@ -37,11 +40,12 @@ async function kyber(yol, init = {}, fetchFn = fetch) {
   // 403/429: KyberSwap'ın hız sınırı; kısa beklemeyle iki kez daha dene
   for (let d = 0; ; d++) {
     try { return await kyberTek(yol, init, fetchFn); }
-    catch (e) { if (d >= 2 || !/Forbidden|429|403|rate/i.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 1500 * (d + 1))); }
+    catch (e) { if (d >= 1 || !/429|rate/i.test(e.message)) throw e; // 403 kalıcıdır: beklemek işe yaramaz
+ await new Promise((r) => setTimeout(r, 1500 * (d + 1))); }
   }
 }
 async function kyberTek(yol, init = {}, fetchFn = fetch) {
-  const r = await fetchFn(KYBER + yol, { ...init, headers: { "x-client-id": ISTEMCI, accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers || {}) }, signal: AbortSignal.timeout(10000) });
+  const r = await fetchFn(KYBER + yol, { ...init, headers: { "x-client-id": ISTEMCI, accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers || {}) }, signal: AbortSignal.timeout(6000) });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j || j.code !== 0) { const e = new Error("Swap route unavailable: " + ((j && (j.message || j.msg)) || "HTTP " + r.status) + (r.status ? ` (HTTP ${r.status}${j && j.code ? ", code " + j.code : ""})` : "")); e.rota = true; throw e; }
   return j.data;
@@ -61,27 +65,18 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const karsilik = KARSILIK[kv];
   if (!karsilik) throw Object.assign(new Error("with must be one of ETH, USDC, USDT, cbBTC"), { kullanici: true });
   if (karsilik.adres.toLowerCase() === token.toLowerCase()) throw Object.assign(new Error("token and the asset you pay/receive with are the same"), { kullanici: true });
+  const ucret = Number.isInteger(p.feeBps) && p.feeBps >= 0 && p.feeBps <= 100 ? p.feeBps : KURAL.ucretBps; p = { ...p, ucret };
+  // Kontrol ve rota aynı anda başlar (26 Ara: sıralı yapınca ~9 sn sürüyordu). Karar olumsuzsa rota kullanılmaz ve geri verilmez.
+  const tokenIn = yon === "buy" ? karsilik.adres : token, tokenOut = yon === "buy" ? token : karsilik.adres;
+  const rotaSozu = rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn }).then((r) => ({ r }), (e) => ({ e }));
   const kontrol = await kontrolEt(token);
-  const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
+  const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true", yon });
   const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
-  const temel = { decision: k.decision, reason: k.reason, side: yon, token, with: String(p.with || "ETH").toUpperCase(), tokenCheck: ozet, fee: { bps: KURAL.ucretBps, receiver: p.feeReceiver } };
+  const temel = { decision: k.decision, reason: k.reason, side: yon, token, with: String(p.with || "ETH").toUpperCase(), tokenCheck: ozet, fee: { bps: ucret, percent: ucret / 100, receiver: p.feeReceiver } };
   if (!k.buildTx) return { ...temel, transaction: null };
 
-  const tokenIn = yon === "buy" ? karsilik.adres : token, tokenOut = yon === "buy" ? token : karsilik.adres;
-  // Sağlayıcı sırası: KyberSwap → Velora (ParaSwap) → OpenOcean. KyberSwap ve OpenOcean Cloudflare Worker trafiğini
-  // 403 ile reddediyor (19 Ara ölçümü); canlıda Velora kullanılır (ücretin %85'i bize, doğrudan cüzdana: isDirectFeeTransfer). Hangisi kullanıldıysa yanıtta yazılır.
-  const saglayicilar = ["kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["kyberswap", "velora", "openocean"];
-  let r = null, sonHata = null;
-  for (const sg of saglayicilar) {
-    try {
-      r = sg === "kyberswap" ? await kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn })
-        : sg === "velora" ? await veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn })
-        : await openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn });
-      break;
-    }
-    catch (e) { sonHata = e; if (!e.rota) throw e; }
-  }
-  if (!r) throw sonHata;
+  const { r, e: rotaHata } = await rotaSozu;
+  if (!r) throw rotaHata;
   const insa = { amountIn: r.amountIn, amountOut: r.amountOut, data: r.data, transactionValue: r.value, gas: r.gas, gasUsd: r.gasUsd };
   const rs = { amountInUsd: r.amountInUsd, amountOutUsd: r.amountOutUsd, gasUsd: r.gasUsd };
   const etki = r.etki;
@@ -108,8 +103,17 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   };
 }
 
+/** Sıra: Velora (canlıda çalışan) → KyberSwap → OpenOcean. Son ikisi Cloudflare Worker trafiğini 403 ile reddediyor (19 Ara); yalnız Velora cevap vermezse denenir. */
+async function rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn }) {
+  let sonHata = null; for (const sg of ["kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["velora", "kyberswap", "openocean"]) {
+    try { return sg === "kyberswap" ? await kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) : sg === "velora" ? await veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }) : await openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }); }
+    catch (e) { sonHata ||= e; if (!e.rota && !/abort|timeout|fetch/i.test(String(e.name) + e.message)) throw e; }
+  }
+  throw sonHata.rota ? sonHata : Object.assign(new Error("Swap route unavailable: the route service did not answer"), { rota: true });
+}
+
 async function kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) {
-  const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: miktar.toString(), feeAmount: String(KURAL.ucretBps), isInBps: "true", chargeFeeBy: yon === "buy" ? "currency_in" : "currency_out", feeReceiver: p.feeReceiver, gasInclude: "true", ...(p.excludeRFQ ? { excludeRFQSources: "true" } : {}) });
+  const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: miktar.toString(), feeAmount: String(p.ucret), isInBps: "true", chargeFeeBy: yon === "buy" ? "currency_in" : "currency_out", feeReceiver: p.feeReceiver, gasInclude: "true", ...(p.excludeRFQ ? { excludeRFQSources: "true" } : {}) });
   const rota = await kyber("/routes?" + q, {}, fetchFn);
   const rs = rota.routeSummary;
   const b = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
@@ -119,10 +123,10 @@ async function kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetc
 const OO = "https://open-api.openocean.finance/v4/base/swap";
 async function openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }) {
   const gaz = await okur.getGasPrice();
-  const q = new URLSearchParams({ inTokenAddress: tokenIn, outTokenAddress: tokenOut, amountDecimals: miktar.toString(), gasPriceDecimals: gaz.toString(), slippage: String(kayma / 100), account: taker, referrer: p.feeReceiver, referrerFee: String(KURAL.ucretBps / 100) });
+  const q = new URLSearchParams({ inTokenAddress: tokenIn, outTokenAddress: tokenOut, amountDecimals: miktar.toString(), gasPriceDecimals: gaz.toString(), slippage: String(kayma / 100), account: taker, referrer: p.feeReceiver, referrerFee: String(p.ucret / 100) });
   let j = null, durum = 0;
   for (let d = 0; d < 3; d++) {
-    const r = await fetchFn(OO + "?" + q, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    const r = await fetchFn(OO + "?" + q, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) });
     durum = r.status; j = await r.json().catch(() => null);
     if (r.status !== 429) break;
     await new Promise((x) => setTimeout(x, 1200 * (d + 1)));
@@ -138,14 +142,14 @@ async function veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fe
   const [sd, dd] = await Promise.all([ondalik(tokenIn), ondalik(tokenOut)]);
   const hata = (m) => Object.assign(new Error("Swap route unavailable (Velora): " + m), { rota: true });
   const q = new URLSearchParams({ srcToken: tokenIn, destToken: tokenOut, amount: miktar.toString(), srcDecimals: String(sd), destDecimals: String(dd), side: "SELL", network: "8453", version: "6.2", partner: ISTEMCI, userAddress: taker });
-  const r1 = await fetchFn(VELORA + "/prices?" + q, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+  const r1 = await fetchFn(VELORA + "/prices?" + q, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) });
   const j1 = await r1.json().catch(() => null);
   if (!r1.ok || !j1 || !j1.priceRoute) throw hata((j1 && j1.error) || "HTTP " + r1.status);
   const pr = j1.priceRoute;
-  const govde = { srcToken: tokenIn, destToken: tokenOut, srcAmount: miktar.toString(), srcDecimals: sd, destDecimals: dd, priceRoute: pr, slippage: kayma, userAddress: taker, partner: ISTEMCI, partnerAddress: p.feeReceiver, partnerFeeBps: String(KURAL.ucretBps), isDirectFeeTransfer: true };
-  const r2 = await fetchFn(VELORA + "/transactions/8453?ignoreChecks=true", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify(govde), signal: AbortSignal.timeout(10000) });
+  const govde = { srcToken: tokenIn, destToken: tokenOut, srcAmount: miktar.toString(), srcDecimals: sd, destDecimals: dd, priceRoute: pr, slippage: kayma, userAddress: taker, partner: ISTEMCI, partnerAddress: p.feeReceiver, partnerFeeBps: String(p.ucret), isDirectFeeTransfer: true };
+  const r2 = await fetchFn(VELORA + "/transactions/8453?ignoreChecks=true", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify(govde), signal: AbortSignal.timeout(6000) });
   const j2 = await r2.json().catch(() => null);
   if (!r2.ok || !j2 || !j2.to || !j2.data) throw hata((j2 && j2.error) || "HTTP " + r2.status);
   const cikis = BigInt(pr.destAmount);
-  return { ad: "Velora (ParaSwap) aggregator", to: j2.to, data: j2.data, value: String(j2.value ?? "0"), amountIn: miktar.toString(), amountOut: ((cikis * BigInt(10000 - KURAL.ucretBps)) / 10000n).toString() /* payımız düşülmüş net tutar */, minOut: ((cikis * BigInt(10000 - kayma - KURAL.ucretBps)) / 10000n).toString(), gas: j2.gas != null ? String(j2.gas) : null, gasUsd: pr.gasCostUSD ?? null, amountInUsd: pr.srcUSD ?? null, amountOutUsd: pr.destUSD ?? null, etki: pr.srcUSD && pr.destUSD ? 1 - Number(pr.destUSD) / Number(pr.srcUSD) : null, ucretCinsi: "the token you receive", ucretNotu: "Taken inside the swap by the Velora (ParaSwap) router and sent directly to the fee receiver; Velora keeps 15% of it." };
+  return { ad: "Velora (ParaSwap) aggregator", to: j2.to, data: j2.data, value: String(j2.value ?? "0"), amountIn: miktar.toString(), amountOut: ((cikis * BigInt(10000 - p.ucret)) / 10000n).toString() /* payımız düşülmüş net tutar */, minOut: ((cikis * BigInt(10000 - kayma - p.ucret)) / 10000n).toString(), gas: j2.gas != null ? String(j2.gas) : null, gasUsd: pr.gasCostUSD ?? null, amountInUsd: pr.srcUSD ?? null, amountOutUsd: pr.destUSD ? (Number(pr.destUSD) * (1 - p.ucret / 10000)).toFixed(6) : null, etki: pr.srcUSD && pr.destUSD ? 1 - (Number(pr.destUSD) * (1 - p.ucret / 10000)) / Number(pr.srcUSD) : null, ucretCinsi: "the token you receive", ucretNotu: "Taken inside the swap by the Velora (ParaSwap) router and sent directly to the fee receiver; Velora keeps 15% of it." };
 }

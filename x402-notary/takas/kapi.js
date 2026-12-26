@@ -1,4 +1,4 @@
-// Ajan takas kapısı: "ETH ver, X al" gibi sade istek → kontrol + en iyi yol + imzaya hazır işlem. Alttaki motor korumali.js; ücret %0,1.
+// Ajan takas kapısı: "ETH ver, X al" gibi sade istek → kontrol + en iyi yol + imzaya hazır işlem. Alttaki motor korumali.js; ücret %0,5 (KURAL.ucretBps).
 import { encodeFunctionData, erc20Abi, formatUnits, getAddress, isAddress, parseAbi, parseUnits } from "viem"; import { korumaliTakas, KARSILIK } from "./korumali.js"; import { COINLER, WETH, USDC, ROUTER, QUOTER } from "../src/cevir.js";
 const kul = (m) => Object.assign(new Error(m), { kullanici: true, kod: "bad_input", durum: 400 }), BILINEN = new Set([KARSILIK.USDC.adres, KARSILIK.USDT.adres, KARSILIK.CBBTC.adres, COINLER.WETH].map((x) => x.toLowerCase()));
 export const PARA = ["ETH", "USDC", "USDT", "cbBTC"];
