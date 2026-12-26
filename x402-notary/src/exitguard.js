@@ -210,7 +210,7 @@ export async function bekcileriTara(kv, { olc, kesfet, bildir, sonBlok }, simdi,
 }
 
 /** Alarmla birlikte: imzaya hazır satışı isteyen çağrı. Biz satmayız, imzalamayız; karar cüzdanın sahibinindir. */
-export const satisYolu = (kok, cuzdan, p) => ({ method: "POST", url: kok + "/swap", body: { sell: p.token, buy: "ETH", amount: p.balance, wallet: cuzdan, slippagePct: 3 }, returns: "a transaction to sign; 0.5% is taken inside the swap" });
+export const satisYolu = (kok, cuzdan, p) => ({ method: "POST", url: kok + "/swap", body: { sell: p.token, buy: "ETH", amount: p.balance, wallet: cuzdan, slippagePct: 3 }, returns: "a transaction to sign; 0.5% is taken inside the swap", limit: "We prepare no swap for a token our check calls DANGER. Then sell on an exchange directly." });
 export function olayGovdesi(g, ol, olcum, kok = "https://agichainai-notary.aslanklc04.workers.dev") {
   return {
     guardId: g.id,

@@ -1,6 +1,7 @@
 // Ön ödemeli bakiye (24 Aralık 2026): BTC, ETH, SOL, USDC, USDT ile yükleme. Para DOĞRUDAN kurucunun cüzdanına gider; burada anahtar ya da para tutulmaz.
 // Bakiye yalnız kendi hizmetlerimizde kullanılır; başkasına aktarılamaz, geri çekilemez. Müşteri anahtarı saklanmaz, yalnız SHA-256 özeti durur.
 // Ödeme eşleştirme: her faturanın tutarı benzersizdir (son haneler), bu yüzden zincirde görülen başkasına ait bir işlem sahiplenilemez.
+import { PAKET_TABLO, PAKET_ISLEM } from "./paket.js";
 import { formatUnits } from "viem/utils";
 import { odemeIslemi, coinBul, COINLER, USDC } from "./cevir.js";
 export const SURE_DK = 60, SAKLA_GUN = 7, AZAMI_USD = 100;
@@ -31,7 +32,7 @@ export const degerMikro = (v, tutar, fiyat) => (v.fiyat ? Number((BigInt(tutar) 
 
 export class Kasa {
   constructor(durum) { this.d = durum; this.sql = durum.storage.sql;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS fatura(id TEXT PRIMARY KEY, sahip TEXT, ag TEXT, varlik TEXT, tutar TEXT, fiyat REAL, mikro INTEGER, acildi INTEGER, tx TEXT, UNIQUE(ag, varlik, tutar))"); this.sql.exec("CREATE TABLE IF NOT EXISTS hesap(sahip TEXT PRIMARY KEY, bakiye INTEGER, yuklenen INTEGER, son INTEGER)"); this.sql.exec("CREATE TABLE IF NOT EXISTS islem(tx TEXT PRIMARY KEY, zaman INTEGER)"); this.sql.exec("CREATE TABLE IF NOT EXISTS toplam(ay TEXT, varlik TEXT, mikro INTEGER, adet INTEGER, PRIMARY KEY(ay, varlik))"); }
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fatura(id TEXT PRIMARY KEY, sahip TEXT, ag TEXT, varlik TEXT, tutar TEXT, fiyat REAL, mikro INTEGER, acildi INTEGER, tx TEXT, UNIQUE(ag, varlik, tutar))"); this.sql.exec("CREATE TABLE IF NOT EXISTS hesap(sahip TEXT PRIMARY KEY, bakiye INTEGER, yuklenen INTEGER, son INTEGER)"); this.sql.exec("CREATE TABLE IF NOT EXISTS islem(tx TEXT PRIMARY KEY, zaman INTEGER)"); this.sql.exec("CREATE TABLE IF NOT EXISTS toplam(ay TEXT, varlik TEXT, mikro INTEGER, adet INTEGER, PRIMARY KEY(ay, varlik))"); this.sql.exec("CREATE TABLE IF NOT EXISTS " + PAKET_TABLO); }
   bir(q, ...a) { return [...this.sql.exec(q, ...a)][0]; }
   ac({ sahip, ag, varlik, taban, birim, ekSinir, fiyat, simdi = Date.now() }) {
     this.sql.exec("DELETE FROM fatura WHERE tx IS NULL AND acildi < ?", simdi - SAKLA_GUN * 864e5);
@@ -50,7 +51,7 @@ export class Kasa {
   bakiye({ sahip }) { return { bakiye: this.bir("SELECT bakiye FROM hesap WHERE sahip=?", sahip)?.bakiye ?? null }; }
   harca({ sahip, mikro, simdi = Date.now() }) { const b = this.bakiye({ sahip }).bakiye; if (!Number.isInteger(mikro) || mikro <= 0 || b === null || b < mikro) return { hata: "low_balance", bakiye: b }; this.sql.exec("UPDATE hesap SET bakiye=bakiye-?, son=? WHERE sahip=?", mikro, simdi, sahip); return { bakiye: b - mikro, no: crypto.randomUUID() }; }
   toplamlar() { return { aylar: [...this.sql.exec("SELECT * FROM toplam ORDER BY ay DESC")] }; }
-  async fetch(ist) { const y = new URL(ist.url).pathname.slice(1), g = await ist.json().catch(() => ({})); if (!["ac", "oku", "yaz", "bakiye", "harca", "toplamlar"].includes(y)) return new Response(null, { status: 404 }); return Response.json(this[y](g) ?? null); }
+  async fetch(ist) { const y = new URL(ist.url).pathname.slice(1), g = await ist.json().catch(() => ({})); if (Object.hasOwn(PAKET_ISLEM, y)) return Response.json(PAKET_ISLEM[y](this, g) ?? null); if (!["ac", "oku", "yaz", "bakiye", "harca", "toplamlar"].includes(y)) return new Response(null, { status: 404 }); return Response.json(this[y](g) ?? null); }
 }
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";

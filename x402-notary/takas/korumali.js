@@ -25,10 +25,9 @@ export const KURAL = {
 };
 
 /** Token Check sonucundan karar. */
-export function karar(kontrol, { kabulRisk = false, yon = "buy" } = {}) {
+export function karar(kontrol, { kabulRisk = false } = {}) {
   const kodlar = new Set((kontrol.risks || []).map((r) => r.code));
-  // Satış: tehlikeli tokenı elinde tutanın çıkışı engellenmez (26 Ara). Yalnız satışın kendisi denemede başarısızsa durulur: işlem boşa gaz yakar.
-  if (yon === "sell") return kodlar.has("HONEYPOT") && !kabulRisk ? { decision: "BLOCK", reason: "A simulated sell of this token fails, so this transaction would only burn gas. Pass acceptRisk=true to get it anyway.", buildTx: false } : { decision: kontrol.verdict === "DANGER" ? "ALLOW_WITH_WARNING" : "ALLOW", reason: kontrol.verdict === "DANGER" ? "This token is dangerous to hold; selling is not blocked." : "Selling is not blocked by the token check.", buildTx: true };
+  // Tehlikeli token ne alınır ne satılır (kurucu kararı, 26 Aralık): elinde tutan da bizim üzerimizden satamaz.
   if (kontrol.verdict === "DANGER") return { decision: "BLOCK", reason: "Token check verdict DANGER: " + (kontrol.risks || []).filter((r) => r.level === "danger").map((r) => r.code).join(", "), buildTx: false };
   if (kontrol.verdict === "SAFE" || kontrol.verdict === "CAUTION") return { decision: "ALLOW", reason: kontrol.verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly." : "No danger found; review the caution items.", buildTx: true };
   // UNVERIFIED: satış simüle edilemedi
@@ -70,7 +69,7 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const tokenIn = yon === "buy" ? karsilik.adres : token, tokenOut = yon === "buy" ? token : karsilik.adres;
   const rotaSozu = rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn }).then((r) => ({ r }), (e) => ({ e }));
   const kontrol = await kontrolEt(token);
-  const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true", yon });
+  const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
   const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
   const temel = { decision: k.decision, reason: k.reason, side: yon, token, with: String(p.with || "ETH").toUpperCase(), tokenCheck: ozet, fee: { bps: ucret, percent: ucret / 100, receiver: p.feeReceiver } };
   if (!k.buildTx) return { ...temel, transaction: null };
