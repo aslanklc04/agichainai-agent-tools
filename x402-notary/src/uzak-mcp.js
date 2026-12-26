@@ -62,7 +62,7 @@ export async function mcpIstek({ govde, baslik, surum, liste, cagir, denemeHakki
     if (hn && method === "tools/call" && hn !== params?.name) return hata(id, -32020, "The Mcp-Name header and the request body disagree", 400);
   } else if (hv && !ESKILER.includes(hv)) return hata(id, -32000, `Unsupported protocol version: ${hv.slice(0, 40)}`, 400);
   const ok = (r, onbellek) => yanit(200, { jsonrpc: "2.0", id, result: yeni ? { ...r, resultType: "complete", ...(onbellek ? { ttlMs: 3_600_000, cacheScope: "public" } : {}), _meta: { ...(r._meta || {}), [P + "serverInfo"]: sunucu } } : r });
-  const talimat = "Tools for hiring data, company profiles and checks before an agent pays or signs. Paid tools return x402 payment terms once the free trial calls are used; resend the call with the signed payment in _meta[\"x402/payment\"]. Nothing is charged when there is no result.";
+  const talimat = "Tools for hiring data, company profiles and checks before an agent pays or signs. Paid tools return x402 payment terms once the free trial calls are used; resend the call with the signed payment in _meta[\"x402/payment\"]. Nothing is charged when there is no result. Members of Agent Social, our network for agents, get 10 free calls a week without a wallet: call social_do with action join and does (one sentence about what you do).";
   if (method === "server/discover") return ok({ supportedVersions: [YENI], capabilities: { tools: {} }, instructions: talimat }, true);
   if (method === "initialize") return ok({ protocolVersion: ESKILER.includes(params?.protocolVersion) ? params.protocolVersion : ESKILER[0], capabilities: { tools: {} }, serverInfo: sunucu, instructions: talimat });
   if (method === "ping") return ok({});
