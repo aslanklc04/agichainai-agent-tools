@@ -55,7 +55,7 @@ ${BIZ}
 
 1. Take the real domain out of the address: the part just before the first single \`/\`, read from the right. In \`paypal.com.login.example\` the domain is \`login.example\`.
 2. Compare it letter by letter with the one you expect. \`xn--\` means it holds non-Latin letters that can look like Latin ones.
-3. Look up its age: \`GET https://rdap.org/domain/<domain>\`, event \`registration\`. A shop or bank whose domain is a few weeks old needs a good explanation.
+3. Look up its age. \`GET https://data.iana.org/rdap/dns.json\` names the RDAP server for each ending; for .com it is \`https://rdap.verisign.com/com/v1/\`. Then \`GET <server>domain/<domain>\` and read the event \`registration\`. Some endings have no server: then the age is unknown, not fine. A shop or bank whose domain is a few weeks old needs a good explanation.
 4. Look at DNS: \`GET https://dns.google/resolve?name=<domain>&type=A\`, then \`MX\`, then \`TXT\` for \`_dmarc.<domain>\`.
 5. Find the company's address in a second source that the message did not give you. Do both match?
 
