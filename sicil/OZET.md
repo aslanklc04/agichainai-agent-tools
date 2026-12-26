@@ -1,19 +1,19 @@
-# Ajan sicili — 2026-12-25
+# Ajan sicili — 2026-12-26
 
-Coinbase Bazaar: 53988 ilan; Base USDC ile ödenen 2313 satıcı. Son 14 günde bu satıcılara 3138 farklı cüzdan ödedi; 7 tanesi ≥50 satıcıya ödeyen tarayıcı/endeksleyici (müşteri sayılmadı). Log aralık hatası: 0.
+Coinbase Bazaar: 55373 ilan; Base USDC ile ödenen 2315 satıcı. Son 14 günde bu satıcılara 3082 farklı cüzdan ödedi; 7 tanesi ≥50 satıcıya ödeyen tarayıcı/endeksleyici (müşteri sayılmadı). Log aralık hatası: 0.
 
 | karar | satıcı |
 |---|---|
-| TRUSTED | 46 |
-| OK | 103 |
-| WEAK | 145 |
-| UNPROVEN | 2019 |
+| TRUSTED | 41 |
+| OK | 122 |
+| WEAK | 143 |
+| UNPROVEN | 2009 |
 | AVOID | 0 |
 
-Müşteri sayısı dağılımı: {"0":1727,"50+":11,"3-9":121,"10-49":22,"1-2":432}.
-Geri gelen müşterisi olan satıcı: 258.
-Bugünkü yoklama: {"200":66,"400":40,"401":13,"403":12,"404":311,"422":5,"500":11,"502":2,"503":7,"530":1,"402-sartli":1825,"402-sartsiz":12,"baglanti-hatasi":7,"zaman-asimi":1}.
-ERC-8004 kimliği olan satıcı: 214 (kimlik okuma hatası 1).
+Müşteri sayısı dağılımı: {"0":1758,"50+":10,"10-49":23,"3-9":129,"1-2":395}.
+Geri gelen müşterisi olan satıcı: 263.
+Bugünkü yoklama: {"200":65,"400":42,"401":12,"403":12,"404":310,"410":1,"422":4,"500":8,"502":3,"503":7,"530":2,"402-sartli":1827,"402-sartsiz":13,"baglanti-hatasi":7,"zaman-asimi":2}.
+ERC-8004 kimliği olan satıcı: 213 (kimlik okuma hatası 4).
 Riskli (OFAC/ScamSniffer/rug): 0.
 
-RPC istek 6693, süre 1220 sn.
+RPC istek 6759, süre 1057 sn.
