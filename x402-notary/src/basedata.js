@@ -1,7 +1,7 @@
 // Base veri paketi: ajanların döngü içinde tekrar tekrar satın aldığı basit veriler.
 // gas, token fiyatı (USD), cüzdan bakiyesi. Hepsi canlı zincir okuması.
 import { getAddress, parseAbi, formatUnits, formatGwei, isAddress } from "viem";
-import { lpKilitAnalizi } from "./lplock.js";
+import { derinFiyat } from "./derin.js";
 
 const ERC20 = parseAbi([
   "function balanceOf(address) view returns (uint256)",
@@ -36,27 +36,8 @@ export async function gasBilgisi(okur) {
   };
 }
 
-// Fiyat: en derin V2 tipi havuz (Uniswap V2 / Aerodrome / AGIChainAI) ve Chainlink ETH/USD.
-export async function fiyatBilgisi(okur, ay, token, simdi) {
-  const j = await lpKilitAnalizi(okur, ay, getAddress(token), simdi);
-  const havuzlar = (j.v2Pools || []).filter((p) => p.liquidityUsd !== null && p.liquidityUsd !== undefined).sort((a, b) => b.liquidityUsd - a.liquidityUsd);
-  const v3 = (j.v3Pools || []).filter((p) => p.liquidityUsd).sort((a, b) => b.liquidityUsd - a.liquidityUsd);
-  const en = havuzlar[0];
-  let priceUsd = null, kaynak = null;
-  if (en && Number(en.reserves.token) > 0) {
-    const qUsd = en.liquidityUsd / 2; // havuzun karşı tarafının USD değeri
-    priceUsd = qUsd / Number(en.reserves.token);
-    kaynak = { dex: en.dex, pool: en.pair, quote: en.quote, liquidityUsd: en.liquidityUsd };
-  }
-  return {
-    token: j.token,
-    priceUsd,
-    source: kaynak,
-    note: !en ? (v3.length ? "Only Uniswap V3 liquidity found; V3 pricing is not included in this endpoint." : "No V2-style pool with USD-priced liquidity found.") : (en.liquidityUsd < 1000 ? "Thin liquidity: the price can move a lot on small trades." : null),
-    totalLiquidityUsd: j.liquidityUsd,
-    checkedAt: j.checkedAt,
-  };
-}
+// Fiyat: bütün havuz tipleri (derin.js). Havuz yoksa hata verir ve ücret alınmaz.
+export const fiyatBilgisi = (okur, ay, token) => derinFiyat(okur, ay, token);
 
 export async function bakiyeBilgisi(okur, adres, tokenlar = []) {
   if (!isAddress(adres)) { const e = new Error("address must be a 0x-prefixed 20-byte address"); e.kullanici = true; throw e; }

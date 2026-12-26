@@ -24,6 +24,7 @@ import { KALICI } from "./kalici.js";
 import { isBittiUc, isDurumUc, pingGirdi } from "./guvence.js";
 import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
+import { tokenOku } from "./derin.js"; import { lpTam } from "./kilit-derin.js";
 import { LUKS_EYLEM, PARCA, luksYap, luksVitrin, luksHizmetleri } from "./luks.js"; import { acikMetin as lxMetin, YASAK as lxYasak, uyari as lxUyari } from "./meydan.js"; import { ozet as lxOzet } from "./ajanda.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
@@ -83,7 +84,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.61.1";
+export const SURUM = "1.62.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -437,7 +438,7 @@ export function uygulamaKur(ay) {
         },
       },
       "/base/gas": { get: { operationId: "baseGas", summary: "Live Base gas and suggested EIP-1559 fees", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, responses: { "200": { description: "Gas" }, "402": { description: "Payment required" } } } },
-      "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest V2-style pool", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
+      "/base/price": { get: { operationId: "basePrice", summary: "USD price of a Base ERC-20 from its deepest pool (Uniswap V2/V3/V4, Aerodrome, PancakeSwap)", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "token", in: "query", required: true, schema: { type: "string" } }], responses: { "200": { description: "Price" }, "402": { description: "Payment required" } } } },
       "/base/balance": { get: { operationId: "baseBalance", summary: "ETH and ERC-20 balances of a Base address", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: D_USD } }, parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" } }, { name: "tokens", in: "query", required: false, schema: { type: "string" } }], responses: { "200": { description: "Balances" }, "402": { description: "Payment required" } } } },
       "/compress": { post: { operationId: "compress", summary: "Shrink a large tool output (HTML, JSON, CSV, log, text) before it enters the model's context", description: "Stateless: nothing is stored. Readable page text, JSON records as a schema + preview, logs reduced to errors, optional focus; add a query object for exact answers (grep, table, slice, section, get, full). Invalid input returns 400 and is never charged.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: SZ_FIYAT.replace("$", "") } }, parameters: [{ name: "AGI-HOLDER", in: "header", required: false, schema: { type: "string" }, description: "free with an active AGI pass" }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["content"], properties: { content: { type: "string", maxLength: SZ_MAX_KARAKTER }, focus: { type: "string", maxLength: 200 }, budget: { type: "integer", minimum: 200, maximum: 8000 }, query: { type: "object" } } } } } }, responses: { "200": { description: "Compressed content and token counts (estimate)" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid input; nothing charged" } } } },
       ...Object.fromEntries(Object.entries(GOREVLER).map(([k, g]) => ["/route/" + k, { post: { operationId: "route_" + k.replace(/-/g, "_"), summary: "Delivery-guaranteed " + k + ": charged only if a seller returns a valid result", description: g.aciklama + " We route to the most reliable x402 seller, validate the answer and return one normalized schema. If no seller delivers, your payment is never settled. Send the same idempotencyKey to retry safely without a second charge.", "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(6) } }, requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["input"], properties: { input: { type: "object" }, idempotencyKey: { type: "string" } } } } } }, responses: { "200": { description: "Delivered result (normalized + raw) and the seller used" }, "402": { description: "Payment required (x402 v2, exact, USDC on Base)" }, "400": { description: "Invalid input; nothing charged" }, "502": { description: "No seller delivered; your payment was not settled" } } } }])),
@@ -834,7 +835,7 @@ export function uygulamaKur(ay) {
   const lpBazaar = bazaarIlan({ method: "GET", input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: LP_GIRDI_SEMA, output: { example: LP_ORNEK } });
   const lpKaynak = () => ({
     url: ay.publicUrl + "/lp-lock",
-    description: "Is this Base token's liquidity really locked? One call checks every V2-style pool (Uniswap V2, Aerodrome, AGIChainAI) against WETH and USDC. It returns the share of LP burned, the share in known lockers (UNCX, Team Finance and others) with unlock dates, the share still removable, Aerodrome gauge staking, pool liquidity in USD, a rug-pull verdict and any V3 pools. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged for an invalid token.",
+    description: "Is this Base token's liquidity really locked? One call finds the main pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap. V2: share burned, in known lockers (UNCX, Team Finance) with unlock dates, or removable. New V3 tokens: who holds the first positions. V4: is the hook a known launchpad. Returns a rug risk and why. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged when we cannot tell.",
     mimeType: "application/json", serviceName: "AGIChainAI LP Lock Check",
     tags: ["rug-pull", "liquidity-lock", "token-safety", "base", "lp"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
@@ -869,7 +870,7 @@ export function uygulamaKur(ay) {
 
   const lpIsle = async (c, token) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
-    if (!baslik && c.req.query("trial")) return denemeli(c, token, LP_FIYAT, () => lpKilitAnalizi(okur, ay.lp, token));
+    if (!baslik && c.req.query("trial")) return denemeli(c, token, LP_FIYAT, () => lpTam(okur, ay.lp, token, { arsiv: arsivOkur }));
     await hazirla();
     const kaynak = lpKaynak();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: LP_FIYAT, network: ay.network, maxTimeoutSeconds: 120 });
@@ -883,9 +884,9 @@ export function uygulamaKur(ay) {
 
     // Analiz ÖDEMEDEN ÖNCE yapılır: geçersiz token ya da okuma hatası ücretlendirilmez.
     let analiz;
-    try { analiz = await lpKilitAnalizi(okur, ay.lp, token); }
+    try { analiz = await lpTam(okur, ay.lp, token, { arsiv: arsivOkur }); }
     catch (e) {
-      if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
+      if (e.kullanici) return json(c, { error: e.message + "; nothing was charged.", code: e.kod || "bad_input", charged: false, ...(e.ek || {}) }, e.durum || 400);
       console.error("LPLOCK_FAILED", String(e.shortMessage || e.message || e));
       return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" });
     }
@@ -910,12 +911,12 @@ export function uygulamaKur(ay) {
     makbuzKaydet(c, analiz, tahsil.payer || dog.payer);
     return json(c, { ...analiz, payment: { payer: tahsil.payer || dog.payer, transaction: tahsil.transaction, network: tahsil.network }, feeUse: "10% of this fee is set aside to buy and burn AGI: " + ay.publicUrl + "/burn" }, 200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(tahsil) });
   };
-  app.get("/lp-lock", (c) => lpIsle(c, String(c.req.query("token") || "")));
+  app.get("/lp-lock", (c) => lpIsle(c, tokenOku(c.req.query())));
   // ERC-8257 araç çağrısı: POST, JSON gövde {token}.
   app.post("/lp-lock", async (c) => {
     let g = {};
     try { g = await c.req.json(); } catch {}
-    return lpIsle(c, String((g && g.token) || c.req.query("token") || ""));
+    return lpIsle(c, tokenOku({ ...c.req.query(), ...(g && typeof g === "object" ? (g.input && typeof g.input === "object" ? g.input : g) : {}) }));
   });
 
   // ───────── ERC-8257 (OpenSea Agent Tool Registry) manifestoları ─────────
@@ -1067,12 +1068,12 @@ export function uygulamaKur(ay) {
   };
   const veriKaynak = (yol, aciklama, etiketler) => ({ url: ay.publicUrl + yol, description: aciklama + ` $${D_USD} USDC per call, or free (${D_GUN}/day) with a ${GECIS_GUN}-day AGI pass (burn ${H_MIN / 10n ** 18n} AGI).`, mimeType: "application/json", serviceName: "AGIChainAI Base Data", tags: ["base", "data", ...etiketler].slice(0, 5), iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   const gasB = bazaarIlan({ method: "GET", input: {}, output: { example: { block: 38500000, baseFeeGwei: "0.006", priorityFeeGwei: "0.001", suggested: { standard: { maxFeePerGasGwei: "0.01", maxPriorityFeePerGasGwei: "0.001" } } } } });
-  const fiyatB = bazaarIlan({ method: "GET", input: { token: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { token: { type: "string" } }, required: ["token"] }, output: { example: { priceUsd: 0.0123, source: { dex: "uniswap-v2", quote: "WETH", liquidityUsd: 152000 } } } });
+  const fiyatB = bazaarIlan({ method: "GET", input: { token: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, inputSchema: { properties: { token: { type: "string" } }, required: ["token"] }, output: { example: { priceUsd: 0.0123, source: { dex: "uniswap-v3", quote: "WETH", liquidityUsd: 152000 }, confidence: "HIGH", usdToMovePrice2Pct: 2200, largestGapPct: 0.4 } } });
   const bakiyeB = bazaarIlan({ method: "GET", input: { address: "0x4200000000000000000000000000000000000006", tokens: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }, inputSchema: { properties: { address: { type: "string" }, tokens: { type: "string", description: "comma-separated ERC-20 addresses (max 20)" } }, required: ["address"] }, output: { example: { eth: "0.42", tokens: [{ symbol: "USDC", balance: "12.5" }] } } });
   app.get("/base/gas", (c) => odemeli(c, { etiket: "GAS", bazaar: gasB, kaynak: veriKaynak("/base/gas", "Live Base gas: base fee, priority fee and suggested slow/standard/fast EIP-1559 fees from the latest block.", ["gas", "fees"]), uret: () => gasBilgisi(okur) }));
   app.get("/base/price", (c) => {
-    const t = String(c.req.query("token") || ""); if (c.req.query("trial") && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT") && !c.req.header("AGI-HOLDER")) return denemeli(c, t, D_FIYAT, () => fiyatBilgisi(okur, ay.lp, t));
-    return odemeli(c, { etiket: "PRICE", bazaar: fiyatB, kaynak: veriKaynak("/base/price", "USD price of any Base ERC-20 from its deepest Uniswap V2 / Aerodrome / AGIChainAI pool and the Chainlink ETH/USD feed, with the pool used and its liquidity.", ["price", "token"]), uret: async () => { if (!isAddress(t)) { const e = new Error("add ?token=0x… (ERC-20 address on Base)"); e.kullanici = true; throw e; } return fiyatBilgisi(okur, ay.lp, t); } });
+    const t = tokenOku(c.req.query()); if (c.req.query("trial") && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT") && !c.req.header("AGI-HOLDER")) return denemeli(c, t, D_FIYAT, () => fiyatBilgisi(okur, ay.lp, t));
+    return odemeli(c, { etiket: "PRICE", bazaar: fiyatB, kaynak: veriKaynak("/base/price", "USD price of any Base ERC-20 from its deepest pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap, with confidence, the money needed to move it 2% and how far other pools differ. No charge without a price.", ["price", "token"]), uret: async () => { if (!isAddress(t)) { const e = new Error("add ?token=0x… (ERC-20 address on Base)"); e.kullanici = true; throw e; } return fiyatBilgisi(okur, ay.lp, t); } });
   });
   app.get("/base/balance", (c) => {
     const a = String(c.req.query("address") || ""), tk = String(c.req.query("tokens") || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -1262,7 +1263,7 @@ export function uygulamaKur(ay) {
     if (!/^0x[0-9a-fA-F]{40}$/.test(token)) return json(c, { error: "token must be a 0x-prefixed 20-byte address; nothing was charged." }, 400);
     if (!webhookGecerli(webhook)) return json(c, { error: "webhook must be a public https URL (no IPs, no credentials); nothing was charged." }, 400);
     let ilk;
-    try { ilk = await lpKilitAnalizi(okur, ay.lp, token); }
+    try { ilk = await lpKilitAnalizi(okur, ay.lp, token); if (["MAIN_LIQUIDITY_IN_V3", "NO_POOL"].includes(ilk.verdict)) return json(c, { error: "This watch follows V2-style LP locks, and this token's main liquidity is not in a V2-style pool; nothing was charged.", code: "nothing_to_watch", charged: false, instead: ay.publicUrl + "/lp-lock?token=" + token }, 422); }
     catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
     let yuk; try { yuk = paketTemizle(odemeCoz(baslik)); } catch { return odemeIste("invalid payment header"); }
     const sart = sartlar.find((x) => x.scheme === yuk.accepted?.scheme && x.network === yuk.accepted?.network) || sartlar[0];
@@ -1857,7 +1858,7 @@ export function uygulamaKur(ay) {
   const denemeSinir = async (c, ad, azami, genel) => { const zb = c.env?.ZIYARET, ip = c.req.header("CF-Connecting-IP") || ""; if (!zb || !ip) return { ok: true, remaining: azami }; return (await zb.get(zb.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [[ad, ip, azami], [ad + "-genel", null, genel]] }) })).json(); };
   const DENEME_GUN = 3, DENEME_GENEL = 300;
   // Zincir okuyan iki hizmetin denemesi: girdi hak düşülmeden önce denetlenir, hak diğer araçlarla ortaktır.
-  const denemeli = (c, token, fiyat, is) => ucDene(async () => { const h = (m, kod, durum, ek) => Object.assign(new Error(m), { kullanici: true, kod, durum, ek }); if (!isAddress(token)) throw h("add ?token=0x… (ERC-20 address on Base)", "bad_input", 400); const l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) throw h(`free trial limit reached (${DENEME_GUN} calls a day in total for these tools)`, "rate_limited", 429, { paid: ay.publicUrl + c.req.path, price: fiyat, payWith: "Send the same request without trial; the 402 answer holds the payment terms." }); let r; try { r = await is(); } catch (e) { if (e.kullanici) throw h(e.message, "bad_input", 400); throw Object.assign(new Error("Could not read the chain right now."), { gecici: true }); } c.set("mcpKullanim", true); kullan(c, c.req.path.slice(1) + " trial"); return { ...r, trial: { remainingToday: l.remaining, price: fiyat, paid: ay.publicUrl + c.req.path } }; })(c);
+  const denemeli = (c, token, fiyat, is) => ucDene(async () => { const h = (m, kod, durum, ek) => Object.assign(new Error(m), { kullanici: true, kod, durum, ek }); if (!isAddress(token)) throw h("add ?token=0x… (ERC-20 address on Base)", "bad_input", 400); const l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) throw h(`free trial limit reached (${DENEME_GUN} calls a day in total for these tools)`, "rate_limited", 429, { paid: ay.publicUrl + c.req.path, price: fiyat, payWith: "Send the same request without trial; the 402 answer holds the payment terms." }); let r; try { r = await is(); } catch (e) { if (e.kullanici) throw h(e.message, e.kod || "bad_input", e.durum || 400, e.ek); throw Object.assign(new Error("Could not read the chain right now."), { gecici: true }); } c.set("mcpKullanim", true); kullan(c, c.req.path.slice(1) + " trial"); return { ...r, trial: { remainingToday: l.remaining, price: fiyat, paid: ay.publicUrl + c.req.path } }; })(c);
   // AGI üyeliği: AGI-HOLDER başlığı, ödeme yoksa ve fiyat küçükse. Hak, iş yapılmadan önce tek yerde (Durable Object) düşülür.
   const uyeOrtak = (c) => ({ okur, arsiv: ay.arsivOkur || arsivOkur, kv: c.env?.WATCH_KV, agi: A.agi, asgari: HOLD_MIN }), uyeCagrisi = (c, fiyat) => !!c.req.header("AGI-HOLDER") && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT") && uyeUygun(fiyat);
   const uyeHak = async (c) => { if (!c.env?.ZIYARET) throw Object.assign(new Error("Membership is not available here."), { gecici: true }); const adres = await uyeDogrula({ ...uyeOrtak(c), baslik: c.req.header("AGI-HOLDER") }), l = await (await c.env.ZIYARET.get(c.env.ZIYARET.idFromName("hepsi")).fetch("https://z/sinir", { method: "POST", body: JSON.stringify({ L: [["uye", adres.toLowerCase(), UYE_GUN], ["uye-genel", null, UYE_GENEL]] }) })).json(); if (!l.ok) throw Object.assign(new Error(`the ${UYE_GUN} free member calls of today are used; pay per call or come back after 00:00 UTC`), { kullanici: true, kod: "rate_limited", durum: 429 }); c.set("mcpKullanim", true); return { type: "agi-membership", remainingToday: l.remaining }; };

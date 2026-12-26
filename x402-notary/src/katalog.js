@@ -14,7 +14,7 @@ const U = {
   "/route/web-extract": ["data", "Web page text", "A public web page as clean Markdown. You pay only for a valid result.", { input: { url: "https://example.com" } }],
   "/route/token-price": ["data", "Token price", "USD price of a crypto token by symbol. You pay only for a valid result.", { input: { symbol: "ETH" } }],
   "/base/gas": ["data", "Base gas", "Current gas fees on Base, with slow, standard and fast suggestions.", ""],
-  "/base/price": ["data", "Base token price", "USD price of a Base token from its deepest pool.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],
+  "/base/price": ["data", "Base token price", "USD price of a Base token from its deepest pool, with confidence. No price, no charge.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],
   "/base/balance": ["data", "Base balances", "ETH and token balances of an address.", "?address=0x4200000000000000000000000000000000000006"],
   "/agent-check": ["trust", "Seller check", "Real paying and returning customers, uptime and scam lists for another agent or seller, with a live test of its URL.", "?q=api.example.com", "/agent-check/lite?q=api.example.com"],
   "/quick/agent-check": ["trust", "Seller check, short", "The verdict and score only.", "?q=api.example.com", "/agent-check/lite?q=api.example.com"],
