@@ -169,7 +169,7 @@ export async function lpKilitAnalizi(okur, ay, token, simdi) {
   let verdict;
   const gaugeOrani = (() => { const L = sonuc.filter((x) => x.liquidityUsd); const t = L.reduce((q, x) => q + x.liquidityUsd, 0); return t ? L.reduce((q, x) => q + (x.lp.stakedInGaugePct || 0) * x.liquidityUsd, 0) / t : 0; })();
   if (!sonuc.length && !v3.length) verdict = "NO_POOL";
-  else if (v3Usd > v2Usd) verdict = "MAIN_LIQUIDITY_IN_V3";
+  else if (!sonuc.length || v3Usd > v2Usd) verdict = "MAIN_LIQUIDITY_IN_V3";
   else {
     const p = agirlikli ?? (100 - sonuc[0].lp.removablePct);
     verdict = p >= 95 ? "LOCKED_OR_BURNED" : p >= 80 ? "MOSTLY_LOCKED" : p >= 20 ? "PARTIAL" : "NOT_LOCKED";
