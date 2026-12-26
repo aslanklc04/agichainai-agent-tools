@@ -1,8 +1,102 @@
 {
- "guncelleme": "2026-12-25T11:19:58.683Z",
+ "guncelleme": "2026-12-26T10:51:38.556Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-25",
+   "ad": "Umbra Privacy V1",
+   "tutarUsd": 82450,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "HypeZion Finance",
+   "tutarUsd": 37900,
+   "zincir": [
+    "Hyperliquid L1"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "Sifi",
+   "tutarUsd": 234000,
+   "zincir": [
+    "Polygon",
+    "Ethereum",
+    "Optimism"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "Coinbase",
+   "tutarUsd": null,
+   "zincir": [],
+   "sinif": "Protocol Logic",
+   "teknik": "Deposit Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "Gno.land (wugnot)",
+   "tutarUsd": 28800,
+   "zincir": [
+    "Gno.land"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Caller Impersonation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "Onyx",
+   "tutarUsd": 29200,
+   "zincir": [
+    "Onyx"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "Butter Network",
+   "tutarUsd": 3300000,
+   "zincir": [
+    "Ethereum",
+    "BSC",
+    "Arbitrum",
+    "Base",
+    "Polygon",
+    "Optimism",
+    "Tron"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-22",
+   "ad": "Saturn Swap",
+   "tutarUsd": null,
+   "zincir": [
+    "Cardano"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-22",
    "ad": "Evernode",
@@ -969,17 +1063,6 @@
    ],
    "sinif": "Protocol Logic",
    "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-11",
-   "ad": "Rujira AMM Strategies",
-   "tutarUsd": 200000,
-   "zincir": [
-    "THORChain"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Swap Logic Flaw",
    "kaynak": ""
   }
  ]
