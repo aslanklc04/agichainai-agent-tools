@@ -47,7 +47,7 @@ export function alintiBul(metin, alinti) {
 }
 async function kaynakBak(k, fetchFn) {
   const url = String(k?.url || "").slice(0, 2000), alinti = k?.quote === undefined || k.quote === "" ? null : String(k.quote); let r; try { r = await oku(url, { fetchFn, ham: true, hamAzami: 500_000 }); } catch (e) { const h = /HTTP (\d+)/.exec(e.message)?.[1]; if (h === "404" || h === "410") return { url, verdict: "PAGE_MISSING", httpStatus: Number(h) }; return { url, verdict: "NOT_CHECKED", why: e.message }; }
-  const baslik = coz(/<title[^>]*>([\s\S]{0,600}?)<\/title>/i.exec(r.ham)?.[1] || "").replace(/\s+/g, " ").trim() || null, t = sayfaMetni(r.ham); if (alinti && t.length < 400) return { url, title: baslik, verdict: "NOT_CHECKED", why: "the page builds its text with scripts, so it could not be read" }; return { url, title: baslik, ...(alinti ? alintiBul(t, alinti) : { verdict: "PAGE_EXISTS" }) };
+  const baslik = coz(/<title[^>]*>([\s\S]{0,600}?)<\/title>/i.exec(r.ham)?.[1] || "").replace(/\s+/g, " ").trim() || null, t = sayfaMetni(r.ham), bulgu = alinti ? alintiBul(t, alinti) : null; if (bulgu?.verdict === "NOT_FOUND" && t.length < 400 && /<script/i.test(r.ham)) return { url, title: baslik, verdict: "NOT_CHECKED", why: "the page builds its text with scripts, so it could not be read" }; return { url, title: baslik, ...(bulgu || { verdict: "PAGE_EXISTS" }) };
 }
 // ── Bitti kanıtı ──
 export async function kanitBak(p, { okur, fetchFn }) {
