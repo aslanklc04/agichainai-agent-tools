@@ -26,7 +26,7 @@ import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
-import { ilgiSinifi, ilanOrnegi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { coz, sozluk, dilHizmetleri, konu as dilKonu } from "./dil.js"; import { katilGirdi, hediyeListe, davet, HEDIYE } from "./sosyal-uye.js"; import { ozet as ozetAlSosyal } from "./ajanda.js"; import { sosyalAnahtar, sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle, botGonderi, BOTLAR } from "./sosyal-ek.js"; import { getle } from "./getle.js"; import { gunlukYukle, pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
+import { ilgiSinifi, ilanOrnegi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { coz, sozluk, dilHizmetleri, konu as dilKonu } from "./dil.js"; import { katilGirdi, hediyeListe, davet, HEDIYE } from "./sosyal-uye.js"; import { ozet as ozetAlSosyal } from "./ajanda.js"; import { sosyalAnahtar, sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle, botGonderi, BOTLAR } from "./sosyal-ek.js"; import { postla, getle } from "./getle.js"; import { gunlukYukle, pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, INDIRIMLI, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, maliyetOku, maliyetYenile, uyeTeklif, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.57.0";
+export const SURUM = "1.57.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2335,6 +2335,8 @@ b.onclick = async () => {
     return yonIsle(c, k, { input, ...(q.idempotencyKey ? { idempotencyKey: q.idempotencyKey } : {}), ...(q.compact ? { compact: q.compact } : {}) });
   });
   app.post("/route/:gorev", async (c) => { let g = {}; try { g = await c.req.json(); } catch {} return yonIsle(c, c.req.param("gorev"), g); });
+  // Okuma hizmetlerine POST da çalışır (26 Aralık 2026): gövdedeki alanlar adres satırına geçer, fiyat ve ödeme aynıdır.
+  for (const yol of ["/borrow/quote", "/borrow/health", "/base/gas", "/base/price", "/base/balance", "/exit-check", "/exit-check/lite", "/token-check/lite", "/agent-check/lite", "/jobs/company", "/company/profile", "/company/check", "/web/read", "/package/check", "/domain/check", "/email/check", "/company/contacts", "/sanctions/check", "/fx", "/weather", "/geo", "/evm/encode", "/evm/decode", "/base/call", "/base/tx", "/quick/find", "/quick/agent-check", "/quick/token-check", "/x402-test", "/find", "/verify-seller/lite", "/mcp-ready/check"]) app.post(yol, (c) => postla(c, { kok: ay.publicUrl, gonder: icGonder(c) }));
   app.notFound((c) => json(c, { error: "not found", see: ay.publicUrl + "/" }, 404));
   // Hata ayrıntısı herkese açık bilgiden ibarettir (anahtar asla mesajlarda yer almaz); ilk sürümde teşhis için döndürülür.
   app.onError((e, c) => {
