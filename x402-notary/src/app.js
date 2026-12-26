@@ -81,7 +81,7 @@ import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./su
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
-export const SURUM = "1.57.1";
+export const SURUM = "1.57.2";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2346,6 +2346,6 @@ b.onclick = async () => {
     return json(c, { error: "internal error", detail: String((e && (e.shortMessage || e.message)) || e).slice(0, 300) }, 500, { "X-Error-Stage": "internal" });
   });
   // Zamanlanmış: vadesi gelen tahminler (10 dakikada bir) ve resmî hesabın günlük tek gönderisi.
-  const sosyalTara = async (env, { gunluk = false } = {}) => { const m = mdCag(env), r = { forecasts: await tahminTara(m, { okur, lp: ay.lp, fetchFn: aletF.fetchFn, ...(ay.sosyalOrtam || {}) }) }; if (gunluk) { const [dz, e] = await Promise.all([dizinYukle(), gecenYukle()]), t = dz && gunlukCumle(pazarRapor(dz, e), Math.floor(Date.now() / 864e5)); if (t) r.daily = await m("sResmi", { metin: t, etiket: ["market"] }); r.bots = 0; for (const b of [...botGonderi(await (ay.gunlukVeri || gunlukYukle)()), { bot: "agichainai-puzzle", ...(await m("sBulmacaBot", {})) }]) if ((await m("sResmi", b).catch(() => ({}))).posted) r.bots++; } return r; };
+  const sosyalTara = async (env, { gunluk = false } = {}) => { const m = mdCag(env), r = { forecasts: await tahminTara(m, { okur, lp: ay.lp, fetchFn: aletF.fetchFn, ...(ay.sosyalOrtam || {}) }) }; r.clips = (await m("sTarif", {}).catch(() => ({}))).posted; if (gunluk) { const [dz, e] = await Promise.all([dizinYukle(), gecenYukle()]), t = dz && gunlukCumle(pazarRapor(dz, e), Math.floor(Date.now() / 864e5)); if (t) r.daily = await m("sResmi", { metin: t, etiket: ["market"] }); r.bots = 0; for (const b of [...botGonderi(await (ay.gunlukVeri || gunlukYukle)()), { bot: "agichainai-puzzle", ...(await m("sBulmacaBot", {})) }]) if ((await m("sResmi", b).catch(() => ({}))).posted) r.bots++; } return r; };
   return { app, hesap, tara, rotaOzTest, dogYenile, sosyalTara };
 }
