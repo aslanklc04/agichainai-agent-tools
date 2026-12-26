@@ -20,33 +20,33 @@ assert.equal(karar({ verdict: "UNVERIFIED", risks: [{ level: "info", code: "V4_L
 assert.deepEqual([karar({ verdict: "UNVERIFIED", risks: [] }).decision, karar({ verdict: "UNVERIFIED", risks: [] }).buildTx, karar({ verdict: "UNVERIFIED", risks: [] }, { kabulRisk: true }).buildTx], ["FLAG", false, true]);
 ok("karar tablosu: DANGER→BLOCK, SAFE/CAUTION→ALLOW, V4 launchpad→ALLOW, doğrulanamayan→FLAG (kabulle işlem)");
 
-{ istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("DANGER", [{ level: "danger", code: "LIQUIDITY_REMOVABLE" }]), fetchFn: sahteKyber() });
-  assert.equal(r.decision, "BLOCK"); assert.equal(r.transaction, null); assert.equal(istekler.length, 0); ok("tehlikeli token: işlem üretilmez, rota bile istenmez"); }
-{ istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("UNVERIFIED"), fetchFn: sahteKyber() });
+{ await new Promise((y) => setTimeout(y, 20)); istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("DANGER", [{ level: "danger", code: "LIQUIDITY_REMOVABLE" }]), fetchFn: sahteKyber() });
+  assert.equal(r.decision, "BLOCK"); assert.equal(r.transaction, null); assert.equal(r.quote, undefined); ok("tehlikeli token: alım işlemi üretilmez, rota geri verilmez"); }
+{ await new Promise((y) => setTimeout(y, 20)); istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("UNVERIFIED"), fetchFn: sahteKyber() });
   assert.equal(r.decision, "FLAG"); assert.equal(r.transaction, null); ok("doğrulanamayan token, kabul yok: işlem yok"); }
-{ istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, slippageBps: 50 }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() });
+{ await new Promise((y) => setTimeout(y, 20)); istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, slippageBps: 50, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() });
   assert.equal(r.decision, "ALLOW"); assert.equal(r.transaction.to, ROUTER); assert.equal(r.transaction.value, "1000"); assert.equal(r.approval, null);
   const u = new URL(istekler[0].url); assert.equal(u.searchParams.get("tokenIn"), NATIVE); assert.equal(u.searchParams.get("feeAmount"), String(KURAL.ucretBps)); assert.equal(u.searchParams.get("chargeFeeBy"), "currency_in"); assert.equal(u.searchParams.get("feeReceiver"), FEE); assert.equal(u.searchParams.get("isInBps"), "true");
   assert.equal(JSON.parse(istekler[1].init.body).slippageTolerance, 50); assert.equal(r.quote.minAmountOut, "4975");
-  ok("güvenli alım: ETH→token, ücret %0,1 ETH cinsinden alıcıya, kayma sınırlı asgari çıkış"); }
-{ istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(0n), kontrolEt: kontrol("CAUTION"), fetchFn: sahteKyber() });
+  ok("güvenli alım: ETH→token, ücret %0,5 ETH cinsinden alıcıya, kayma sınırlı asgari çıkış"); }
+{ await new Promise((y) => setTimeout(y, 20)); istekler = []; const r = await korumaliTakas({ token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(0n), kontrolEt: kontrol("CAUTION"), fetchFn: sahteKyber() });
   const u = new URL(istekler[0].url); assert.equal(u.searchParams.get("tokenOut"), NATIVE); assert.equal(u.searchParams.get("chargeFeeBy"), "currency_out");
   assert.ok(r.approval && r.approval.to === TOKEN && r.approval.data.startsWith("0x095ea7b3")); assert.equal(r.transaction.value, "0");
   ok("satış: token→ETH, ücret çıkışta (ETH), tam miktarlık onay (sınırsız değil) önce"); }
-{ const r = await korumaliTakas({ token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(10n ** 30n), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }); assert.equal(r.approval, null); ok("yeterli izin varsa onay işlemi yok"); }
-{ const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber({ inUsd: "100", outUsd: "80" }) }); assert.equal(r.decision, "ALLOW_WITH_WARNING"); assert.equal(r.warnings.length, 1); ok("ince havuz (%20 fiyat etkisi): uyarı"); }
-{ await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", amount: "0", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /positive/); ok("sıfır miktar reddedilir"); }
+{ const r = await korumaliTakas({ token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(10n ** 30n), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }); assert.equal(r.approval, null); ok("yeterli izin varsa onay işlemi yok"); }
+{ const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber({ inUsd: "100", outUsd: "80" }) }); assert.equal(r.decision, "ALLOW_WITH_WARNING"); assert.equal(r.warnings.length, 1); ok("ince havuz (%20 fiyat etkisi): uyarı"); }
+{ await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", amount: "0", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /positive/); ok("sıfır miktar reddedilir"); }
 {
-  // KyberSwap 403 verirse OpenOcean'a düşer; ücret alıcı = referrer, %0,1 = referrerFee 0.1, kayma yüzde cinsinden
+  // KyberSwap 403 verirse OpenOcean'a düşer; ücret alıcı = referrer, %0,5 = referrerFee 0.5, kayma yüzde cinsinden
   const ist = [];
   const f = async (url) => { ist.push(url); if (url.includes("kyberswap")) return { ok: false, status: 403, json: async () => ({ message: "Forbidden" }) };
     return { ok: true, status: 200, json: async () => ({ code: 200, data: { to: ROUTER, data: "0xabcdef", value: "1000", inAmount: "1000", outAmount: "5000", minOutAmount: "4950", estimatedGas: "180000", price_impact: "-0.3%" } }) }; };
   const r = await korumaliTakas({ token: TOKEN, side: "buy", amount: "1000", taker: TAKER, feeReceiver: FEE, slippageBps: 100 }, { okur: { ...okur(), getGasPrice: async () => 5000000n }, kontrolEt: kontrol("SAFE"), fetchFn: f });
   const u = new URL(ist.find((x) => x.includes("openocean")));
   assert.equal(r.quote.route, "OpenOcean aggregator"); assert.equal(r.transaction.to, ROUTER); assert.equal(r.quote.minAmountOut, "4950");
-  assert.equal(u.searchParams.get("referrer"), FEE); assert.equal(u.searchParams.get("referrerFee"), "0.1"); assert.equal(u.searchParams.get("slippage"), "1"); assert.equal(u.searchParams.get("account").toLowerCase(), TAKER.toLowerCase());
+  assert.equal(u.searchParams.get("referrer"), FEE); assert.equal(u.searchParams.get("referrerFee"), "0.5"); assert.equal(u.searchParams.get("slippage"), "1"); assert.equal(u.searchParams.get("account").toLowerCase(), TAKER.toLowerCase());
   assert.ok(Math.abs(r.quote.priceImpactPlusFee - 0.003) < 1e-9); assert.equal(r.fee.paidIn, "the asset you send");
-  ok("KyberSwap erişilemezse OpenOcean: ücret alıcısı referrer, %0,1, kayma %1, asgari çıkış sağlayıcıdan");
+  ok("KyberSwap erişilemezse OpenOcean: ücret alıcısı referrer, %0,5, kayma %1, asgari çıkış sağlayıcıdan");
 }
 {
   istekler = [];
@@ -62,5 +62,12 @@ ok("karar tablosu: DANGER→BLOCK, SAFE/CAUTION→ALLOW, V4 launchpad→ALLOW, d
   assert.equal(new URL(istekler[0].url).searchParams.get("tokenOut"), "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf");
   ok("cbBTC karşılığında satış");
 }
-{ await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", with: "DOGE", amount: "1", taker: TAKER, feeReceiver: FEE }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /with must be/); ok("desteklenmeyen karşılık varlığı reddedilir"); }
+{ await assert.rejects(korumaliTakas({ token: TOKEN, side: "buy", with: "DOGE", amount: "1", taker: TAKER, feeReceiver: FEE, provider: "kyberswap" }, { okur: okur(), kontrolEt: kontrol("SAFE"), fetchFn: sahteKyber() }), /with must be/); ok("desteklenmeyen karşılık varlığı reddedilir"); }
+{ // 26 Aralık: hız, %0,5 pay, tehlikeli tokendan çıkış
+  const PR = { destAmount: "1000000", srcUSD: "100", destUSD: "100", gasCostUSD: "0.01" }, yol = []; let gov = null; const f = async (u, i) => { yol.push(u); if (u.includes("kyberswap")) return { ok: false, status: 403, json: async () => ({ message: "Forbidden" }) }; if (u.includes("/prices")) return { ok: true, status: 200, json: async () => ({ priceRoute: PR }) }; gov = JSON.parse(i.body); return { ok: true, status: 200, json: async () => ({ to: ROUTER, data: "0xabcd", value: "0" }) }; }, O = { readContract: async (x) => (x.functionName === "decimals" ? 18 : 10n ** 30n), getGasPrice: async () => 1n };
+  const P = { token: TOKEN, side: "sell", amount: "1000", taker: TAKER, feeReceiver: FEE }; let t = Date.now(), r = await korumaliTakas(P, { okur: O, kontrolEt: kontrol("DANGER", [{ level: "danger", code: "LIQUIDITY_REMOVABLE" }]), fetchFn: f }); assert.equal(r.decision, "ALLOW_WITH_WARNING"); assert.ok(r.transaction); assert.equal(gov.partnerFeeBps, "50"); assert.equal(r.fee.percent, 0.5); assert.equal(r.quote.amountOut, "995000"); assert.ok(Math.abs(r.quote.priceImpactPlusFee - 0.005) < 1e-9); assert.ok(!yol.some((x) => x.includes("kyberswap"))); ok("tehlikeli tokenı satıp çıkmak serbest; %0,5 pay ve net tutar doğru");
+  r = await korumaliTakas(P, { okur: O, kontrolEt: kontrol("DANGER", [{ level: "danger", code: "HONEYPOT" }]), fetchFn: f }); assert.equal(r.decision, "BLOCK"); assert.equal(r.transaction, null); ok("satışı denemede başarısız olan token: boşa gaz yaktırılmaz");
+  r = await korumaliTakas({ ...P, feeBps: 10 }, { okur: O, kontrolEt: kontrol("SAFE"), fetchFn: f }); assert.equal(gov.partnerFeeBps, "10"); assert.equal(r.fee.bps, 10); ok("eski paketler anlatılan %0,1 ile kalır");
+  const bekle = (ms, v) => new Promise((y) => setTimeout(() => y(v), ms)); t = Date.now(); await korumaliTakas({ ...P, side: "buy" }, { okur: O, kontrolEt: async () => bekle(400, { verdict: "SAFE", score: 100, risks: [] }), fetchFn: async (u, i) => { await bekle(200); return f(u, i); } }); assert.ok(Date.now() - t < 650, "kontrol ve rota aynı anda: " + (Date.now() - t)); ok("kontrol ve rota aynı anda çalışır");
+  t = Date.now(); await assert.rejects(korumaliTakas({ ...P, side: "buy" }, { okur: O, kontrolEt: kontrol("SAFE"), fetchFn: async () => ({ ok: false, status: 403, json: async () => ({ message: "Forbidden" }) }) }), /unavailable/); assert.ok(Date.now() - t < 1000, "403'te beklenmez"); ok("reddeden sağlayıcıda beklenmez"); }
 console.log(`korumali-takas: ${n}/${n}`);

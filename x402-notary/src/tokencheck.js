@@ -5,7 +5,7 @@ import { encodeFunctionData, decodeFunctionResult, toFunctionSelector, getAddres
 import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
 import { lpKilitAnalizi, agHatasi } from "./lplock.js";
 import { hafizaDegerlendir } from "./hafiza.js";
-import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN } from "./derin.js";
+import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN, derinFiyat } from "./derin.js";
 import * as yasModul from "./yas-v4.js";
 
 const SIM_ADRES = "0x5100000000000000000000000000000000005e11";
@@ -74,8 +74,11 @@ async function simule(okur, havuz, token, weth) {
   };
 }
 
-export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsiv = null, yasReferans } = {}) {
+export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsiv = null, yasReferans, yasBellek = null } = {}) {
   token = getAddress(token);
+  // Hız: yaş ve derin fiyat, kilit analiziyle aynı anda başlar.
+  const blokSozu = okur.getBlockNumber(), derinSozu = derinFiyat(okur, ay, token); derinSozu.catch(() => {});
+  const yasSozu = blokSozu.then(async (b) => { let g = okur, y = await tokenYasi(okur, token, b, yasReferans, yasBellek); if (!y && arsiv) { g = arsiv; y = await tokenYasi(arsiv, token, b, yasReferans, yasBellek); } return { y, g }; }); yasSozu.catch(() => {});
   let [lp, kod, impl, sahip] = await Promise.all([
     lpKilitAnalizi(okur, ay, token, simdi),
     okur.getCode({ address: token }),
@@ -88,7 +91,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   const renounced = sahip ? DEAD.includes(sahip.toLowerCase()) : null;
 
   // Ana havuz V3/V4'teyse (26 Ara): likidite hükmü ve deneme oradan yapılır; boş bir V2 havuzundaki deneme "güvenli" sayılmaz.
-  let derin = null, derinNeden = null; if (["MAIN_LIQUIDITY_IN_V3", "NO_POOL"].includes(lp.verdict)) { try { derin = await lpTam(okur, ay, token, { arsiv }); } catch (e) { if (e.kod === "not_assessed") { derinNeden = e.message; derin = { ...lp, mainPool: e.ek.partial.mainPool, rugRisk: "NOT_ASSESSED" }; } else if (!e.kullanici && agHatasi(e)) throw e; } }
+  let derin = null, derinNeden = null; if (["MAIN_LIQUIDITY_IN_V3", "NO_POOL"].includes(lp.verdict)) { try { derin = await lpTam(okur, ay, token, { arsiv, lp, derin: derinSozu, yas: yasSozu.then((x) => x.y) }); } catch (e) { if (e.kod === "not_assessed") { derinNeden = e.message; derin = { ...lp, mainPool: e.ek.partial.mainPool, rugRisk: "NOT_ASSESSED" }; } else if (!e.kullanici && agHatasi(e)) throw e; } }
   const anaHavuz = derin?.mainPool || null, v2Ana = !anaHavuz || /^(uniswap-v2|agichainai|aerodrome-(volatile|stable))$/.test(anaHavuz.dex); if (derin) lp = { ...lp, verdict: derin.verdict, rugRisk: derin.rugRisk, interpretation: derin.interpretation || lp.interpretation, mainPool: anaHavuz, ...(derin.v3Positions ? { v3Positions: derin.v3Positions } : {}), ...(derin.lockedBy ? { lockedBy: derin.lockedBy } : {}) };
   const wethHavuz = (lp.v2Pools || []).filter((p) => p.quote === "WETH" && p.dex !== "aerodrome-stable").sort((a, b) => Number(b.reserves.WETH) - Number(a.reserves.WETH))[0];
   let v3s = null; if (!v2Ana && denenir(anaHavuz) && token.toLowerCase() !== DERIN.karsi[0][1]) { try { v3s = await v3AlSat(okur, token, anaHavuz); } catch (e) { if (agHatasi(e)) throw e; } }
@@ -111,10 +114,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   // V2/V3 havuzu olmayan tokenın likiditesi çoğunlukla Uniswap V4'tedir ve "likidite yok" sayılmamalıdır.
   // Yaş ve V4 araması geçmiş blok okur: varsa arşiv destekli istemci kullanılır (blok numarası aynı zincirden)
   // Önce ana RPC (arşiv tutuyorsa en hızlısı), okuyamazsa arşiv istemcisi; hangisi okuduysa V4 araması da onunla
-  const sonBlok = await okur.getBlockNumber();
-  let gecmis = okur;
-  let yas = await tokenYasi(okur, token, sonBlok, yasReferans);
-  if (!yas && arsiv) { gecmis = arsiv; yas = await tokenYasi(arsiv, token, sonBlok, yasReferans); }
+  const sonBlok = await blokSozu, { y: yas, g: gecmis } = await yasSozu;
   const yeni = yas ? !yas.eski && yas.yasGun < 30 : null; // null: yaş okunamadı
   let v4 = null;
   if (lp.rugRisk === "NO_LIQUIDITY" && yas && !yas.eski) {

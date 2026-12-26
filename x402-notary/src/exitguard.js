@@ -198,7 +198,7 @@ export async function bekcileriTara(kv, { olc, kesfet, bildir, sonBlok }, simdi,
         if (!ortak.length) { sonuc.dogrulanmadi++; ol = []; gonderildi = g.gonderildi || {}; for (const t of tl) yeniSon[t] = g.son[t]; }
         else ol = ortak;
       }
-      if (ol.length) { try { await bildir(g, ol, olcum); } catch {} }
+      if (ol.length) { g.olaylar = [...ol.map((o) => ({ at: new Date(simdi * 1000).toISOString(), type: o.type, token: o.token, detail: o.detail })), ...(g.olaylar || [])].slice(0, 20); if (g.webhook) { try { await bildir(g, ol, olcum); } catch { g.ulasmadi = (g.ulasmadi || 0) + 1; } } }
       const degisti = listeDegisti || ol.length > 0 || JSON.stringify(Object.fromEntries(Object.entries(yeniSon).map(([k, v]) => [k, v && { ...v, eth: undefined, lp: v.lp && { ...v.lp, t: 0 } }]))) !== JSON.stringify(Object.fromEntries(Object.entries(g.son).map(([k, v]) => [k, v && { ...v, eth: undefined, lp: v.lp && { ...v.lp, t: 0 } }])));
       g.son = yeniSon; g.gonderildi = gonderildi; g.olaySayisi += ol.length; g.t = simdi;
       // KV yazma kotası: yalnızca değişince ya da 6 saatte bir.
@@ -209,12 +209,14 @@ export async function bekcileriTara(kv, { olc, kesfet, bildir, sonBlok }, simdi,
   return sonuc;
 }
 
-export function olayGovdesi(g, ol, olcum) {
+/** Alarmla birlikte: imzaya hazır satışı isteyen çağrı. Biz satmayız, imzalamayız; karar cüzdanın sahibinindir. */
+export const satisYolu = (kok, cuzdan, p) => ({ method: "POST", url: kok + "/swap", body: { sell: p.token, buy: "ETH", amount: p.balance, wallet: cuzdan, slippagePct: 3 }, returns: "a transaction to sign; 0.5% is taken inside the swap" });
+export function olayGovdesi(g, ol, olcum, kok = "https://agichainai-notary.aslanklc04.workers.dev") {
   return {
     guardId: g.id,
     wallet: g.cuzdan,
     events: ol.map((o) => ({ type: o.type, token: o.token, detail: o.detail })),
-    positions: (olcum.positions || []).filter((p) => p && p.held && ol.some((o) => o.token === p.token)).map((p) => ({ token: p.token, symbol: p.symbol, sellable: p.sellable, sellTaxPct: p.sellTaxPct, exitValueEth: p.exitValueEth, exitValueUsd: p.exitValueUsd, rugRisk: p.rugRisk })),
+    positions: (olcum.positions || []).filter((p) => p && p.held && ol.some((o) => o.token === p.token)).map((p) => ({ token: p.token, symbol: p.symbol, sellable: p.sellable, sellTaxPct: p.sellTaxPct, exitValueEth: p.exitValueEth, exitValueUsd: p.exitValueUsd, rugRisk: p.rugRisk, ...(p.sellable && p.balance ? { sellNow: satisYolu(kok, g.cuzdan, p) } : {}) })),
     checkedAt: new Date().toISOString(),
     expiresAt: new Date(g.bitis * 1000).toISOString(),
   };

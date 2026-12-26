@@ -39,7 +39,12 @@ export function hookSinifi(hook, istatistik = null) {
  * Tokenın oluşturulduğu blok (±~30 dk) ikili aramayla: geçmiş bloklarda eth_getCode. 30 günden eskiyse eski: true.
  * Arşiv okuması yapamayan RPC'de null döner (yaş bilinmiyor).
  */
-export async function tokenYasi(okur, token, simdi = null, referans = USDC) {
+export async function tokenYasi(okur, token, simdi = null, referans = USDC, bellek = null) {
+  // Oluşturulma bloğu değişmez: bir kez bulununca yeniden aranmaz (yalnız gün sayısı tazelenir).
+  const an = String(token).toLowerCase(), b0 = bellek?.get(an); if (b0?.eski) return { ...b0 }; if (b0 && simdi) { const gun = Math.round((Number(simdi - b0.olusturmaBlok) / 43200) * 100) / 100; if (gun < 30) return { ...b0, yasGun: gun }; }
+  const y = await yasAra(okur, token, simdi, referans); if (y && bellek) { if (bellek.size > 5000) bellek.clear(); bellek.set(an, { ...y }); } return y;
+}
+async function yasAra(okur, token, simdi, referans) {
   // Cloudflare Worker'da her RPC isteği bir alt istek sayılır (sınır var): ikili arama yerine her turda 16 noktayı
   // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 30 gün ≈ 1,3 milyon blok, 3 turda ~320 blok (~10 dk).
   try {

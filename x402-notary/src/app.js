@@ -81,10 +81,10 @@ import { GOREVLER, KATALOG, GIRDI_GECERLI, aramaGirdisi, TAZELIK } from "./yonle
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
-import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
+import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.63.0";
+export const SURUM = "1.64.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -169,6 +169,7 @@ export function uygulamaKur(ay) {
   const okur = createPublicClient({ chain: ay.chain, transport: okumaYolu, batch: { multicall: { wait: 10 } } });
   // Geçmiş blok durumu (token yaşı, V4 havuz kaydı) için arşiv tutan genel RPC'ler
   // /diag/archive ölçümü (18 Ara): Worker'dan drpc tekli ve toplu geçmiş okumayı yapıyor; publicnode yalnız tekli
+  const YASLAR = new Map();
   const arsivOkur = createPublicClient({ chain: ay.chain, transport: fallback([http("https://base.drpc.org", { timeout: 10000, batch: { batchSize: 10, wait: 0 } }), http("https://base-rpc.publicnode.com", { timeout: 10000 })]) });
   // Borrow alerts: Base markets use the main reader; Ethereum markets get their own public RPCs.
   const ethOkur = createPublicClient({ chain: mainnet, transport: fallback(PIYASALAR["eth-cbbtc"].rpc.map((u) => http(u, { timeout: 8000 }))), batch: { multicall: { wait: 10 } } });
@@ -657,7 +658,7 @@ export function uygulamaKur(ay) {
       "- GET /agent-check/lite?q=... -> verdict, score and key numbers. Free, daily limit.",
       `- GET /sol/token-check?mint=... -> Solana token safety (beta): authorities, Token-2022 traps, holders, liquidity, age, live Jupiter round trip. $${STC_USD}. Free: /sol/token-check/lite`,
       "- GET /sol/swap/guarded?mint=...&side=buy|sell&with=SOL|USDC|USDT&amount=...&taker=... -> same for Solana (Jupiter).",
-      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=...&taker=0x…[&with=ETH|USDC|USDT|cbBTC] -> Base guarded swap: token check first; DANGER returns no transaction; else an unsigned best-route transaction. Fee ${TAKAS_KURAL.ucretBps / 100}% inside the swap. Non-custodial.`,
+      `- GET /swap/guarded?token=0x…&side=buy|sell&amount=...&taker=0x…[&with=ETH|USDC|USDT|cbBTC] -> Base guarded swap: token check first; DANGER returns no transaction; else an unsigned route. Older path; use POST /swap. Non-custodial.`,
       `- GET /exit-check?wallet=0x... -> can each position still be sold in full? ${d(X_USD)}; /exit-check/lite is free.`,
       `- POST /exit-guard {wallet, webhook, tokens?} -> 30-day webhook when a position can no longer be sold cleanly. ${d(G_USD)} once.`,
       `- GET /lp-lock?token=0x... -> burned / locked / removable LP share per pool. ${d(LP_USD)}`,
@@ -958,7 +959,7 @@ export function uygulamaKur(ay) {
     if (!baslik && !holder) return odemeIste(gecerli ? undefined : "add ?token=0x… (ERC-20 address on Base)");
     if (!gecerli) return json(c, { error: "token must be a 0x-prefixed 20-byte address" }, 400);
     let analiz;
-    try { analiz = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur }); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
+    try { analiz = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur, yasBellek: YASLAR }); if (baslik || holder) analiz = await makbuzEkle(c, "token-check", { token: getAddress(token) }, analiz); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400);
       console.error("TOKENCHECK_FAILED", String(e.shortMessage || e.message || e));
@@ -1000,7 +1001,7 @@ export function uygulamaKur(ay) {
     const s = await ipSiniri(c.env?.WATCH_KV, ip, LITE_GUN);
     if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /token-check ($${TC_USD}) or hold AGI for free access` }, 429);
     try {
-      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur });
+      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur, yasBellek: YASLAR });
       return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, age: a.age, v4Pools: (a.v4Pools || []).map((p) => ({ quote: p.quote, hooks: p.hooks })), scamMemory: a.scamMemory ? { updatedAt: a.scamMemory.updatedAt, sameBytecodeRugs: a.scamMemory.sameBytecodeRugs } : null, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
@@ -1119,6 +1120,8 @@ export function uygulamaKur(ay) {
   // ───────── Korumalı Takas: önce Token Check v2, sonra imzaya hazır KyberSwap işlemi (tehlikelide işlem yok) ─────────
   // Funnel only (read back by the counter middleware): decision word and quoted USD size, no addresses.
   const takasBasligi = (r, usd) => ({ "X-Swap-Decision": String(r?.decision || "NONE"), ...(Number(usd) > 0 ? { "X-Swap-Quote-Usd": String(Number(usd).toFixed(2)) } : {}) });
+  // Takasta aynı token için kontrol 20 saniye yeniden kullanılır; aynı anda gelen istekler tek kontrolü paylaşır. Ücretli /token-check her zaman tazedir.
+  const HIZLI = new Map(), takasKontrol = (t) => { const k = t.toLowerCase(), v = HIZLI.get(k), z = Date.now(); if (v && z - v.z < 20_000) return v.p; const p = hafizaYukle().then((h) => tokenKontrol(okur, ay.lp, t, undefined, h, { arsiv: arsivOkur, yasBellek: YASLAR })); if (HIZLI.size > 500) HIZLI.clear(); HIZLI.set(k, { z, p }); p.catch(() => HIZLI.delete(k)); return p; };
   const TAKAS_UCRET_ALICI = ay.swapFeeReceiver || "0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
   app.get("/swap/guarded", async (c) => {
     const q = (k) => c.req.query(k);
@@ -1130,8 +1133,7 @@ export function uygulamaKur(ay) {
       return json(c, { error: "need ?token=0x…&side=buy|sell&amount=<smallest units of what you send: ETH/USDC/USDT/cbBTC when buying, the token when selling>&taker=0x…[&with=ETH|USDC|USDT|cbBTC][&slippageBps=100][&acceptRisk=true]", example: ay.publicUrl + "/swap/guarded?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631&side=buy&amount=10000000000000000&taker=0xYourWallet" }, 400);
     }
     try {
-      const [hafiza] = await Promise.all([hafizaYukle()]);
-      const r = await korumaliTakas({ token, side: q("side"), amount: q("amount"), taker, slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), provider: q("provider"), with: q("with"), feeReceiver: TAKAS_UCRET_ALICI }, { okur, kontrolEt: (t) => tokenKontrol(okur, ay.lp, t, undefined, hafiza, { arsiv: arsivOkur }) });
+      const r = await korumaliTakas({ token, side: q("side"), amount: q("amount"), taker, slippageBps: q("slippageBps"), acceptRisk: q("acceptRisk"), provider: q("provider"), with: q("with"), feeReceiver: TAKAS_UCRET_ALICI, feeBps: TAKAS_KURAL.eskiUcretBps }, { okur, kontrolEt: takasKontrol });
       return json(c, r, 200, takasBasligi(r, r.quote?.amountInUsd));
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
@@ -1404,6 +1406,7 @@ export function uygulamaKur(ay) {
       positions: held.map(({ lp, gecici, measurable, held: _h, ...p }) => p),
       notHeldOrUnmeasurable: r.olcum.positions.filter((p) => !p.held).map((p) => ({ token: p.token, symbol: p.symbol, reason: p.reason || (p.measurable === false ? "unmeasurable" : p.error || "zero balance") })),
       tokensScanned: r.tokenler.length,
+      ...(held.length ? { keepWatching: { method: "POST", url: ay.publicUrl + "/exit-guard", body: { wallet: getAddress(cuzdan) }, price: "$" + G_USD + " for " + GUARD_GUN + " days", does: "checks these positions about every 10 minutes and tells you when one can no longer be sold cleanly" } } : {}),
       method: "Each position is sold in an eth_call from your own wallet address (state override puts a sell routine at the wallet), against the token's main pool (Uniswap V2 or V3, Aerodrome, PancakeSwap), for your full balance: measures whether it can be sold, the sell tax applied to your wallet, price impact and what you would receive. No transaction is sent. Tokens: those you pass plus any received in roughly the last 11 hours.",
       checkedAt: new Date().toISOString(),
     };
@@ -1428,10 +1431,10 @@ export function uygulamaKur(ay) {
     }
   });
 
-  const G_SEMA = { type: "object", required: ["wallet", "webhook"], properties: { wallet: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" }, webhook: { type: "string", description: "https URL that receives a JSON POST for each event" }, tokens: { type: "array", items: { type: "string" }, description: "optional; tokens received later are added automatically (max 20)" } } };
+  const G_SEMA = { type: "object", required: ["wallet"], properties: { wallet: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" }, webhook: { type: "string", description: "optional https URL that receives a JSON POST for each event; without it, read the events at the status address" }, tokens: { type: "array", items: { type: "string" }, description: "optional; tokens received later are added automatically (max 20)" } } };
   const G_ORNEK = { guardId: "3f2a…", wallet: "0x…", expiresAt: "2026-12-27T00:00:00.000Z", watching: 4, events: OLAY_TURLERI, baseline: X_ORNEK.summary };
   const gBazaar = bazaarIlan({ method: "POST", input: { wallet: "0x0000000000000000000000000000000000000001", webhook: "https://example.com/hooks/exit" }, inputSchema: G_SEMA, bodyType: "json", output: { example: G_ORNEK } });
-  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook fires when a sell starts failing, your sell tax rises, proceeds drop 30%+, LP lock protection falls or an LP lock nears unlock. Changes are confirmed by a second read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "rug-pull", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const gKaynak = () => ({ url: ay.publicUrl + "/exit-guard", description: `${GUARD_GUN}-day Exit Guard for a trading agent's wallet: every position (up to ${MAX_TOKEN}, new ones added automatically) is sold in simulation from your wallet about every 10 minutes; your webhook fires when a sell starts failing, your sell tax rises, proceeds drop 30%+, LP lock protection falls or an LP lock nears unlock. Each alert carries a ready call to sell the position. No server? Leave webhook out and read the status address. Changes are confirmed by a second read. $${G_USD} USDC once, or free with a 30-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Exit Guard", tags: ["exit", "monitoring", "webhook", "rug-pull", "base"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/exit-guard", async (c) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     const holder = c.req.header("AGI-HOLDER");
@@ -1439,10 +1442,10 @@ export function uygulamaKur(ay) {
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: G_FIYAT, network: ay.network, maxTimeoutSeconds: 120 });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, gKaynak(), hata, gBazaar); return json(c, { ...pr, holderAccess: { pass: `burn ${H_MIN / 10n ** 18n} AGI to 0x000000000000000000000000000000000000dEaD, then POST {"tx":"0x…"} to ${ay.publicUrl}/pass/activate`, header: "AGI-HOLDER", guardsPerDay: 3, note: "with a pass, the guard lasts until the pass expires (max 30 days)" } }, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
     let g = {}; try { g = await c.req.json(); } catch {}
-    const cuzdan = String(g.wallet || ""), webhook = String(g.webhook || "");
+    const cuzdan = String(g.wallet || ""), webhook = String(g.webhook || "") || null; // webhook yoksa olaylar durum sayfasından okunur
     if (!baslik && !holder) return odemeIste();
     if (!c.env?.WATCH_KV) return json(c, { error: "Exit Guard is not enabled yet; nothing was charged." }, 503);
-    if (!webhookGecerli(webhook)) return json(c, { error: "webhook must be a public https URL (no IPs, no credentials); nothing was charged." }, 400);
+    if (webhook && !webhookGecerli(webhook)) return json(c, { error: "webhook must be a public https URL (no IPs, no credentials); nothing was charged." }, 400);
     let r;
     try { r = await cuzdanKontrol(cuzdan, g.tokens); }
     catch (e) { if (e.kullanici) return json(c, { error: e.message + "; nothing was charged." }, 400); return json(c, { error: "Could not read the chain right now; nothing was charged." }, 503, { "X-Error-Stage": "chain" }); }
@@ -1473,7 +1476,7 @@ export function uygulamaKur(ay) {
     if (!c.env?.WATCH_KV) return json(c, { error: "not enabled" }, 503);
     const g = await bekciOku(c.env.WATCH_KV, c.req.param("id"));
     if (!g) return json(c, { error: "not found or expired" }, 404);
-    return json(c, { guardId: g.id, wallet: g.cuzdan, expiresAt: new Date(g.bitis * 1000).toISOString(), lastCheck: new Date(g.t * 1000).toISOString(), eventsSent: g.olaySayisi, positions: Object.entries(g.son).filter(([, v]) => v && v.held).map(([t, v]) => ({ token: t, symbol: v.sym, balance: v.bal, sellable: v.ok, sellTaxPct: v.tax, exitValueEth: v.eth })), watching: g.tokenler.length });
+    return json(c, { guardId: g.id, wallet: g.cuzdan, expiresAt: new Date(g.bitis * 1000).toISOString(), lastCheck: new Date(g.t * 1000).toISOString(), eventsSent: g.olaySayisi, events: g.olaylar || [], ...(g.ulasmadi ? { webhookFailures: g.ulasmadi } : {}), positions: Object.entries(g.son).filter(([, v]) => v && v.held).map(([t, v]) => ({ token: t, symbol: v.sym, balance: v.bal, sellable: v.ok, sellTaxPct: v.tax, exitValueEth: v.eth, ...(v.ok && v.bal ? { sellNow: satisYolu(ay.publicUrl, g.cuzdan, { token: t, balance: v.bal }) } : {}) })), watching: g.tokenler.length });
   });
   app.post("/exit-guard/:id/tokens", async (c) => {
     if (!c.env?.WATCH_KV) return json(c, { error: "not enabled" }, 503);
@@ -1547,7 +1550,7 @@ export function uygulamaKur(ay) {
       sonBlok,
       olc: (cz, tl) => cuzdanOlc(okur, ay.lp, cz, tl, Math.floor(Date.now() / 1000)),
       kesfet: (cz, o) => tokenKesfet(okur, cz, { ...o, parca: 5000 }),
-      bildir: async (g, ol, olcum) => { await fetch(g.webhook, { method: "POST", headers: { "content-type": "application/json", "user-agent": "AGIChainAI-Exit-Guard/1" }, body: JSON.stringify(bekciGovdesi(g, ol, olcum)), signal: AbortSignal.timeout(8000) }); },
+      bildir: async (g, ol, olcum) => { await fetch(g.webhook, { method: "POST", headers: { "content-type": "application/json", "user-agent": "AGIChainAI-Exit-Guard/1" }, body: JSON.stringify(bekciGovdesi(g, ol, olcum, ay.publicUrl)), signal: AbortSignal.timeout(8000) }); },
     }, Math.floor(Date.now() / 1000));
   };
   // LP izlemeleri ~30 dakikada bir, Exit Guard her çalışmada (cron 10 dakika).
@@ -1791,7 +1794,7 @@ export function uygulamaKur(ay) {
     const token = String(c.req.query("token") || "");
     return odemeli(c, { etiket: "QUICK_TOKEN", fiyat: Q_FIYAT, gunluk: 2000, onek: "qt", bazaar: qTokenBazaar, kaynak: qKaynak("/quick/token-check", "Is this Base token a scam or honeypot? Quick pre-trade verdict SAFE / CAUTION / DANGER / UNVERIFIED from a buy-and-sell simulation, sell tax, owner powers, LP pull risk and a daily scam memory of past rug pulls.", "AGIChainAI Token check (quick)", ["token", "honeypot", "rug-pull", "scam", "base", "safety"]), uret: async () => {
       if (!/^0x[0-9a-fA-F]{40}$/.test(token)) { const e = new Error("add ?token=0x… (ERC-20 on Base)"); e.kullanici = true; throw e; }
-      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur });
+      const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur, yasBellek: YASLAR });
       return { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, full: ay.publicUrl + "/token-check?token=" + token };
     } });
   });
@@ -1960,7 +1963,7 @@ export function uygulamaKur(ay) {
   const TK_ORNEK = { sell: "ETH", buy: "AERO", amount: "0.001", wallet: "0xYourWallet" };
   app.on(["GET", "POST"], "/swap", async (c) => {
     const q = c.req.query(); if (c.req.method === "GET" && !Object.keys(q).length) return json(c, { what: "Swap desk for agents on Base. Name what you sell and buy; we check the token for scams, look for the best route across the large exchanges and give you a transaction to sign. A token that looks like a scam gets no transaction.", cost: `The quote is free. ${TAKAS_KURAL.ucretBps / 100}% of the swap, taken inside the transaction; nothing on AGI swaps. Network gas is yours.`, request: { method: "POST", url: ay.publicUrl + "/swap", body: TK_ORNEK }, fields: { sell: "ETH, USDC, USDT, cbBTC, a known symbol or a token address", buy: "the same; one side must be " + PARA.join(", "), amount: "how much you sell, e.g. 0.01", wallet: "the address that signs", slippagePct: "default 1, at most 10", acceptRisk: "true: also give a transaction when we cannot verify that the token can be sold" }, custody: "We never hold your money and never sign.", solana: ay.publicUrl + "/sol/swap/guarded", risk: "Prices move. A passed check is not a guarantee. Not financial advice." }, 200, { "cache-control": "public, max-age=600" });
-    return ucDene(async (_, g) => { const s = await ipSiniri(c.env?.WATCH_KV, c.req.header("CF-Connecting-IP") || "", 300); if (!s.ok) throw Object.assign(new Error("daily limit reached"), { kullanici: true, kod: "rate_limited", durum: 429 }); let r; try { const hafiza = await hafizaYukle(); r = await takasKapisi({ ...q, ...g }, { okur, agi: A.agi, feeReceiver: TAKAS_UCRET_ALICI, fetchFn: ay.toolFetch, kontrolEt: (t) => tokenKontrol(okur, ay.lp, t, undefined, hafiza, { arsiv: arsivOkur }) }); } catch (e) { if (e.kullanici) throw e; if (e.rota) throw Object.assign(new Error("no route for this swap right now; try another amount or token"), { kullanici: true, kod: "no_route", durum: 404 }); console.error("SWAP_FAILED", String(e.message || e).slice(0, 160)); throw Object.assign(new Error("The swap could not be prepared right now."), { gecici: true }); } kullan(c, "swap " + String(r.decision || "none").toLowerCase()); return r; })(c);
+    return ucDene(async (_, g) => { const s = await ipSiniri(c.env?.WATCH_KV, c.req.header("CF-Connecting-IP") || "", 300); if (!s.ok) throw Object.assign(new Error("daily limit reached"), { kullanici: true, kod: "rate_limited", durum: 429 }); let r; try { const hafiza = await hafizaYukle(); r = await takasKapisi({ ...q, ...g }, { okur, agi: A.agi, feeReceiver: TAKAS_UCRET_ALICI, fetchFn: ay.toolFetch, kontrolEt: takasKontrol }); } catch (e) { if (e.kullanici) throw e; if (e.rota) throw Object.assign(new Error("no route for this swap right now; try another amount or token"), { kullanici: true, kod: "no_route", durum: 404 }); console.error("SWAP_FAILED", String(e.message || e).slice(0, 160)); throw Object.assign(new Error("The swap could not be prepared right now."), { gecici: true }); } kullan(c, "swap " + String(r.decision || "none").toLowerCase()); return r; })(c);
   });
   // ── Ajan Evliliği ──
   const aiUc = (is) => ucDene(async (c, g) => { const l = await denemeSinir(c, "evlilik", 300, 30000); if (!l.ok) throw Object.assign(new Error("too many requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return is(c, g, aileCag(c.env)); });
