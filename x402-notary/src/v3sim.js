@@ -1,0 +1,34 @@
+// V3 tipi havuzlarda alım-satım denemesi (26 Aralık 2026). Neden: token-check ve exit-check yalnız V2 WETH havuzunda deniyordu; ana havuz V3'teyken neredeyse boş havuzdan
+// "GÜVENLİ" ya da "%99 zarar" cevabı çıkıyordu. Yöntem: eth_call içinde, denenen cüzdanın adresine Multicall3 kodu konur (state override). Böylece onay, satış ve bakiye
+// okumaları gerçekten o cüzdandan çıkar: kara liste, cüzdana özel vergi ve satış kilidi görünür. Zincire hiçbir şey gönderilmez.
+import { parseAbi, encodeFunctionData, decodeFunctionResult, decodeAbiParameters, getAddress, parseEther, maxUint256 } from "viem"; import { DERIN } from "./derin.js"; import { agHatasi } from "./lplock.js";
+const MC = parseAbi(["struct C { address target; bool allowFailure; uint256 value; bytes callData; }", "struct R { bool success; bytes returnData; }", "function aggregate3Value(C[] calls) payable returns (R[] returnData)"]), E = parseAbi(["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)", "function deposit() payable"]);
+const UNI = parseAbi(["struct P { address tokenIn; address tokenOut; uint24 fee; address recipient; uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96; }", "function exactInputSingle(P params) payable returns (uint256 amountOut)"]), SLIP = parseAbi(["struct P { address tokenIn; address tokenOut; int24 tickSpacing; address recipient; uint256 deadline; uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96; }", "function exactInputSingle(P params) payable returns (uint256 amountOut)"]);
+export const YOL = { "uniswap-v3": ["0x2626664c2603336e57b271c5c0b26f421741e481", UNI], "pancakeswap-v3": ["0x678aa4bf4e210cf2166753e054d5b7c31cc7fa86", UNI], "aerodrome-slipstream": ["0xbe6d8f0d05cc4be24d5167a3ef062215be6d17a5", SLIP] };
+const W = DERIN.karsi[0][1], U = DERIN.karsi[1][1], KARSI = Object.fromEntries(DERIN.karsi.map(([a, b, c]) => [a, { adres: b, dec: c }]));
+let KOD = null; const kod = async (okur) => (KOD ||= await okur.getCode({ address: DERIN.multicall }));
+const takas = (h, giren, cikan, kime, miktar) => { const [yol, abi] = YOL[h.dex]; return { yol, data: encodeFunctionData({ abi, functionName: "exactInputSingle", args: [{ tokenIn: giren, tokenOut: cikan, ...(h.dex === "aerodrome-slipstream" ? { tickSpacing: h.tickSpacing, deadline: 4102444800n } : { fee: h.fee }), recipient: kime, amountIn: miktar, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }) }; };
+const c = (target, functionName, args = [], value = 0n) => ({ target, allowFailure: true, value, callData: encodeFunctionData({ abi: E, functionName, args }) }), ham = (t) => ({ target: t.yol, allowFailure: true, value: 0n, callData: t.data }), sayi = (r) => (r?.success && r.returnData.length >= 66 ? decodeAbiParameters([{ type: "uint256" }], r.returnData)[0] : 0n);
+const neden = (r) => { const d = r?.returnData || "0x"; if (/^0x08c379a0/.test(d)) { try { return decodeAbiParameters([{ type: "string" }], "0x" + d.slice(10))[0].slice(0, 120); } catch {} } return "reverted"; };
+async function kos(okur, cuzdan, L, deger = 0n) { const data = encodeFunctionData({ abi: MC, functionName: "aggregate3Value", args: [L] }), r = await okur.call({ account: cuzdan, to: cuzdan, data, value: deger, gas: 12_000_000n, stateOverride: [{ address: cuzdan, code: await kod(okur), balance: parseEther("100") }] }); return decodeFunctionResult({ abi: MC, functionName: "aggregate3Value", data: r.data }); }
+/** Ana havuz bu yolla denenebilir mi? */
+export const denenir = (h) => !!h && Object.hasOwn(YOL, h.dex) && ["WETH", "USDC"].includes(h.quote);
+const oran = (alinan, beklenen) => (beklenen > 0n ? Math.max(0, Math.round(Number(((beklenen - alinan) * 10000n) / beklenen)) / 100) : null);
+/** Cüzdanın elindeki tüm miktarı ana havuza satar. */
+export async function v3Sat(okur, cuzdan, token, h) {
+  cuzdan = getAddress(cuzdan); const q = KARSI[h.quote], b0 = await okur.readContract({ address: token, abi: E, functionName: "balanceOf", args: [cuzdan] }); if (b0 === 0n) return { held: false }; const t = takas(h, token, q.adres, cuzdan, b0);
+  const R = await kos(okur, cuzdan, [c(q.adres, "balanceOf", [cuzdan]), c(token, "balanceOf", [h.pool]), c(token, "approve", [t.yol, maxUint256]), ham(t), c(q.adres, "balanceOf", [cuzdan]), c(token, "balanceOf", [h.pool])]);
+  const oldu = R[3].success, gelen = sayi(R[4]) - sayi(R[0]), havuza = sayi(R[5]) - sayi(R[1]); return { held: true, bakiye: b0, sellable: oldu, gelen: oldu ? Number(gelen) / 10 ** q.dec : 0, sellTaxPct: oldu && havuza > 0n ? oran(havuza, b0) : null, error: oldu ? null : neden(R[3]) };
+}
+const DENEK = "0x5100000000000000000000000000000000c0ffee";
+/** Küçük bir alım, cüzdandan cüzdana aktarma ve satış. Dönüş tokencheck.simule ile aynı biçimde. */
+export async function v3AlSat(okur, token, h) {
+  const girdi = parseEther("0.002"), q = KARSI[h.quote], hazir = [c(W, "deposit", [], girdi)]; let karsiMiktar = girdi; const temel = { simulated: true, pool: h.pool, dex: h.dex, tradeSizeEth: "0.002" };
+  if (h.quote === "USDC") { const k = takas({ dex: "uniswap-v3", fee: 500 }, W, U, DENEK, girdi); hazir.push(c(W, "approve", [k.yol, maxUint256]), ham(k)); const R = await kos(okur, DENEK, [...hazir, c(U, "balanceOf", [DENEK])], girdi); karsiMiktar = sayi(R.at(-1)); if (karsiMiktar === 0n) return { simulated: false, reason: "could not prepare the test trade" }; }
+  const al = takas(h, q.adres, token, DENEK, karsiMiktar), n = hazir.length, A = [...hazir, c(q.adres, "approve", [al.yol, maxUint256]), ham(al), c(token, "balanceOf", [DENEK])], R1 = await kos(okur, DENEK, A, girdi), alindi = sayi(R1[n + 2]);
+  if (!R1[n + 1].success || alindi === 0n) return { ...temel, buyOk: false, transferOk: null, sellOk: false, error: neden(R1[n + 1]) }; const beklenen = sayi(R1[n + 1]);
+  const parca = alindi / 10n || alindi, alici = "0x5100000000000000000000000000000000d0ffee", kalan = alindi - parca || alindi, sat = takas(h, token, q.adres, DENEK, kalan);
+  const R2 = await kos(okur, DENEK, [...A, c(token, "transfer", [alici, parca]), c(token, "balanceOf", [alici]), c(token, "balanceOf", [h.pool]), c(token, "approve", [sat.yol, maxUint256]), ham(sat), c(token, "balanceOf", [h.pool]), c(q.adres, "balanceOf", [DENEK])], girdi), m = n + 3, satOk = R2[m + 4].success, havuza = sayi(R2[m + 5]) - sayi(R2[m + 2]);
+  const donen = sayi(R2[m + 6]), harcanan = (karsiMiktar * kalan) / alindi; return { ...temel, buyOk: true, transferOk: R2[m].success, sellOk: satOk, buyTaxPct: oran(alindi, beklenen), transferTaxPct: R2[m].success ? oran(sayi(R2[m + 1]), parca) : null, sellTaxPct: satOk && havuza > 0n ? oran(havuza, kalan) : null, roundTripLossPct: satOk ? oran(donen, harcanan) : null, error: satOk ? null : neden(R2[m + 4]) };
+}
+export { agHatasi };
