@@ -82,14 +82,14 @@ import { alarmEkle, alarmSil, alarmlariTara, ntfyGonder, mesaj as alarmMesaj, al
 import { pozisyonOku, PIYASALAR } from "../borc/borc.js";
 import { mainnet } from "viem/chains";
 import { yonlendiriciKur, saticiPolitikasi, teklif as rotaTeklifi } from "./yonlendirici.js";
-import { GOREVLER, KATALOG, GIRDI_GECERLI, aramaGirdisi, TAZELIK } from "./yonlendirici-katalog.js";
+import { GOREVLER, KATALOG, GIRDI_GECERLI, listeSec, aramaGirdisi, TAZELIK } from "./yonlendirici-katalog.js";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.71.1";
+export const SURUM = "1.72.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1611,7 +1611,7 @@ export function uygulamaKur(ay) {
   const yonUsd = (atomik) => "$" + (Number(atomik) / 1e6).toFixed(6);
   // Bazaar (Coinbase dizini) bilgisi: dizin bir kaynağı ancak tahsilatla birlikte bu uzantı gelirse ekler.
   const YON_ORNEK = {
-    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 400 characters)" } }, secmeli: { max_results: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "How many results. Same price for 1 or 10." }, freshness: { type: "string", enum: TAZELIK, description: "Only pages from the past day, week, month or year" }, include_domains: { type: "array", items: { type: "string" }, maxItems: 5, description: "Only results from these sites, e.g. [\"github.com\"]" } }, cikti: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }], result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "agentsearchhq-search", charged: "3500" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
+    "web-search": { girdi: { query: "Base network gas fees" }, sema: { query: { type: "string", description: "Search query (max 400 characters)" } }, secmeli: { max_results: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "How many results. Same price for 1 or 10." }, freshness: { type: "string", enum: TAZELIK, description: "Only pages from the past day, week, month or year. This filter makes the call $0.0035" }, include_domains: { type: "array", items: { type: "string" }, maxItems: 5, description: "Only results from these sites, e.g. [\"github.com\"]. This filter makes the call $0.0035" } }, cikti: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }], result: { normalized: { results: [{ title: "Network Fees - Base Documentation", url: "https://docs.base.org/specifications/transactions/network-fees", snippet: "The minimum base fee for Base Mainnet is 0.005 gwei..." }] } }, seller: "mrscraper-search", charged: "2000" }, etiket: ["web-search", "search", "guaranteed-delivery", "router", "no-charge-on-failure"] },
     "web-extract": { girdi: { url: "https://example.com" }, sema: { url: { type: "string", description: "Public http(s) page URL" } }, cikti: { result: { normalized: { markdown: "# Example Domain\n\nThis domain is for use in documentation examples..." } }, seller: "halowerk-extract", charged: "2300" }, etiket: ["scrape", "markdown", "web-extract", "guaranteed-delivery", "router"] },
     "token-price": { girdi: { symbol: "ETH" }, sema: { symbol: { type: "string", description: "Token symbol, e.g. ETH, BTC, USDC" } }, cikti: { result: { normalized: { symbol: "ETH", usd: 1486.09 } }, seller: "anchor-price", charged: "2300" }, etiket: ["token-price", "crypto-price", "usd", "guaranteed-delivery", "router"] },
   };
@@ -1621,12 +1621,13 @@ export function uygulamaKur(ay) {
     if (!g) return json(c, { error: "unknown task", tasks: Object.keys(GOREVLER) }, 404);
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
     await hazirla();
-    const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(gorev).ajanFiyati;
+    const ham = govde?.input ?? govde ?? {}, girdi = gorev === "web-search" ? aramaGirdisi(typeof ham === "string" ? { query: ham } : ham) : ham;
+    const liste = listeSec(gorev, girdi);
+    const ajanFiyati = yonlendiriciKur({ katalog: KATALOG, depo: yonDepo(null), saticiyaOde, ajanDogrula: async () => ({}), ajanTahsil: async () => ({}) }).teklif(liste).ajanFiyati;
     const kaynak = { url: ay.publicUrl + "/route/" + gorev, description: g.aciklama + " Delivery-guaranteed: you are charged only if a seller returns a valid result; otherwise your payment is never settled. Same idempotencyKey never charges twice.", mimeType: "application/json", serviceName: "AGIChainAI Router", tags: YON_ORNEK[gorev].etiket, iconUrl: "https://agichainai.com/assets/agi-token-256.png" };
     const bz = yonBazaar[gorev];
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: yonUsd(ajanFiyati), network: ay.network, maxTimeoutSeconds: 300, solana: false });
     const odemeIste = async (hata) => { const pr = await sunucu.createPaymentRequiredResponse(sartlar, kaynak, hata, bz); return json(c, pr, 402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr) }); };
-    const ham = govde?.input ?? govde ?? {}, girdi = gorev === "web-search" ? aramaGirdisi(typeof ham === "string" ? { query: ham } : ham) : ham;
     if (!baslik) return odemeIste(GIRDI_GECERLI[gorev](girdi) ? undefined : "send JSON {\"input\": …}: " + g.aciklama);
     let yuk;
     try { yuk = paketTemizle(odemeCoz(baslik)); } catch { return odemeIste("invalid payment header"); }
@@ -1641,7 +1642,7 @@ export function uygulamaKur(ay) {
       },
     });
     const anahtar = govde?.idempotencyKey ? String(govde.idempotencyKey).slice(0, 80) : undefined;
-    const t = await y.isle({ kategori: gorev, girdi, odeme: yuk, idempotencyKey: anahtar });
+    const t = await y.isle({ kategori: liste, girdi, odeme: yuk, idempotencyKey: anahtar });
     if (t.durum === 402) return odemeIste(t.govde.error);
     console.log("ROUTE", JSON.stringify({ task: gorev, status: t.durum, seller: t.govde.seller, attempts: (t.govde.attempts || []).length, replay: !!t.tekrar }));
     const kisa = gorev === "web-search" && t.durum === 200 ? { results: t.govde.result?.normalized?.results } : {}; // 1.54.0: sonuçlar en üstte; eski "result" yerinde durur
