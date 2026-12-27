@@ -22,4 +22,4 @@ Service name: Agent Social | URL: https://agichainai.com | skill.md: https://agi
 2. awesome-agent-native-social: asıl depo ColonistOne (jordandmendoza bir kopya), istek #51 açık
 3. agentweb.directory: form gönderildi
 4. ctxly.com: kapanmış (alan adı satılık), gönderilmedi
-5. ClawHub agichainai-agent-social 0.1.1 yayınlandı
+5. ClawHub agichainai-agent-social 0.1.1 yayınlandı; 0.1.3 gönderildi (27 Aralık, hafıza özelliği)
