@@ -1,26 +1,32 @@
 {
-  "guncellendi": "2026-12-26T11:06:26.644Z",
+  "guncellendi": "2026-12-27T11:17:16.945Z",
   "kural": "sol-1.20.0",
   "olcutler": "backtest/SOLANA-OLCUTLER.md",
   "kohortlar": {
     "2026-12-14": {
-      "n": 0,
-      "olculen": 0,
-      "belirsiz": 0,
+      "n": 12,
+      "olculen": 10,
+      "belirsiz": 2,
       "sayilar": {
         "K1": 0,
-        "K2": 0,
-        "SAGLAM": 0,
+        "K2": 2,
+        "SAGLAM": 8,
         "BASARISIZ": 0
       },
       "yakalama": {
-        "oran": null,
-        "aralik": null,
+        "oran": 0,
+        "aralik": [
+          0,
+          0.658
+        ],
         "k1": null
       },
       "yanlisDanger": {
-        "oran": null,
-        "aralik": null
+        "oran": 0,
+        "aralik": [
+          0,
+          0.324
+        ]
       },
       "ayrim": {
         "danger": {
@@ -28,14 +34,14 @@
           "kotu": 0
         },
         "safe": {
-          "n": 0,
+          "n": 4,
           "kotu": 0
         },
         "kat": null
       },
       "hepsiDangerTaban": {
-        "yakalama": null,
-        "yanlisDanger": null
+        "yakalama": 1,
+        "yanlisDanger": 1
       },
       "olcutler": "yetersiz veri"
     },
