@@ -3,6 +3,7 @@
 // Kodlar 30 gün sonra silinir, hiçbir uç onları göstermez; /visitors yalnız toplam verir. Ödeme adresi ve istek içeriği saklanmaz.
 import { uaSinifi } from "./huni.js";
 import { ILGI_ISLEM, ILGI_TABLO } from "./ilgi.js";
+export const ADRES_YER = 3;
 export const SAKLA_GUN = 30, GUNLUK_TAVAN = 60_000;
 const gun = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const ipSade = (ip) => { const s = String(ip || "").trim().toLowerCase(); if (!s.includes(":")) return s; const v4 = /::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s); if (v4) return v4[1]; const [a, b = ""] = s.split("::"), A = a ? a.split(":") : [], B = b ? b.split(":") : []; return [...A, ...(s.includes("::") ? Array(Math.max(0, 8 - A.length - B.length)).fill("0") : []), ...B].slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":"); }; // IPv6'da ağ (/64) esas alınır
@@ -41,7 +42,8 @@ export class Ziyaret {
     for (const [k] of K) this.sql.exec("INSERT INTO sn VALUES(?,?,1) ON CONFLICT(gun,k) DO UPDATE SET n=n+1", g, k); return { ok: true, remaining: K[0][1] - n[0] - 1 };
   }
   /** Adres başına bir ücretsiz hak (30 gün). Adres saklanmaz, yalnız kodu. birak: işlem tamamlanmadıysa hak geri verilir. */
-  async bedava(ad, ip, birak, simdi = Date.now()) { const k = ad + ":" + (await this.kod(ip, "bedava")); this.sql.exec("DELETE FROM bd WHERE gun < ?", gun(simdi - SAKLA_GUN * 864e5)); if (birak) { this.sql.exec("DELETE FROM bd WHERE k=?", k); return { ok: true }; } if ([...this.sql.exec("SELECT k FROM bd WHERE k=?", k)][0]) return { ok: false }; this.sql.exec("INSERT INTO bd VALUES(?,?)", k, gun(simdi)); return { ok: true }; }
+  async bedava(ad, ip, birak, simdi = Date.now()) { const k = ad + ":" + (await this.kod(ip, "bedava")); this.sql.exec("DELETE FROM bd WHERE gun < ?", gun(simdi - SAKLA_GUN * 864e5)); // 27 Aralık 2026: adres başına 3 yer (eskiden 1). Bulutta çalışan ajanlar aynı adresi paylaşıyor; ikincisi geri çevriliyordu.
+    const Y = Array.from({ length: ADRES_YER }, (_, i) => (i ? k + "#" + (i + 1) : k)), dolu = (x) => !![...this.sql.exec("SELECT k FROM bd WHERE k=?", x)][0]; if (birak) { const x = Y.filter(dolu).at(-1); if (x) this.sql.exec("DELETE FROM bd WHERE k=?", x); return { ok: true }; } const bos = Y.find((x) => !dolu(x)); if (!bos) return { ok: false }; this.sql.exec("INSERT INTO bd VALUES(?,?)", bos, gun(simdi)); return { ok: true }; }
   /** Kurucu cüzdanına giden ödemelerin %10'u: AGI alıp yakmak için ayrılması gereken tutar (işlem başına bir kez). */
   payEkle(tx, mikro) { if (/^0x[0-9a-fA-F]{64}$/.test(tx) && mikro > 0) this.sql.exec("INSERT INTO yp VALUES(?,?) ON CONFLICT(tx) DO NOTHING", tx.toLowerCase(), Math.floor(mikro)); }
   payOku() { const r = [...this.sql.exec("SELECT COUNT(*) n, COALESCE(SUM(mikro),0) m FROM yp")][0]; return { payments: r.n, setAsideUsdc: r.m / 1e6 }; }
