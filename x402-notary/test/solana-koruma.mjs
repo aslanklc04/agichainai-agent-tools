@@ -34,7 +34,7 @@ const sahte = (ozel = {}) => async (url, init) => {
 { const k = await solTokenKontrol(MINT, { fetchFn: sahte() }); assert.equal(k.verdict, "SAFE"); assert.equal(k.mintAccount.program, "spl-token"); ok("uçtan uca kontrol (sahte RPC + Jupiter): SAFE, gidiş-dönüş %2"); }
 { await assert.rejects(solTokenKontrol("0xabc", { fetchFn: sahte() }), /mint must be/); ok("EVM adresi reddedilir"); }
 { const r = await solKorumaliTakas({ mint: MINT, side: "buy", with: "SOL", amount: "100000000", taker: TAKER, feeOwner: TAKER }, { fetchFn: sahte(), kontrolEt: async () => ({ verdict: "SAFE", risks: [] }) });
-  assert.equal(r.decision, "ALLOW"); assert.equal(r.transaction.serialized, "AQAB"); assert.equal(r.fee.bps, 10); ok("güvenli tokende SOL ile alım: imzasız işlem, ücret hesabı varsa %0,1"); }
+  assert.equal(r.decision, "ALLOW"); assert.equal(r.transaction.serialized, "AQAB"); assert.equal(r.fee.bps, 50); ok("güvenli tokende SOL ile alım: imzasız işlem, ücret hesabı varsa %0,5"); }
 { const r = await solKorumaliTakas({ mint: MINT, side: "buy", amount: "100000000", taker: TAKER, feeOwner: TAKER }, { fetchFn: sahte({ feeYok: true }), kontrolEt: async () => ({ verdict: "SAFE", risks: [] }) });
   assert.equal(r.fee.bps, 0); ok("ücret hesabı yoksa ücretsiz ve yanıtta yazıyor"); }
 { const r = await solKorumaliTakas({ mint: MINT, side: "buy", amount: "100000000", taker: TAKER }, { fetchFn: sahte(), kontrolEt: async () => ({ verdict: "DANGER", risks: [{ level: "danger", code: "NO_SELL_ROUTE" }] }) });

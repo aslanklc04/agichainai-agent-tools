@@ -31,7 +31,7 @@ export function huniSinifi({ path, status, odemeli, karar }) {
     if (status === 402) return odemeli ? "paymentRejected" : "paywall402";
     if (status >= 200 && status < 300) return odemeli ? "paid" : "free";
     if (status === 400) return "invalidInput";
-    if (status === 404 && (path.startsWith("/jobs/") || path === "/company/profile" || Object.hasOwn(ALETLER, path))) return "noMatch"; // nothing to sell, not charged
+    if (status === 404 && (path.startsWith("/jobs/") || path === "/shop/call" || path === "/company/profile" || Object.hasOwn(ALETLER, path))) return "noMatch"; // nothing to sell, not charged
     if (status === 405) return "wrongMethod"; // GET/HEAD on a POST-only tool (crawlers, indexers): not a failure
     if (!odemeli && status === 409) return "invalidInput"; // no payment was sent: a probe with a recorded hash, not a failed payment
     return "paidError";
