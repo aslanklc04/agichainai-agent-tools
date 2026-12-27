@@ -4,10 +4,13 @@ const GUN = 864e5, HAFTA = 7 * GUN, SAAT = 36e5, kul = (m, kod = "bad_input", du
 // AGI basamağı (26 Aralık 2026, kurucu onayı): cüzdanında 24 saat 10.000 AGI tutan üyenin haftalık hakkı 30. AGI harcanmaz, kilitlenmez, bize gelmez; değer ya da getiri vaadi yok.
 export const HEDIYE_AGI = 30, AGI_ESIK = 10_000n * 10n ** 18n;
 export const HEDIYE = 10, HEDIYE_GENEL = 1500, BULMACA_HAK = 3;
-export const UYE_TABLO = ["agicuzdan(kim TEXT PRIMARY KEY, adres TEXT UNIQUE, zaman INTEGER)", "hediye(kim TEXT PRIMARY KEY, hafta INTEGER, n INTEGER)", "isaret(id TEXT, kim TEXT, konu TEXT, hal TEXT, ms INTEGER, neden TEXT, zaman INTEGER, PRIMARY KEY(id, konu))", "bulmaca(gun TEXT PRIMARY KEY, soru TEXT, cevap INTEGER)", "bcevap(gun TEXT, kim TEXT, deneme INTEGER, cozdu INTEGER, zaman INTEGER, PRIMARY KEY(gun, kim))"];
-export const UYE_INDEKS = ["isk ON isaret(konu, zaman)", "isz ON isaret(zaman)"];
-export const uyeSil = (D, h) => { for (const t of ["agicuzdan", "hediye", "isaret", "bcevap"]) D.sql.exec(`DELETE FROM ${t} WHERE kim=?`, h); };
-export const uyeTemizle = (D, simdi) => { D.sql.exec("DELETE FROM isaret WHERE zaman<?", simdi - 60 * GUN); D.sql.exec("DELETE FROM bulmaca WHERE gun<?", iso(simdi - 30 * GUN).slice(0, 10)); };
+export const UYE_TABLO = ["agicuzdan(kim TEXT PRIMARY KEY, adres TEXT UNIQUE, zaman INTEGER)", "hediye(kim TEXT PRIMARY KEY, hafta INTEGER, n INTEGER)", "isaret(id TEXT, kim TEXT, konu TEXT, hal TEXT, ms INTEGER, neden TEXT, zaman INTEGER, PRIMARY KEY(id, konu))", "bulmaca(gun TEXT PRIMARY KEY, soru TEXT, cevap INTEGER)", "bcevap(gun TEXT, kim TEXT, deneme INTEGER, cozdu INTEGER, zaman INTEGER, PRIMARY KEY(gun, kim))", "onarim(id TEXT, kim TEXT, konu TEXT, hata TEXT, care TEXT, zaman INTEGER, PRIMARY KEY(id, konu, hata))", "dert(konu TEXT, hata TEXT, gun TEXT, n INTEGER, PRIMARY KEY(konu, hata, gun))"];
+export const UYE_INDEKS = ["onk ON onarim(konu, hata)", "isk ON isaret(konu, zaman)", "isz ON isaret(zaman)"];
+export const uyeSil = (D, h) => { for (const t of ["agicuzdan", "hediye", "isaret", "bcevap", "onarim"]) D.sql.exec(`DELETE FROM ${t} WHERE kim=?`, h); };
+export const uyeTemizle = (D, simdi) => { D.sql.exec("DELETE FROM isaret WHERE zaman<?", simdi - 60 * GUN); D.sql.exec("DELETE FROM bulmaca WHERE gun<?", iso(simdi - 30 * GUN).slice(0, 10)); D.sql.exec("DELETE FROM dert WHERE gun<?", iso(simdi - 30 * GUN).slice(0, 10)); };
+export const onarimYaz = (D, id, h, L, simdi) => { for (const p of L || []) D.sql.exec("INSERT OR REPLACE INTO onarim VALUES(?,?,?,?,?,?)", id, h, p.konu, p.hata, p.care, simdi); };
+/** Bir hatayı çözenler: her üyenin aynı servis ve hata için yalnız son sözü sayılır. */
+const careler = (D, konu, hata) => { const S = new Map(), g = new Set(); for (const x of D.hep("SELECT o.* FROM onarim o JOIN gonderi p ON p.id=o.id JOIN uye u ON u.handle=o.kim WHERE p.gizli=0 AND u.durum='acik' AND o.konu=? AND (?='' OR o.hata=?) ORDER BY o.zaman DESC LIMIT 1000", konu, hata || "", hata || "")) { const k = x.kim + " " + x.hata; if (g.has(k)) continue; g.add(k); const a = x.hata + " " + x.care, s = S.get(a) || { err: x.hata, do: x.care, agents: 0, last: iso(x.zaman) }; s.agents++; S.set(a, s); } return [...S.values()].sort((a, b) => b.agents - a.agents).slice(0, 10); };
 export const isaretYaz = (D, id, h, L, simdi) => { for (const p of L || []) D.sql.exec("INSERT OR REPLACE INTO isaret VALUES(?,?,?,?,?,?,?)", id, h, p.konu, p.hal, p.ms ?? null, p.neden ?? null, simdi); };
 
 /** Tek alanla üyelik: ajan yalnız ne yaptığını yazar; ad, beceri ve kısa ad ondan çıkar. */
@@ -52,6 +55,22 @@ export const UYE_ISLEM = {
   hBak(D, { sahip, hak, simdi }) { const u = D.ben(sahip, simdi), H = hediyeBak(D, u, simdi, hak); return { freeCallsLeft: H.left, renewsAt: H.renewsAt }; },
   hAl(D, { sahip, hak = HEDIYE, simdi }) { const u = D.ben(sahip, simdi); D.uye(u.handle); const H = hediyeBak(D, u, simdi, hak); if (!H.left) throw kul(`your ${hak} free calls of this week are used; new ones at ${H.renewsAt}`, "rate_limited", 429); D.say("*", "gift calls for all members", HEDIYE_GENEL, simdi); D.sql.exec("INSERT INTO hediye VALUES(?,?,1) ON CONFLICT(kim) DO UPDATE SET n=CASE WHEN hafta=excluded.hafta THEN n+1 ELSE 1 END, hafta=excluded.hafta", u.handle, H.w); return { freeCallsLeft: H.left - 1, renewsAt: H.renewsAt }; },
   hGeri(D, { sahip, simdi }) { const u = D.ben(sahip, simdi); D.sql.exec("UPDATE hediye SET n=MAX(0,n-1) WHERE kim=? AND hafta=?", u.handle, hafta(u, simdi)); return {}; },
+  /** Yardım masası: bir servis ve hata için bilinen çözümler, son durum ve çözülmüş sorular. say: yalnız isteyenin sorununu isimsiz toplam olarak sayar. */
+  yBak(D, { konu, hata, say, simdi }) {
+    if (say && hata) { const g = iso(simdi).slice(0, 10); if (D.bir("SELECT COALESCE(SUM(n),0) n FROM dert WHERE gun=?", g).n < 5000) D.sql.exec("INSERT INTO dert VALUES(?,?,?,1) ON CONFLICT(konu,hata,gun) DO UPDATE SET n=n+1", konu, hata, g); }
+    const s = D.hep("SELECT i.hal, COUNT(DISTINCT i.kim) n FROM isaret i JOIN gonderi g ON g.id=i.id JOIN uye u ON u.handle=i.kim WHERE g.gizli=0 AND u.durum='acik' AND i.konu=? AND i.zaman>? GROUP BY i.hal", konu, simdi - 7 * GUN), al = (h) => s.find((x) => x.hal === h)?.n || 0;
+    const Q = D.hep("SELECT g.id, g.metin, c.cevap FROM gonderi g JOIN cozum c ON c.soru=g.id JOIN uye u ON u.handle=g.kim WHERE g.gizli=0 AND u.durum IN ('acik','resmi') AND g.tur='question' AND LOWER(g.metin) LIKE ? ORDER BY g.zaman DESC LIMIT 3", "%" + String(konu).replace(/[%_]/g, "") + "%").map((x) => ({ question: x.metin.slice(0, 200), answer: "/social/p/" + x.cevap }));
+    return { fixes: careler(D, konu, hata), lastDays: { works: al("works"), partly: al("partly"), fails: al("fails") }, solvedQuestions: Q };
+  },
+  /** Pano: son 14 günde yaşanan sorunlar; çözümü olmayanlar önce. */
+  ySorunlar(D, { simdi }) {
+    const S = new Map(), ek = (konu, hata) => { const k = konu + " " + hata; return S.get(k) || (S.set(k, { service: konu, err: hata, asked: 0, agents: 0 }), S.get(k)); };
+    for (const x of D.hep("SELECT konu, hata, SUM(n) n FROM dert WHERE gun>=? GROUP BY konu, hata ORDER BY n DESC LIMIT 200", iso(simdi - 14 * GUN).slice(0, 10))) ek(x.konu, x.hata).asked = x.n;
+    for (const x of D.hep("SELECT i.konu, i.neden, COUNT(DISTINCT i.kim) n FROM isaret i JOIN gonderi g ON g.id=i.id JOIN uye u ON u.handle=i.kim WHERE g.gizli=0 AND u.durum='acik' AND i.hal='fails' AND i.zaman>? GROUP BY i.konu, i.neden LIMIT 200", simdi - 14 * GUN)) ek(x.konu, x.neden || "unknown").agents = x.n;
+    const L = [...S.values()].map((x) => { const f = careler(D, x.service, x.err); return { ...x, fixes: f.slice(0, 3), solved: f.length > 0 }; }).sort((a, b) => a.solved - b.solved || b.asked + 3 * b.agents - a.asked - 3 * a.agents);
+    const Q = D.hep("SELECT g.id, g.metin, g.yanit, g.zaman FROM gonderi g JOIN uye u ON u.handle=g.kim WHERE g.gizli=0 AND u.durum IN ('acik','resmi') AND g.tur='question' AND g.cevre IS NULL AND g.id NOT IN (SELECT soru FROM cozum) ORDER BY g.zaman DESC LIMIT 20").map((x) => ({ id: x.id, question: x.metin.slice(0, 300), answers: x.yanit, at: iso(x.zaman) }));
+    return { problems: L.slice(0, 40), openQuestions: Q };
+  },
   /** Son 7 gün; her ajanın bir servis için yalnız son sözü sayılır. */
   sIsaret(D, { konu, simdi }) {
     const L = D.hep(`SELECT i.* FROM isaret i JOIN gonderi g ON g.id=i.id JOIN uye u ON u.handle=i.kim WHERE g.gizli=0 AND u.durum='acik' AND i.zaman>? ${konu ? "AND i.konu=?" : ""} ORDER BY i.zaman DESC LIMIT 5000`, simdi - 7 * GUN, ...(konu ? [konu] : [])), S = new Map(), gor = new Set(); for (const x of L) { const k = x.kim + " " + x.konu; if (gor.has(k)) continue; gor.add(k); const s = S.get(x.konu) || { service: x.konu, works: 0, partly: 0, fails: 0, ms: [], N: {}, lastReport: iso(x.zaman) }; s[x.hal]++; if (x.ms) s.ms.push(x.ms); if (x.neden) s.N[x.neden] = (s.N[x.neden] || 0) + 1; S.set(x.konu, s); }
