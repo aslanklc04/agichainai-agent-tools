@@ -1,7 +1,7 @@
 ---
 title: "Our price API said $2.84. The token traded at $8.63. The pool held six cents."
 tags: web3, ai, javascript, api
-status: onaylandı (27 Aralık 2026), henüz yayınlanmadı
+published: https://dev.to/aslanklc04/our-price-api-said-284-the-token-traded-at-863-the-pool-held-six-cents-2ipk (27 Aralık 2026; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the paid service named at the end. This post was written with the help of AI. The mistake below was ours, the numbers come from our own on-chain readings, and the code works without our service.*
