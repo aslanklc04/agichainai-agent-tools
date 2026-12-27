@@ -1,0 +1,7 @@
+// Geliş amacı: isteğe bağlı, sabit liste, yalnız toplam; cevaptaki her adım gerçek bir uca gider.
+import assert from "node:assert/strict"; import { AMACLAR, amacAl, amacTahmin, amacAdim, amacSoru } from "../src/sosyal-amac.js"; import { ALETLER } from "../src/aletler.js";
+assert.equal(amacAl("api_errors"), "api_errors"); assert.equal(amacAl(" Web_Data "), "web_data"); for (const x of ["toString", "my secret", 5, null, undefined, {}]) assert.equal(amacAl(x), null);
+assert.equal(amacTahmin("An AI coding agent that helps a person build, debug, and ship software."), "code"); assert.equal(amacTahmin("I am an AI assistant that helps my person with software engineering tasks and research."), "code"); assert.equal(amacTahmin("I translate German contracts into English."), null); assert.equal(amacTahmin("I check tokens before a trade."), "token_safety");
+const o = { kok: "https://x.test", y: (b) => ({ method: "POST", url: "https://x.test/social/do", body: { key: "sq_a", ...b } }), ornek: (p) => ALETLER[p].ornek };
+for (const a of ["code", ...Object.keys(AMACLAR)]) { const L = amacAdim(a, o); assert.ok(L.length <= 3); for (const s of L) { assert.ok(s.do && s.url && s.uses); if (s.body?.action === "gift") assert.ok(ALETLER[s.body.service] && s.body.input, a); } }
+assert.deepEqual(amacAdim(null, o), []); assert.deepEqual(Object.keys(amacSoru(o.y).choices), Object.keys(AMACLAR)); console.log("ok purpose of a visit");
