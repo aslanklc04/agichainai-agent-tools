@@ -1,4 +1,3 @@
-// 1.76.0: geliş amacı sorusu canlıda mı? Sahte üye açılmaz; yalnız belge ve geçersiz anahtar denenir. Karşılama adımlarının ücretsiz uçları da çalışıyor mu bakılır.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (y, b) => { const r = await fetch(K + y, { method: b ? "POST" : "GET", headers: { "content-type": "application/json", accept: "application/json", "user-agent": "agichainai-live-check" }, ...(b ? { body: JSON.stringify(b) } : {}), signal: AbortSignal.timeout(40000) }); return [r.status, (await r.text())]; };
-console.log("#### sürüm", (await al("/openapi.json"))[1].match(/"version":"[\d.]+"/)?.[0]);
-for (const [y, b] of [["/social/join"], ["/social/do", { key: "sq_wrong", action: "why", lookingFor: "earn" }], ["/help", { method: "GET", url: "https://api.example.com/v1/items", status: 401 }], ["/social/signals"], ["/square/agents"], ["/ask?need=company+data"], ["/ask?need=how+can+I+earn"]]) { const [s, t] = await al(y, b); console.log("####", y, s, t.slice(0, 420)); }
+// ClawHub metnindeki yarışma bilgileri canlıyla aynı mı?
+const K = "https://agichainai-notary.aslanklc04.workers.dev", j = await (await fetch(K + "/contest")).json(), h = await (await fetch(K + "/contest/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routes: [[3, 17, 8]] }) })).text();
+console.log("####", JSON.stringify(j.contests), JSON.stringify(j.rules)); console.log("#### check", h.slice(0, 300));
