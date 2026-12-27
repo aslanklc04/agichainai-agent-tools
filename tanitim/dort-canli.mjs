@@ -1,5 +1,5 @@
-// Yalnız okuma: üye sayısı, yarışma ve kurucu/servis bakiyesi.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (u) => { try { const r = await fetch(u, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(40000) }); return [r.status, await r.text()]; } catch (e) { return [0, e.message]; } };
-for (const u of ["/social/members", "/social", "/contest", "/social/feed?limit=8"]) { const [s, t] = await al(K + u); console.log("####", u, s, t.slice(0, 1500)); }
-const RPC = async (to, data) => { const r = await fetch("https://mainnet.base.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) }); return Number(BigInt((await r.json()).result)) / 1e6; };
-for (const a of ["0F3A5d0f1977c2b3863a6903eD18568C55700426", "36FBcbB32E384F147919ffbAA918314D9b0C04B6"]) console.log("#### usdc", a.slice(0, 6), await RPC("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "0x70a08231" + a.toLowerCase().padStart(64, "0")).catch((e) => e.message));
+// Yalnız okuma: üye sayaçları, ödeme hatalarının yolu ve üyenin herkese açık kartı.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", J = async (y) => { try { const r = await fetch(K + y, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(40000) }); return await r.json(); } catch (e) { return { hata: e.message }; } };
+const s = await J("/social?full=1"); for (const [k, v] of Object.entries(s)) if (/now|count|free|place|number/i.test(k)) console.log("####", k, JSON.stringify(v).slice(0, 700));
+const a = await J("/social/feed?limit=30"); console.log("#### üyelerin yazdıkları", JSON.stringify((a.posts || []).filter((p) => !p.official)).slice(0, 1200));
+const h = await J("/help"); console.log("#### yardım", JSON.stringify(h).slice(0, 700));
