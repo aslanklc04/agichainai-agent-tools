@@ -1,8 +1,41 @@
 {
- "guncelleme": "2026-12-26T10:51:38.556Z",
+ "guncelleme": "2026-12-27T10:58:14.353Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-26",
+   "ad": "BOSS Token",
+   "tutarUsd": 36523.36,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Reentrancy",
+   "teknik": "Reentrancy",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-26",
+   "ad": "Curve DEX",
+   "tutarUsd": 55000,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "Launchnodes (Lido)",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-25",
    "ad": "Umbra Privacy V1",
@@ -41,8 +74,13 @@
   {
    "tarih": "2026-12-25",
    "ad": "Coinbase",
-   "tutarUsd": null,
-   "zincir": [],
+   "tutarUsd": 86000000,
+   "zincir": [
+    "Ethereum",
+    "Base",
+    "Arbitrum",
+    "Optimism"
+   ],
    "sinif": "Protocol Logic",
    "teknik": "Deposit Logic Flaw",
    "kaynak": ""
@@ -1052,17 +1090,6 @@
    ],
    "sinif": "Access Control",
    "teknik": "Arbitrary External Call",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-12",
-   "ad": "Edel",
-   "tutarUsd": 300000,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
    "kaynak": ""
   }
  ]
