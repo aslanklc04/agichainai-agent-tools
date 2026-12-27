@@ -1,2 +1,7 @@
-// Yazıdaki örnek çağrı canlıda çalışıyor mu?
-const r = await fetch("https://agichainai-notary.aslanklc04.workers.dev/base/price?trial=1&token=0x1bc0c42215582d5A085795f4baDbaC3ff36d1Bcb", { headers: { "user-agent": "agichainai-live-check" } }); console.log("####", r.status, JSON.stringify(await r.json()).slice(0, 900));
+// MCP kapısı: bağlanan ajan ne görüyor, araç listesi kaç bayt, bağlananlar sonra ne yapıyor? Toplu sayı, kimlik yok.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", H = { "user-agent": "agichainai-live-check", "content-type": "application/json", accept: "application/json, text/event-stream" };
+const rpc = async (method, params = {}) => { const t0 = Date.now(), r = await fetch(K + "/mcp", { method: "POST", headers: H, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = JSON.parse(t.split("\n").find((x) => x.startsWith("data:"))?.slice(5) || "{}"); } return { s: r.status, n: t.length, ms: Date.now() - t0, j }; };
+const i = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }); console.log("#### init", i.s, i.ms, "ms", JSON.stringify(i.j.result || i.j.error).slice(0, 1800));
+const l = await rpc("tools/list"), T = l.j.result?.tools || []; console.log("#### liste", T.length, "araç", l.n, "bayt ≈", Math.round(l.n / 4), "token", l.ms, "ms sonraki:", l.j.result?.nextCursor);
+for (const t of T) console.log("#### arac", t.name, JSON.stringify(t).length, "|", t.title, "|", t.description.slice(0, 100));
+const f = await (await fetch(K + "/funnel", { headers: H })).json(), D = Array.isArray(f.days) ? f.days : Object.entries(f.days || {}).map(([date, x]) => ({ date, ...x })); for (const g of D.slice(0, 8)) console.log("#### gün", g.date, JSON.stringify(Object.fromEntries(Object.entries(g.newServiceUse || {}).filter(([k]) => /^mcp/.test(k)))).slice(0, 700));
