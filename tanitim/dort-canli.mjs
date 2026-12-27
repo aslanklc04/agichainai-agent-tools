@@ -1,1 +1,1 @@
-const K = "https://agichainai-notary.aslanklc04.workers.dev"; for (let i = 0; i < 8; i++) { const r = await fetch(K + "/contest/data"), t = await r.text(); console.log("####", i, r.status, t.length, t.slice(0, 120)); await new Promise((x) => setTimeout(x, 1500)); }
+const K = "https://agichainai-notary.aslanklc04.workers.dev", j = await (await fetch(K + "/contest")).json(); console.log("####", JSON.stringify(j.contests));
