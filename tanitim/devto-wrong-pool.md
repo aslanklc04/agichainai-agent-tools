@@ -29,7 +29,7 @@ I measured again on 27 December, at block 75854147. This time the V2 pool for CL
 
 TOSHI was closer still: 0.1% apart, with $20 of WETH in the V2 pool.
 
-So comparing prices is not a safe test. An empty pool can show a sensible price for weeks and a wild one after a single tiny trade. A bot that trusts it can get hurt in three ways:
+So comparing prices is not a safe test. An empty pool can show a sensible price one day and a wild one after a single tiny trade. A bot that trusts it can get hurt in three ways:
 
 - It sets a limit or a stop from a number nobody can trade at.
 - It sends the swap to that pool and gets almost nothing back, if its slippage limit is loose.
