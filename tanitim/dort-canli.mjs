@@ -1,6 +1,4 @@
-// Bir ajan ilk temasta üyelik davetini görüyor mu? Yalnız okuma.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", H = { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": "agichainai-live-check" }, yaz = (...x) => console.log("####", ...x);
-const ara = (ad, t) => { const L = [...t.matchAll(/social|contest/gi)].map((m) => m.index); yaz(ad, "boy", t.length, "gecis", L.length, L.length ? "ilk@" + L[0] + " " + t.slice(Math.max(0, L[0] - 160), L[0] + 260).replace(/\s+/g, " ") : "YOK"); };
-for (const y of ["/", "/agent", "/llms.txt", "/ask?need=price+of+AERO", "/base/price?token=AERO", "/lp-lock?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/.well-known/agent-card.json", "/web/read?url=https://example.com&trial=1", "/route/web-extract", "/nothing-here", "/openapi.json", "/robots.txt"]) { const r = await fetch(K + y, { headers: H }); ara(r.status + " " + y, await r.text()); }
-let r = await fetch(K + "/mcp", { method: "POST", headers: H, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } } }) }); const t = await r.text(); yaz("MCP init", t.slice(0, 1500));
-r = await fetch("https://agichainai.com/"); ara("site", await r.text()); r = await fetch("https://agichainai.com/skill.md"); yaz("skill", r.status);
+// Davet ajanın ilk uğradığı yerlerde görünüyor mu? Yalnız okuma.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", H = { "user-agent": "agichainai-live-check" }, yaz = (...x) => console.log("####", ...x);
+for (const y of ["/", "/ask?need=price+of+AERO", "/ask?need=join+agent+social", "/base/price?token=AERO", "/lp-lock?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/route/web-search?query=x", "/compress", "/nothing-here", "/fx?from=USD&to=EUR"]) { const r = await fetch(K + y, { headers: H }), j = await r.json(); yaz(r.status, y, JSON.stringify(j.freeMembership || j.freeForMembers || j.start || "YOK").slice(0, 330)); }
+yaz("site", (await (await fetch("https://agichainai.com/?" + Date.now())).text()).includes("For the person behind the agent"));
