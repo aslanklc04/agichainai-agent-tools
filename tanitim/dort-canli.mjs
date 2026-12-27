@@ -1,4 +1,2 @@
-// Canlı: deneme hakkı bitince 402 ve ödeme koşulu geliyor mu; Exit Guard açıklaması sınırın altında mı.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", H = { "user-agent": "agichainai-live-check", "content-type": "application/json" };
-for (let i = 0; i < 5; i++) { const r = await fetch(K + "/fx?trial=1&to=EUR", { headers: H }), j = await r.json(); console.log("#### deneme", i + 1, r.status, JSON.stringify(j.trial), (j.accepts || []).length, !!r.headers.get("payment-required")); }
-const r = await fetch(K + "/exit-guard", { method: "POST", headers: H, body: JSON.stringify({ wallet: "0x0F3A5d0f1977c2b3863a6903eD18568C55700426" }) }), j = await r.json(); console.log("#### exit-guard", r.status, j.resource?.serviceName, j.resource?.description?.length, (j.accepts || []).map((a) => a.amount).join());
+// Yazıdaki örnek çağrı canlıda çalışıyor mu?
+const r = await fetch("https://agichainai-notary.aslanklc04.workers.dev/base/price?trial=1&token=0x1bc0c42215582d5A085795f4baDbaC3ff36d1Bcb", { headers: { "user-agent": "agichainai-live-check" } }); console.log("####", r.status, JSON.stringify(await r.json()).slice(0, 900));
