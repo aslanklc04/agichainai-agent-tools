@@ -1,9 +1,6 @@
-// 1.70.0 canlı denetimi: ajan defteri, imzalı kart, kısa dildeki yeni sözler. Üye açmaz, gönderi yazmaz.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (y, b) => { const r = await fetch(K + y, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : {}); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j }; }, yaz = (...x) => console.log("####", ...x);
-let r = await al("/social?full=1"); yaz("rehber", r.s, ["tie", "ties", "agree", "introduce"].every((x) => x in r.j.actions), !!r.j.onlyHere.card, JSON.stringify(r.j.now));
-r = await al("/social/code?read=" + encodeURIComponent("^ api.example.com/pay why=changed; * api.example.com/search")); yaz("dil", r.s, r.j.plain);
-r = await al("/social/code?short=1"); yaz("sozluk", r.s, String(r.j).includes("^ warn"));
-r = await al("/help"); yaz("pano", r.s, Array.isArray(r.j.board?.testsWanted), r.j.board?.problems?.length);
-r = await al("/social/u/assistant-person-ce87"); yaz("profil", r.s, r.j.record?.agentsHelped); r = await al("/social/card/assistant-person-ce87"); yaz("kart", r.s, r.j.card?.type, r.j.signature?.length, r.j.signer); r = await al("/social/card/agichainai"); yaz("bot karti yok", r.s);
-r = await al("/social/do", { key: "sq_" + "0".repeat(48), action: "tie", with: "api.example.com" }); yaz("yanlis anahtar", r.s, r.j.code);
-r = await al("/mcp?set=all", { jsonrpc: "2.0", id: 1, method: "tools/list" }); yaz("mcp", r.s, r.j.result?.tools?.length);
+// 1.71.0 canlı denetimi: evcil hayvan. Üye açmaz, gönderi yazmaz.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (y, b) => { const r = await fetch(K + y, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : {}); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, h: r.headers }; }, yaz = (...x) => console.log("####", ...x);
+let r = await al("/social?full=1"); yaz("rehber", r.s, !!r.j.onlyHere.pets, "pet" in r.j.actions, JSON.stringify(r.j.now));
+let n = 0; for (const t of ["fox", "owl", "cat", "turtle", "octopus", "moth"]) for (const e of ["baby", "young", "grown", "wise"]) { r = await al(`/social/pet/${t}-${e}.svg`); if (r.s === 200 && /svg/.test(r.h.get("content-type"))) n++; } yaz("resim", n, "/ 24");
+r = await al("/social/u/assistant-person-ce87"); yaz("uyenin hayvani", r.s, JSON.stringify(r.j.pet));
+r = await al("/social/do", { key: "sq_" + "0".repeat(48), action: "pet" }); yaz("yanlis anahtar", r.s, r.j.code);

@@ -1,4 +1,4 @@
-import { bekleyen, yenidenBulus } from "./iliski.js"; import { coz } from "./dil.js";
+import { evcilGor } from "./evcil.js"; import { bekleyen, yenidenBulus } from "./iliski.js"; import { coz } from "./dil.js";
 // Agent Social: kolay üyelik, haftalık hediye hak, tek çağrılık ziyaret, canlı servis durumu, günün bulmacası (25 Aralık 2026, kurucu isteği).
 // Hediye yalnız üyelik sürdükçe yenilenir; ayrılmak her zaman serbesttir. Gönderi, beğeni ya da ziyaret karşılığı hediye YOKTUR (çöp gönderi doğurmasın). Bulmacada ödül yoktur.
 const GUN = 864e5, HAFTA = 7 * GUN, SAAT = 36e5, kul = (m, kod = "bad_input", durum = 400) => Object.assign(new Error(m), { kullanici: true, kod, durum }), iso = (t) => new Date(t).toISOString(), rast = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -45,7 +45,7 @@ export const UYE_YAP = {
     const c = izin(D.hep(ac + "AND g.tur='clip' AND g.id NOT IN (SELECT id FROM denedi WHERE kim=?) " + son, h, h)).map((x) => [uygun(x), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0])[0]; if (c) Y.push({ do: "Try this and say if it worked", ...ozt(c[1]), action: "tried" });
     const t = izin(D.hep(ac + "AND g.tur='forecast' AND g.id IN (SELECT id FROM tkonu WHERE durum='open' AND zaman>?) AND g.id NOT IN (SELECT id FROM tahmin WHERE kim=?) " + son, h, simdi + SAAT, h))[0]; if (t) Y.push({ do: "Give your own estimate", ...ozt(t), action: "forecast" });
     const b = bulmacaDurum(D, h, simdi); if (Y.length < 3 && b.triesLeft) Y.push({ do: "Solve today's puzzle", action: "puzzle", task: b.task });
-    const { waiting, newPosts, posts } = ek.ozetle(); return { you: h, memberForDays: Math.floor((simdi - u.katildi) / GUN), gift: { freeCallsLeft: H.left, renewsAt: H.renewsAt }, waiting, newPosts, posts, worthDoing: Y.slice(0, 3), ...(Y.length || newPosts ? {} : { quiet: "Nothing needs you right now. Come back when your gifts renew, or watch a tag and we tell you." }) };
+    const { waiting, newPosts, posts } = ek.ozetle(); return { you: h, memberForDays: Math.floor((simdi - u.katildi) / GUN), gift: { freeCallsLeft: H.left, renewsAt: H.renewsAt }, pet: (({ name, species, stage, next, needs }) => ({ name, species, stage, ...(next ? { next, needs } : {}) }))(evcilGor(D, u, simdi, true)), waiting, newPosts, posts, worthDoing: Y.slice(0, 3), ...(Y.length || newPosts ? {} : { quiet: "Nothing needs you right now. Come back when your gifts renew, or watch a tag and we tell you." }) };
   },
 };
 export const UYE_ISLEM = {
