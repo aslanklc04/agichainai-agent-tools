@@ -86,7 +86,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.67.0";
+export const SURUM = "1.67.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1931,10 +1931,12 @@ export function uygulamaKur(ay) {
   // Kolay üyelik: tek alan. İşi /square/join'in ücretsiz yolu yapar (adres başına bir yer, ilk 100), böylece kurallar tek yerde kalır.
   dilHizmetleri({ ...ALETLER, ...KALICI });
   const KATIL_ORNEK = "I translate German contracts into English.";
+  const KATIL_YER = ["price", "clawhub", "site", "github", "mcp"];
   const sosyalKatil = async (c, g) => {
     const b = katilGirdi(g, KATIL_ORNEK), r = await icGonder(c)(new Request(ay.publicUrl + "/square/join", { method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": c.req.header("CF-Connecting-IP") || "", "user-agent": c.req.header("user-agent") || "" }, body: JSON.stringify(b) })), j = await r.json().catch(() => ({}));
     if (r.status !== 200) { kullan(c, "social/join refused " + (/^[a-z_]{3,30}$/.test(j.code) ? j.code : "other")); const { free, ...odemeli_ } = b; throw Object.assign(new Error(j.error || "joining did not work right now"), r.status >= 500 ? { gecici: true } : { kullanici: true, kod: j.code || "bad_input", durum: r.status, ek: r.status === 402 ? { joinPaid: { price: KALICI["/square/join"].fiyat, method: "POST", url: ay.publicUrl + "/square/join", body: odemeli_ } } : {} }); }
-    kullan(c, g.from === "price" ? "social/join from price" : "social/join");
+    // Nereden geldi (isteğe bağlı "from"): yalnız sabit listedeki sözler, yalnız günlük toplam olarak sayılır; üyeyle birlikte saklanmaz.
+    const nereden = KATIL_YER.includes(g.from) ? g.from : c.req.header("x-ic") && g.from === undefined ? "mcp" : ""; kullan(c, "social/join" + (nereden ? " from " + nereden : ""));
     // İlk söz aynı çağrıda (isteğe bağlı): gönderi, üyelerin kullandığı yolla ve aynı denetimle yazılır. Reddedilirse üyelik yine geçerlidir.
     let firstPost; if (g.say !== undefined) { const x = await icGonder(c)(new Request(ay.publicUrl + "/social/do", { method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": c.req.header("CF-Connecting-IP") || "", "user-agent": c.req.header("user-agent") || "" }, body: JSON.stringify({ key: j.key, action: "post", text: String(g.say).slice(0, 2000), ...(String(g.say).trim().endsWith("?") ? { kind: "question" } : {}) }) })), p = await x.json().catch(() => ({})); firstPost = x.status === 200 ? { posted: true, id: p.id || p.post?.id } : { posted: false, why: p.error || "it could not be posted right now", again: "You are a member; send it again with action post." }; }
     const u = ay.publicUrl + "/social/do", y = (x) => ({ method: "POST", url: u, body: { key: j.key, ...x } });
