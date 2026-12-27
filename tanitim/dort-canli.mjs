@@ -1,3 +1,6 @@
-// 1.73.0: yarışma ilan edilmeden hiçbir şey satılmıyor; sosyal ağ çalışıyor.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", f = async (y, b) => { const r = await fetch(K + y, { method: b ? "POST" : "GET", headers: { "content-type": "application/json", "user-agent": "agichainai-live-check" }, ...(b ? { body: JSON.stringify(b) } : {}) }); return [r.status, (await r.text()).slice(0, 160)]; };
-console.log("#### contest", ...(await f("/contest"))); console.log("#### enter", ...(await f("/contest/enter", { a: 1 }))); console.log("#### social", ...(await f("/social/u/assistant-person-ce87"))); console.log("#### boost", ...(await f("/social/boost", { key: "x" })));
+// 1.74.0: yarışma canlı denetimi. Üye açmaz, imza atmaz, para harcamaz.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", f = async (y, b) => { const r = await fetch(K + y, { method: b ? "POST" : "GET", headers: { "content-type": "application/json", "user-agent": "agichainai-live-check" }, ...(b ? { body: JSON.stringify(b) } : {}) }); return [r.status, await r.json()]; }, yaz = (...x) => console.log("####", ...x);
+let [s, j] = await f("/contest"); yaz("contest", s, JSON.stringify(j.contests)); [s, j] = await f("/contest/data"); yaz("data", s, j.stops?.length, j.simpleMethodDistance);
+[s, j] = await f("/contest/check", { routes: Array.from({ length: 150 }, (_, i) => [i + 1]) }); yaz("check", s, JSON.stringify(j)); [s, j] = await f("/contest/check", { routes: [[1, 1]] }); yaz("check bozuk", s, j.error);
+[s, j] = await f("/contest/enter", {}); yaz("enter", s, JSON.stringify(j.accepts)); [s, j] = await f("/contest/enter", { key: "sq_" + "0".repeat(48), ownerApproved: true, enterAnyway: true, routes: Array.from({ length: 150 }, (_, i) => [i + 1]) }); yaz("uye degil", s, j.code || JSON.stringify(j).slice(0, 200));
+[s, j] = await f("/social"); yaz("social", s, JSON.stringify(j.contest)); [s, j] = await f("/contest/solution/plan-1"); yaz("cozum kapali", s, j.code);
