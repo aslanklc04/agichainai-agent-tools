@@ -86,7 +86,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.65.3";
+export const SURUM = "1.66.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2069,27 +2069,28 @@ export function uygulamaKur(ay) {
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
   const MCP_DENEME = 5, MCP_GENEL = 200;
-  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT }, denemeGun: MCP_DENEME, kalici: Object.fromEntries(Object.entries(KALICI).filter(([, a]) => !a.mcpYok).map(([y, a]) => [y, { ...a, dene: a.deneme ? async (g) => { const h = await a.hazirla(g, a.dox ? (a.dox === "EV" ? evCag : mdCag)(ortam) : ajCag(ortam), { kok: ay.publicUrl, ev: (...x) => evCag(ortam)(...x), gun: 1, ...aletF }); await h.yaz(); return h.sonuc; } : undefined }])), aletler: Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { ...a, dene: (g) => a.calis(g, aletF) }])), deneme: {
+  const mcpListe = araclar({ fiyat: { is: J_FIYAT, sirket: JS_FIYAT, profil: P_FIYAT, veri: D_FIYAT, lp: LP_FIYAT, cikis: X_FIYAT }, denemeGun: MCP_DENEME, kalici: Object.fromEntries(Object.entries(KALICI).filter(([, a]) => !a.mcpYok).map(([y, a]) => [y, { ...a, dene: a.deneme ? async (g) => { const h = await a.hazirla(g, a.dox ? (a.dox === "EV" ? evCag : mdCag)(ortam) : ajCag(ortam), { kok: ay.publicUrl, ev: (...x) => evCag(ortam)(...x), gun: 1, ...aletF }); await h.yaz(); return h.sonuc; } : undefined }])), aletler: Object.fromEntries(Object.entries(ALETLER).map(([y, a]) => [y, { ...a, dene: (g) => a.calis(g, aletF) }])), deneme: {
     is: async (a) => { const r = await ilanAra(ilanIstek((k) => ({ q: a.title, location: a.location, company: a.company, exclude: a.exclude, remote: a.remote, salary: a.salary, days: a.days, limit: Math.min(5, a.limit || 5), cursor: a.cursor })[k]), { fetchFn: ilanFetch }); if (!r.count) throw yok("No open jobs match. Try fewer words, a wider location or more days."); return r; },
     sirket: async (a) => { const { m, L } = await ilanSirket(a.company, { fetchFn: ilanFetch }); if (!L.length) throw yok("This company is not in the index. It may use another hiring system or have no open jobs."); return { ...L[0], index: { builtAt: m.zaman } }; },
     profil: (a) => profilAl(a.domain),
   } });
   app.get("/mcp", (c) => (/text\/html/i.test(c.req.header("accept") || "") ? c.redirect("/platform#mcp", 302) : json(c, { error: "This is an MCP server (Streamable HTTP, stateless). Send JSON-RPC by POST.", tools: mcpListe.map((t) => t.name) }, 405, { Allow: "POST" })));
   app.delete("/mcp", (c) => json(c, { error: "This server has no sessions." }, 405, { Allow: "POST" }));
+  const mcpAdi = (g) => { const p = g.params || {}, n = p.name === "run_tool" ? p.arguments?.tool : p.name; return n === "more_tools" ? n : mcpListe.find((t) => t.name === n)?.name || "unknown"; };
   app.post("/mcp", async (c) => {
     ortam = c.env;
     let govde; const ham = await c.req.text(); if (ham.length > AZAMI_GOVDE) return json(c, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request is too large" } }, 413);
     try { govde = JSON.parse(ham); } catch {}
     const ip = c.req.header("CF-Connecting-IP") || "", kv = c.env?.WATCH_KV;
     try {
-      const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl,
+      const r = await mcpIstek({ govde, baslik: (k) => c.req.header(k), surum: SURUM, liste: mcpListe, kok: ay.publicUrl, set: c.req.query("set"),
         denemeHakki: async () => { const k = await ipSiniri(kv, "mcp:" + ip, MCP_DENEME); return k.ok && !(await ipSiniri(kv, "mcp-genel", MCP_GENEL)).ok ? { ok: false, remaining: 0 } : k; },
         cagir: (y, yol, g, h) => app.fetch(new Request(ay.publicUrl + yol, { method: y, headers: { "content-type": "application/json", "user-agent": c.req.header("user-agent") || "mcp", "x-ic": "1", ...(c.req.header("AGI-HOLDER") ? { "AGI-HOLDER": c.req.header("AGI-HOLDER") } : {}), ...(c.req.header("AGI-KEY") ? { "AGI-KEY": c.req.header("AGI-KEY") } : {}), ...(c.req.header("AGI-REF") || c.req.query("ref") ? { "AGI-REF": c.req.header("AGI-REF") || c.req.query("ref") } : {}), ...(ip ? { "CF-Connecting-IP": ip } : {}), ...h }, ...(g ? { body: JSON.stringify(g) } : {}) }), c.env, (() => { try { return c.executionCtx; } catch { return undefined; } })()),
       });
       if (r.body === null) return c.body(null, r.status);
-      if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown"} ${r.sonuc}` : "mcp connect");
+      if (govde?.method === "tools/call" || govde?.method === "initialize" || govde?.method === "server/discover") kullan(c, govde.method === "tools/call" ? `mcp ${mcpAdi(govde)} ${r.sonuc}` : "mcp connect");
       if (govde?.method === "tools/call" && /^(trial|free|paid)$/.test(r.sonuc)) c.set("mcpKullanim", true);
-      if (govde?.method === "tools/call") console.log("MCP_CALL", JSON.stringify({ tool: mcpListe.find((t) => t.name === govde.params?.name)?.name || "unknown", error: !!r.body.result?.isError }));
+      if (govde?.method === "tools/call") console.log("MCP_CALL", JSON.stringify({ tool: mcpAdi(govde), error: !!r.body.result?.isError }));
       return json(c, r.body, r.status);
     } catch (e) { console.error("MCP_FAILED", String(e.message || e)); return json(c, { jsonrpc: "2.0", id: govde?.id ?? null, error: { code: -32603, message: "Internal error" } }, 500, { "X-Error-Stage": "internal" }); }
   });
