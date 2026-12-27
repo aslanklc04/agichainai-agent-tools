@@ -80,7 +80,7 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
   assert.equal(r.status, 402);
   const pr = JSON.parse(Buffer.from(r.headers.get("PAYMENT-REQUIRED"), "base64").toString());
   assert.equal(pr.accepts[0].amount, "2300"); assert.equal(pr.accepts[0].maxTimeoutSeconds, 300);
-  assert.ok(pr.extensions?.bazaar?.info?.input, "402 Bazaar bilgisi taşımalı"); assert.equal(pr.resource.serviceName ?? "AGIChainAI Router", "AGIChainAI Router");
+  assert.ok(pr.extensions?.bazaar?.info?.input, "402 Bazaar bilgisi taşımalı"); assert.equal(pr.resource.serviceName ?? "Token price", "Token price");
   ok("GET /route görevleri ve fiyatları listeler; ödemesiz POST 402 (token-price 2300 = 0,0023 $, 300 sn)");
 }
 {

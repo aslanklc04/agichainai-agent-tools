@@ -1,3 +1,4 @@
+import { aramaAdi } from "./arama-ad.js";
 import { isAddress } from "viem";
 import { pozisyonBayraklari, tokenRiskiVar } from "./cikis-bayrak.js";
 import { gasBilgisi, fiyatBilgisi, bakiyeBilgisi } from "./basedata.js";
@@ -85,7 +86,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.65.1";
+export const SURUM = "1.65.2";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -190,7 +191,7 @@ export function uygulamaKur(ay) {
   // hizmetCuzdani: /verify-seller) hizmet cüzdanında kalır.
   const gelir = ay.gelirCuzdani && /^0x[0-9a-fA-F]{40}$/.test(ay.gelirCuzdani) ? getAddress(ay.gelirCuzdani) : hesap.address;
   // Facilitator 500 karakteri aşan açıklamanın ödemesini reddeder: uzun açıklama satışı durduramasın diye burada kısaltılır (27 Aralık: /exit-guard 505 karakterdi).
-  const odemeIstegi = sunucu.createPaymentRequiredResponse.bind(sunucu); sunucu.createPaymentRequiredResponse = (s, k, ...r) => odemeIstegi(s, k?.description?.length > 500 ? { ...k, description: k.description.slice(0, 497) + "..." } : k, ...r);
+  const odemeIstegi = sunucu.createPaymentRequiredResponse.bind(sunucu); sunucu.createPaymentRequiredResponse = (s, k, ...r) => odemeIstegi(s, aramaAdi(k), ...r);
   let ref = null; // tavsiye kodu; uygulama her istekte yeniden kurulur, bu yüzden istekler arasında karışmaz
   sunucu.buildPaymentRequirements = async ({ hizmetCuzdani, ...o }, ...rest) => {
     if (ref && o.payTo === hesap.address && o.solana !== false && !hizmetCuzdani) { o.payTo = ref.adres; o.solana = false; ref.uygun = true; }
