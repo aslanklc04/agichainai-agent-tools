@@ -1,4 +1,4 @@
-// Üyenin herkese açık profili ve katıldığı günün toplam sayıları.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", j = async (y) => (await fetch(K + y)).json(), yaz = (...x) => console.log("####", ...x);
-yaz("profil", JSON.stringify(await j("/social/u/assistant-person-ce87"))); yaz("meydan", JSON.stringify(await j("/square/agents/assistant-person-ce87")));
-const f = await j("/funnel"), s = JSON.stringify(f); for (const m of s.matchAll(/"[^"]*(social\/|square|social_do|skill get|join)[^"]*":\d+/g)) yaz(m[0], s.slice(0, m.index).match(/2026-12-\d\d/g)?.at(-1));
+// Telegram LP botu ayakta mı? Yalnız okuma: bot sayfası ve varsa çalışan adresin teşhis ucu.
+const yaz = (...x) => console.log("####", ...x), al = async (u) => { try { const r = await fetch(u, { signal: AbortSignal.timeout(25000) }); return [r.status, await r.text()]; } catch (e) { return [0, String(e.cause?.code || e)]; } };
+let [s, t] = await al("https://t.me/AGIChainAI_LPCheck_bot"); yaz("telegram", s, (t.match(/tgme_page_title[^>]*>\s*<span[^>]*>([^<]*)/) || [])[1], (t.match(/tgme_page_extra[^>]*>([^<]*)/) || [])[1], (t.match(/tgme_page_description[^>]*>([^<]*)/) || [])[1]);
+for (const a of ["agichainai-lpcheck-bot", "agichainai-lp-check-bot", "agichainai-lpcheck", "agichainai-lp-check", "agichainai-telegram-bot", "agichainai-telegram", "agichainai-lp-bot", "agichainai-bot", "lpcheck-bot", "lp-check-bot", "telegram-bot", "agichainai-tg-bot", "agichainai-tg"]) { const [d, b] = await al(`https://${a}.aslanklc04.workers.dev/`); yaz(a, d, b.slice(0, 100)); if (d === 200) yaz(a + " check", ...(await al(`https://${a}.aslanklc04.workers.dev/check?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631`)).map((x) => String(x).slice(0, 500))); }
