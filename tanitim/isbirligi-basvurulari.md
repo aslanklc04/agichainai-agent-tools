@@ -9,7 +9,7 @@ How it differs from bankr-token-scam-analysis: that one writes a full investigat
 Free summaries need no key (20 token and 10 wallet checks a day per IP). More detail is optional and paid over x402 ($0.01 to $0.02 USDC). It never asks for keys, signatures or approvals.
 I run AGIChainAI, the provider. Both free calls were tested on 27 December 2026.
 
-## 2. Quick Intel — partner@quickintel.io — GÖNDERİLDİ 27 Aralık 2026
+## 2. Quick Intel — partner@quickintel.io GERİ DÖNDÜ (adres yok, 27 Aralık). BEKLİYOR: support.quickintel.io destek formu, Chrome gerekli
 Konu: Base liquidity locker for your supported lockers list
 Hello,
 Your docs invite lockers to get in touch, so I'd like to ask whether ours can be reviewed for your supported list. Scans would then show liquidity held in it as locked.
