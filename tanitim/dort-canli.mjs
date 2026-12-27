@@ -1,6 +1,6 @@
-// EntRoute: başvuru öncesi yalnız okuma. Bankr dosyası için kendi servislerimizin güncel fiyat cevabı.
-const yaz = (...x) => console.log("####", ...x), al = async (u, o = {}) => { try { const r = await fetch(u, { ...o, headers: { "user-agent": "AGIChainAI/1.0 (+https://agichainai.com)", "content-type": "application/json" }, signal: AbortSignal.timeout(40000) }); return [r.status, await r.text()]; } catch (e) { return [0, e.message]; } };
-const [s, t] = await al("https://api.entroute.com/capabilities"); yaz("capabilities", s, t.slice(0, 200)); try { const j = JSON.parse(t), L = j.capabilities || j.data || j; yaz(L.map((c) => c.id || c.capability_id).join(" ")); } catch {}
-const K = "https://agichainai-notary.aslanklc04.workers.dev";
-const [, c] = await al(K + "/.well-known/x402"); const U = [...new Set(c.match(/https?:\/\/[^"\s]+/g) || [])].filter((u) => /token|lp|exit|swap|holder/i.test(u)); yaz("uçlar", U.join(" "));
-for (const u of ["/check/token", "/check/exit", "/check/lp", "/swap"]) { const [a, b] = await al(K + u); yaz(u, a, b.slice(0, 500)); }
+// Yalnız okuma: alan adının DNS'i kimde, açık kayıt uçlarının şartları ne, ücretsiz güvenlik uçlarımız ne dönüyor.
+const yaz = (...x) => console.log("####", ...x), al = async (u, o = {}) => { try { const r = await fetch(u, { ...o, headers: { "user-agent": "AGIChainAI/1.0 (+https://agichainai.com)", accept: "application/json", ...(o.headers || {}) }, signal: AbortSignal.timeout(60000) }); return [r.status, await r.text()]; } catch (e) { return [0, e.message]; } };
+for (const [n, t] of [["agichainai.com", "NS"], ["agichainai.com", "A"], ["api.agichainai.com", "A"], ["www.agichainai.com", "CNAME"]]) yaz("dns", n, t, (await al(`https://dns.google/resolve?name=${n}&type=${t}`))[1].match(/"data":"[^"]+"/g)?.join(" "));
+for (const [u, re] of [["https://minia2a.uk/llms.txt", /regist|publish|commission|fee/i], ["https://x402-list.com/llms.txt", /own domain|free|submit/i], ["https://trust.llorm.com/agents.md", /claim_services|verify_domain|claim/i]]) { const [s, t] = await al(u); yaz(u, s, t.split("\n").filter((x) => re.test(x)).slice(0, 7).join(" ~ ").slice(0, 2500)); }
+const K = "https://agichainai-notary.aslanklc04.workers.dev", AERO = "0x940181a94A35A4569E4529A3CDfB74e38FD98631";
+for (const u of [`/token-check/lite?token=${AERO}`, `/exit-check/lite?wallet=0x0F3A5d0f1977c2b3863a6903eD18568C55700426`, `/lp-lock?token=${AERO}`]) { const [s, t] = await al(K + u); yaz(u, s, t.slice(0, 1100)); }
