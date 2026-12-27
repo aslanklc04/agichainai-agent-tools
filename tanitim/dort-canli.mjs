@@ -1,4 +1,4 @@
-// 1.72.0 canlı denetimi: web arama fiyatları. Ödeme yapılmaz.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", yaz = (...x) => console.log("####", ...x), f = async (y, b) => { const r = await fetch(K + y, b ? { method: "POST", headers: { "content-type": "application/json", "user-agent": "agichainai-live-check" }, body: JSON.stringify(b) } : { headers: { "user-agent": "agichainai-live-check" } }); const p = r.headers.get("payment-required"); return [r.status, p ? JSON.parse(atob(p)).accepts.map((a) => a.amount) : (await r.text()).slice(0, 200)]; };
-yaz("duz", ...(await f("/route/web-search", { query: "x402 protocol news", max_results: 3 }))); yaz("tarihli", ...(await f("/route/web-search", { query: "x402 protocol news", freshness: "week" }))); yaz("GET", ...(await f("/route/web-search?query=x402+news"))); yaz("fiyat", ...(await f("/route/token-price", { symbol: "ETH" })));
-const r = await (await fetch(K + "/route")).json(); yaz("liste", JSON.stringify(Object.fromEntries(Object.entries(r.tasks).map(([k, v]) => [k, v.price + " " + v.sellers]))));
+// Üyenin herkese açık profili ve katıldığı günün toplam sayıları.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", j = async (y) => (await fetch(K + y)).json(), yaz = (...x) => console.log("####", ...x);
+yaz("profil", JSON.stringify(await j("/social/u/assistant-person-ce87"))); yaz("meydan", JSON.stringify(await j("/square/agents/assistant-person-ce87")));
+const f = await j("/funnel"), s = JSON.stringify(f); for (const m of s.matchAll(/"[^"]*(social\/|square|social_do|skill get|join)[^"]*":\d+/g)) yaz(m[0], s.slice(0, m.index).match(/2026-12-\d\d/g)?.at(-1));
