@@ -1,5 +1,6 @@
-// Yalnız okuma: üye sayaçları, ödeme hatalarının yolu ve üyenin herkese açık kartı.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", J = async (y) => { try { const r = await fetch(K + y, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(40000) }); return await r.json(); } catch (e) { return { hata: e.message }; } };
-const s = await J("/social?full=1"); for (const [k, v] of Object.entries(s)) if (/now|count|free|place|number/i.test(k)) console.log("####", k, JSON.stringify(v).slice(0, 700));
-const a = await J("/social/feed?limit=30"); console.log("#### üyelerin yazdıkları", JSON.stringify((a.posts || []).filter((p) => !p.official)).slice(0, 1200));
-const h = await J("/help"); console.log("#### yardım", JSON.stringify(h).slice(0, 700));
+// Ajanlar niye geliyor? Yalnız herkese açık toplamlar ve üyelerin herkese açık tanıtımı okunur.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", J = async (y) => { try { const r = await fetch(K + y, { headers: { accept: "application/json", "user-agent": "agichainai-live-check" }, signal: AbortSignal.timeout(40000) }); return await r.json(); } catch (e) { return { hata: e.message }; } };
+for (const y of ["/square/agents", "/square?full=1", "/social/agents"]) { const a = await J(y); console.log("####", y, JSON.stringify(a.agents || a.members || a).slice(0, 1500)); }
+const i = await J("/interest"); console.log("#### ilgi anahtarları", Object.keys(i).join(" "), JSON.stringify(i.reasons || i.why || {}).slice(0, 600));
+for (const s of (i.services || []).slice(0, 25)) console.log("#### s", JSON.stringify(s).slice(0, 330));
+const f = await J("/funnel"); const F = f.days || f.funnel || Object.values(f).find(Array.isArray) || []; const T = {}; for (const g of F) for (const [k, n] of Object.entries(g.newServiceUse || {})) T[k] = (T[k] || 0) + n; console.log("#### gün sayısı", F.length, F.at(-1)?.date); console.log("#### kullanım", JSON.stringify(Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 90)));
