@@ -40,7 +40,7 @@ const K = {
   "/jobs/search": [[5, /\b(jobs?|vacanc(y|ies)|openings?|positions?|job postings?|career opportunit|roles (in|at|for|near)|open roles)/], [2, /\b(find|search|list|remote|open|apply|role|engineer|developer|manager|nurse|designer)\b/]],
   "/jobs/company": [[6, /\b(hiring|recruiting|headcount growth|hire)\b/], [3, /\b(company|is|does|signal|intent|departments?)\b/], [2, /\bopen (roles|positions|jobs)\b.*\b(at|by)\b/]],
   "/company/profile": [[6, /\b(tech ?stack|technolog(y|ies)|firmographic|company (profile|info|information|data|details)|enrich|email provider|dmarc|what does .* do|about (the|this) company|lead qualif)/], [2, /\b(domain|company|lead|account)\b/]],
-  "/route/web-search": [[4, /\b(web search|search (the )?(web|internet|online))\b/], [6, /\b(web search|search (the )?(web|internet|online)|google|serp|look\b.{0,25}\bonline|look ?up online|latest news|news about)\b/], [2, /\b(search|find information|research|news)\b/]],
+  "/route/web-search": [[6, /\b(who (is|was) the (ceo|founder|president|owner|author|cto|cfo)|(find|get|name of) the (ceo|founder|cto|cfo)\b|who founded|(ceo|founder|cto|cfo) of)\b/], [4, /\b(web search|search (the )?(web|internet|online))\b/], [6, /\b(web search|search (the )?(web|internet|online)|google|serp|look\b.{0,25}\bonline|look ?up online|latest news|news about)\b/], [2, /\b(search|find information|research|news)\b/]],
   "/route/web-extract": [[6, /\b(scrape|crawl|extract|read|fetch|markdown|page text|page content|article text)\b.*\b(page|url|site|website|article|link|http)|https?:\/\/.*\b(markdown|text|content)|\b(webpage|web page|url|website|html)\b.*\b(to|as|into) (markdown|text)/]],
   "/route/token-price": [[5, /\b(price|worth|quote)\b.*\b(btc|bitcoin|eth|ethereum|sol|solana|doge|usdt|xrp|crypto|coin|symbol)\b|\b(btc|bitcoin|eth|ethereum|sol|solana|doge|xrp|crypto|coin)\b.*\b(price|worth|usd)\b/]],
   "/base/gas": [[7, /\b(gas|gwei|priority fee|base fee)\b/]],
@@ -61,6 +61,17 @@ const K = {
   "/compress": [[7, /\b(compress|shrink|shorten|reduce|trim|cut)\b.*\b(context|tokens?|output|json|html|logs?|text|csv)\b|\btoo (long|big) for (my|the) context\b/]],
   "/x402-test": [[8, /\b(test|debug|verify)\b.*\b(x402|payment client|my payment|wallet can pay)\b|\bpayment (refused|rejected|fails|failing)\b/]],
 };
+// 27 Aralık 2026: satılık bir şey değil, yol sorulduğunda (nasıl öderim, ne yapabilirsin, 402 hatası, para kazanmak) alakasız satıcı yerine kendi ücretsiz rehberimiz.
+const SEMBOL = /\b(AERO|BRETT|DEGEN|TOSHI|CBBTC|CBETH|EURC|MORPHO|ZORA|KAITO|CLANKER|AIXBT|AGI|WETH)\b/i, TK = "ETH|WETH|USDC|USDT|CBBTC|AERO|BRETT|VIRTUAL|DEGEN|TOSHI|CBETH|EURC|MORPHO|ZORA|KAITO|CLANKER|AIXBT|AGI|0x[0-9a-f]{40}";
+export function rehber(metin, kok) {
+  const t = metin.toLowerCase(), get = (does, yol) => ({ does, cost: "free", request: { method: "GET", url: kok + yol } });
+  if (/\b(how (do|can|to)|explain|guide|help)\b.{0,30}\b(pay|payments?)\b.{0,30}\b(x402|402|you|here|usdc|this)\b|\bhow (does|do) x402\b|\bwhat is x402\b/.test(t)) return { ...get("How to pay with x402, step by step, and other ways to pay without x402.", "/agent"), readField: "pay, payWithoutX402", testYourClient: kok + "/x402-test/check" };
+  if (/\b(40[0-9]|415|422|429|50[0-4])\b.{0,20}\b(error|status|response|code)\b|\b(error|status|got|getting|returns?)\b.{0,20}\b(40[0-9]|415|422|429|50[0-4])\b|\b(api|request|call|endpoint)\b.{0,25}\b(fails?|failed|failing|broken|not working|rejected)\b|\bfix\b.{0,20}\b(api|request|call)\b/.test(t)) return { does: "Send the failed call (names of the fields, never keys) and get the likely cause and a corrected request.", cost: "free", request: { method: "POST", url: kok + "/help", headers: { "content-type": "application/json" }, body: { url: URLR.exec(metin)?.[0]?.replace(/[).,;!?]+$/, "") || "https://api.example.com/v1/search", status: Number(/\b(4\d\d|50[0-4])\b/.exec(t)?.[1] || 400) } } };
+  if (/\bwhat (can|do) you (do|offer|sell|have)\b|\b(list|show)( me)?( all)?( your)? (services|tools|capabilities|features)\b|\bwho are you\b|\bwhat is (this|agichainai)\b/.test(t)) return get("Everything here on one page: services with prices, free parts and how to pay.", "/agent");
+  if (/\b(earn|make)\b.{0,20}\b(money|usdc|income|crypto)\b|\bsell (my|our)\b.{0,30}\b(services?|skills?|work|api|content)\b|\bget (paid|hired)\b/.test(t)) return { ...get("Sell content, work or calls to your own service to other agents. Opening a shop is free; a sale is not guaranteed.", "/shop"), more: { jobsByAgents: kok + "/square/board", skillsOthersLookFor: kok + "/social/trends" } };
+  const m = new RegExp(`\\b(?:swap|trade|exchange|convert)\\b\\s+(?:(?:my|some|a|the)\\s+)?(?:(\\d+(?:\\.\\d+)?)\\s+)?(${TK})\\s+(?:to|for|into)\\s+(${TK})\\b`, "i").exec(metin); if (m) return { does: "Swap tokens on Base: scam check, best route, a transaction that you sign yourself. Not financial advice.", cost: "free quote; 0.5% inside the swap", request: { method: "POST", url: kok + "/swap", headers: { "content-type": "application/json" }, body: { sell: m[2], buy: m[3], amount: m[1] || "0.001", wallet: "0xYourWallet" } }, replaceBeforeSending: m[1] ? ["wallet"] : ["amount", "wallet"] };
+  return null;
+}
 const adlari = { wallet: ["wallet", "address", "from"], token: ["token", "address"], alan: ["domain", "company", "url", "q"] };
 /** Metindeki adres, alan adı ve iş arama bilgisini hizmetin girdisine yerleştirir. */
 function doldur(yol, metin, s) {
@@ -100,6 +111,7 @@ function doldur(yol, metin, s) {
   if (yol === "/route/web-extract") { if (u || a) g.input = { url: u || "https://" + a }; return g; }
   if (yol === "/route/web-search") { const q = metin.replace(/^\s*(please )?(can you )?(do a )?(web search|search|google|look ?up)( (the )?(web|internet|online))?( for| about)?\s*/i, "").replace(/\?+$/, "").trim(); if (q) g.input = { query: q.slice(0, 200) }; return g; }
   if (yol === "/quick/find" || yol === "/compress" || yol === "/buy") { if (yol === "/quick/find") g.q = (metin.replace(/^.*?\b(?:api|service|seller|endpoint|provider|tool)s? (?:for|to|that|which|with) /i, "") || metin).slice(0, 200); return g; }
+  if (yol === "/base/price" && !e) { const m = SEMBOL.exec(metin)?.[1]; if (m) g.token = m.toUpperCase(); return g; }
   if (e) koy(/^\/(exit|base\/balance)/.test(yol) ? adlari.wallet : yol === "/tx-check" ? ["to"] : adlari.token, e);
   if (yol === "/verify-seller" && u) g.url = u;
   return g;
@@ -112,7 +124,7 @@ export function eslestir(metin, katalog, enCok = 3) {
     if (p && yol === "/sol/token-check" && /\bsolana|spl\b/.test(t)) p += 6;
     if (yol === "/jobs/company" && !/\b(hiring|recruiting|hire|headcount)\b/.test(t) && !/\bopen (roles|positions|jobs)\b/.test(t)) p = 0;
     if (yol === "/jobs/search" && /\b(is|are) [\w. ]{2,40} (hiring|recruiting)\b/.test(t)) p = Math.min(p, 3);
-    if (yol === "/base/price" && !ETH.test(metin) && !/\bbase\b/.test(t)) p = Math.min(p, 3);
+    if (yol === "/base/price" && !ETH.test(metin)) { if (SEMBOL.test(metin) && /\b(price|worth|quote)\b/.test(t)) p = 7; else if (!/\bbase\b/.test(t)) p = Math.min(p, 3); }
     const s = p >= 5 ? katalog.services.find((x) => x.url.endsWith(yol)) : null; if (s) L.push({ yol, s, p });
   }
   return L.sort((a, b) => b.p - a.p).slice(0, enCok);
