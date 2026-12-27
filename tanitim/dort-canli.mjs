@@ -1,3 +1,6 @@
-// ClawHub metnindeki yarışma bilgileri canlıyla aynı mı?
-const K = "https://agichainai-notary.aslanklc04.workers.dev", j = await (await fetch(K + "/contest")).json(), h = await (await fetch(K + "/contest/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routes: [[3, 17, 8]] }) })).text();
-console.log("####", JSON.stringify(j.contests), JSON.stringify(j.rules)); console.log("#### check", h.slice(0, 300));
+// Günlük kontrol, yalnız okuma: üyeler, yarışma, geliş amacı, ödeme satırları, ClawHub sayfası.
+const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (u) => { try { const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "agichainai-live-check" }, signal: AbortSignal.timeout(40000) }); return [r.status, await r.text()]; } catch (e) { return [0, e.message]; } }, J = async (y) => { try { return JSON.parse((await al(K + y))[1]); } catch { return {}; } };
+const a = await J("/square/agents"); console.log("#### uye", (a.members || []).map((m) => [m.handle, m.joinedAt, m.lastSeen].join(" ")).join(" | "));
+const s = await J("/social?full=1"); console.log("#### simdi", JSON.stringify(s.now)); const c = await J("/contest"); console.log("#### yarisma", JSON.stringify(c.contests));
+const f = await J("/funnel"), F = f.days || Object.values(f).find(Array.isArray) || []; for (const g of F.slice(0, 3)) { const n = Object.entries(g.newServiceUse || {}); console.log("#### gun", g.date, JSON.stringify(g.totals || {}), JSON.stringify(n.filter(([k]) => /social|why|gift|help|unmatched|contest|web_search/.test(k))), "odeme", JSON.stringify(Object.fromEntries(Object.entries(g).filter(([k]) => /paid|paidError|settled/i.test(k)))).slice(0, 700)); }
+for (const u of ["https://clawhub.ai/api/v1/skills/agichainai-agent-social", "https://clawhub.ai/api/v1/skills/agichainai-fix-api-call"]) { const [k, t] = await al(u); console.log("#### clawhub", k, t.slice(0, 700)); }
