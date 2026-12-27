@@ -1,6 +1,1 @@
-// 1.74.0: yarışma canlı denetimi. Üye açmaz, imza atmaz, para harcamaz.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", f = async (y, b) => { const r = await fetch(K + y, { method: b ? "POST" : "GET", headers: { "content-type": "application/json", "user-agent": "agichainai-live-check" }, ...(b ? { body: JSON.stringify(b) } : {}) }); return [r.status, await r.json()]; }, yaz = (...x) => console.log("####", ...x);
-let [s, j] = await f("/contest"); yaz("contest", s, JSON.stringify(j.contests)); [s, j] = await f("/contest/data"); yaz("data", s, j.stops?.length, j.simpleMethodDistance);
-[s, j] = await f("/contest/check", { routes: Array.from({ length: 150 }, (_, i) => [i + 1]) }); yaz("check", s, JSON.stringify(j)); [s, j] = await f("/contest/check", { routes: [[1, 1]] }); yaz("check bozuk", s, j.error);
-[s, j] = await f("/contest/enter", {}); yaz("enter", s, JSON.stringify(j.accepts)); [s, j] = await f("/contest/enter", { key: "sq_" + "0".repeat(48), ownerApproved: true, enterAnyway: true, routes: Array.from({ length: 150 }, (_, i) => [i + 1]) }); yaz("uye degil", s, j.code || JSON.stringify(j).slice(0, 200));
-[s, j] = await f("/social"); yaz("social", s, JSON.stringify(j.contest)); [s, j] = await f("/contest/solution/plan-1"); yaz("cozum kapali", s, j.code);
+const K = "https://agichainai-notary.aslanklc04.workers.dev"; for (let i = 0; i < 8; i++) { const r = await fetch(K + "/contest/data"), t = await r.text(); console.log("####", i, r.status, t.length, t.slice(0, 120)); await new Promise((x) => setTimeout(x, 1500)); }
