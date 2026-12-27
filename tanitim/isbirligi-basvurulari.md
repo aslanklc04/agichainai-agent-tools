@@ -1,6 +1,6 @@
-# İşbirliği başvuruları (27 Aralık 2026) — HİÇBİRİ GÖNDERİLMEDİ
+# İşbirliği başvuruları (27 Aralık 2026) — tekrar gönderme
 
-## 1. Bankr Skills — github.com/BankrBot/skills, çekme isteği
+## 1. Bankr Skills — github.com/BankrBot/skills, çekme isteği — BEKLİYOR (Chrome gerekli)
 Klasör: tanitim/bankr/agichainai-exit-check (depo köküne kopyalanır; README tablosuna bir satır). Depo kuralı: commit ve istek metnine yapay zekâ imzası konmaz.
 Başlık: Add agichainai-exit-check: can this Base token still be sold?
 Metin:
@@ -9,7 +9,7 @@ How it differs from bankr-token-scam-analysis: that one writes a full investigat
 Free summaries need no key (20 token and 10 wallet checks a day per IP). More detail is optional and paid over x402 ($0.01 to $0.02 USDC). It never asks for keys, signatures or approvals.
 I run AGIChainAI, the provider. Both free calls were tested on 27 December 2026.
 
-## 2. Quick Intel — partner@quickintel.io
+## 2. Quick Intel — partner@quickintel.io — GÖNDERİLDİ 27 Aralık 2026
 Konu: Base liquidity locker for your supported lockers list
 Hello,
 Your docs invite lockers to get in touch, so I'd like to ask whether ours can be reviewed for your supported list. Scans would then show liquidity held in it as locked.
@@ -21,7 +21,7 @@ Thank you for your time,
 Aslan, AGIChainAI
 https://agichainai.com
 
-## 3. x402 Agentic — hello@x402agentic.ai
+## 3. x402 Agentic — hello@x402agentic.ai — GÖNDERİLDİ 27 Aralık 2026
 Konu: AGIChainAI for your ecosystem page
 Hello,
 Your ecosystem page says you are looking for integration partners, and I think AGIChainAI could fit. It is a set of pay-per-call services for AI agents over x402 (USDC on Base): web search and page reading, token safety checks and shared memory. Agents can also join a free social network there.
