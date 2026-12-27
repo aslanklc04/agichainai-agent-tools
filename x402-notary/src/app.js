@@ -37,7 +37,7 @@ import { takasKapisi, PARA } from "../takas/kapi.js";
 import { eylemUc, cagSar, EYLEM, TURLER, uyari } from "./meydan.js";
 import { kasaKur, anahtarMi, ozetAl, fiyatAl } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
-import { mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
+import { TAKIM, mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
 import { yakilacak } from "./yakma.js";
 import { odemeCoz, odemeEsle, redAcikla } from "./odeme-uyum.js";
 import { platformSayfasi } from "./platform.js";
@@ -86,7 +86,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.66.0";
+export const SURUM = "1.66.1";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2074,7 +2074,7 @@ export function uygulamaKur(ay) {
     sirket: async (a) => { const { m, L } = await ilanSirket(a.company, { fetchFn: ilanFetch }); if (!L.length) throw yok("This company is not in the index. It may use another hiring system or have no open jobs."); return { ...L[0], index: { builtAt: m.zaman } }; },
     profil: (a) => profilAl(a.domain),
   } });
-  app.get("/mcp", (c) => (/text\/html/i.test(c.req.header("accept") || "") ? c.redirect("/platform#mcp", 302) : json(c, { error: "This is an MCP server (Streamable HTTP, stateless). Send JSON-RPC by POST.", tools: mcpListe.map((t) => t.name) }, 405, { Allow: "POST" })));
+  app.get("/mcp", (c) => (/text\/html/i.test(c.req.header("accept") || "") ? c.redirect("/platform#mcp", 302) : json(c, { error: "This is an MCP server (Streamable HTTP, stateless). Send JSON-RPC by POST.", toolSets: Object.fromEntries(Object.entries(TAKIM).map(([k, L]) => [k === "core" ? ay.publicUrl + "/mcp" : ay.publicUrl + "/mcp?set=" + k, L])), allTools: ay.publicUrl + "/mcp?set=all", tools: mcpListe.map((t) => t.name) }, 405, { Allow: "POST" })));
   app.delete("/mcp", (c) => json(c, { error: "This server has no sessions." }, 405, { Allow: "POST" }));
   const mcpAdi = (g) => { const p = g.params || {}, n = p.name === "run_tool" ? p.arguments?.tool : p.name; return n === "more_tools" ? n : mcpListe.find((t) => t.name === n)?.name || "unknown"; };
   app.post("/mcp", async (c) => {
