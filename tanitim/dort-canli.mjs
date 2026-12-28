@@ -1,5 +1,6 @@
-const H="0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2",W="0x36FBcbB32E384F147919ffbAA918314D9b0C04B6";
-const rpc=async(m,a)=>{for(let i=0;i<6;i++){try{const j=await(await fetch(["https://mainnet.base.org","https://base-rpc.publicnode.com"][i%2],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:a})})).json();if(j.result!==undefined)return j.result}catch{}await new Promise(z=>setTimeout(z,1000))}return null},cag=(to,d)=>rpc("eth_call",[{to,data:d},"latest"]);
-let k="0x";for(let i=0;i<14;i++){k=await rpc("eth_getCode",[H,"latest"]);if(k&&k!=="0x")break;await new Promise(z=>setTimeout(z,8000))}
-console.log("#### kod bayt",k?k.length/2-1:k,"hizmet ETH",Number(await rpc("eth_getBalance",[W,"latest"]))/1e18,"islem",Number(await rpc("eth_getTransactionCount",[W,"latest"])));
-if(k&&k!=="0x"){const im="0x"+(await cag(H,"0x5c60da1b")).slice(-40);console.log("#### uygulama",im,"kod",((await rpc("eth_getCode",[im,"latest"])).length/2-1),"feeTo",await cag(im,"0x017e7e58"),"factory",await cag(im,"0xc45a0155"),"count",await cag(H,"0x06661abd"))}
+const K="https://agichainai-notary.aslanklc04.workers.dev",H={"user-agent":"agichainai-live-check","content-type":"application/json"},W="https://www.agichainai.com/",al=async(u,b)=>{const r=await fetch(u,{headers:H,...(b?{method:"POST",body:JSON.stringify(b)}:{})}),t=await r.text();let j;try{j=JSON.parse(t)}catch{}return{s:r.status,t,j}};
+let r=await al(K+"/");console.log("#### surum",r.s,(r.t.match(/1\.8\d\.\d/)||[])[0]);r=await al(K+"/duel");console.log("#### duel",r.s,r.j?.stake,Object.keys(r.j?.games||{}).join(),r.j?.contract?.address,r.j?.rules.length);
+let kotu=0;for(let i=0;i<30;i++){r=await al(K+"/duel");if(r.s!==200)kotu++}console.log("#### 30 istekte hata",kotu);
+for(const g of ["routes","balance","seating"]){r=await al(K+"/duel/practice?game="+g);console.log("#### practice",g,r.s,r.j?.code||"")}
+r=await al(K+"/duel/do",{action:"challenge"});console.log("#### anahtarsiz",r.s,r.j?.code);
+for(const [y,x] of [["pages/duels.html","Fast or normal"],["pages/terms.html","payout address"],["llms.txt","balance, seating"]]){r=await al(W+y+"?x="+Date.now());console.log("####",y,r.s,r.t.includes(x))}
