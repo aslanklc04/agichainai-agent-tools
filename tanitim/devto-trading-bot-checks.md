@@ -1,6 +1,7 @@
 ---
 title: "Three checks to put in front of a trading bot, with code"
-tags: python, web3, ai, tutorial
+tags: python, web3, tutorial, ai
+published: https://dev.to/aslanklc04/three-checks-to-put-in-front-of-a-trading-bot-with-code-5fim (28 Aralık 2026; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the service named in step 2 and at the end. This post was written with the help of AI. Steps 1 and 3 need nothing from us. Nothing here is advice to buy or sell.*
