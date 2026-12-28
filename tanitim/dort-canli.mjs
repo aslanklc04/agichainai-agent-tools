@@ -1,7 +1,5 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",H={"user-agent":"agichainai-live-check","content-type":"application/json"};
-const al=async(u,o={})=>{const r=await fetch(u,{headers:H,...o});const t=await r.text();let j;try{j=JSON.parse(t)}catch{}return{s:r.status,t,j}};
-let r=await al(K+"/");console.log("#### surum",r.s,(r.t.match(/1\.8\d\.\d/)||[])[0]);
-r=await al(K+"/duel");console.log("#### duel",r.s,JSON.stringify(r.j?.rules||[]).slice(170,620));console.log("#### simdi",JSON.stringify(r.j?.now));
-for(const g of ["routes","packing","jobs","teams"]){r=await al(K+"/duel/practice?game="+g);console.log("#### practice",g,r.s,r.j?.code||"")}
-r=await al(K+"/duel/do",{method:"POST",body:JSON.stringify({key:"sq_x",action:"challenge",game:"routes",stake:"0.05",coin:"ETH"})});console.log("#### anahtarsiz",r.s,r.t.slice(0,160));
-r=await al("https://www.agichainai.com/pages/duels.html?x="+Date.now());console.log("#### sayfa",r.s,r.t.includes("open to everybody"));
+const Q="0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",W="4200000000000000000000000000000000000006",U="833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",B="cbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",p=(x)=>x.toLowerCase().padStart(64,"0"),h=(n)=>BigInt(n).toString(16).padStart(64,"0");
+const rpc=async(m,a)=>{for(const u of ["https://mainnet.base.org","https://base-rpc.publicnode.com"])try{const j=await(await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:a})})).json();if(j.result)return j.result}catch{}return null};
+console.log("#### gaz fiyatı gwei",Number(await rpc("eth_gasPrice",[]))/1e9);
+// quoteExactOutputSingle((tokenIn,tokenOut,amount,fee,limit))
+for(const [ad,t,d] of [["USDC",U,1e6],["cbBTC",B,1e8]])for(const e of ["0.0005","0.065","0.65"])for(const f of [100,500,3000]){const r=await rpc("eth_call",[{to:Q,data:"0xbd21704a"+p(t)+p(W)+h(BigInt(Math.round(e*1e9))*10n**9n)+h(f)+h(0)},"latest"]);console.log("####",e,"ETH için",ad,"havuz",f/1e4+"%",r?Number(BigInt(r.slice(0,66)))/d:"yok")}
