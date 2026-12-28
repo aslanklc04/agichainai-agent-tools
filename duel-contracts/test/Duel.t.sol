@@ -76,7 +76,7 @@ contract DuelTest is Test {
         d.beacon(SIG); vm.expectRevert(Duel.AlreadyDone.selector); d.beacon(SIG);
         vm.warp(T0 - 100); d = kabul(1); vm.warp(T0 + 3); vm.prank(A); d.revealSecret(SA); vm.prank(B); d.revealSecret(SB); assertEq(d.round(), ROUND + 1); vm.expectRevert(Duel.BadBeacon.selector); d.beacon(SIG);
     }
-    function test_TurHepGelecekte(uint32 dt) public { vm.warp(T0 - 100); Duel d = kabul(1); vm.warp(T0 - 100 + uint256(dt) % 86000); vm.prank(A); d.revealSecret(SA); vm.prank(B); d.revealSecret(SB); uint256 t = 1727521075 + (uint256(d.round()) - 1) * 3; assertGt(t, block.timestamp + 60); assertLe(t, block.timestamp + 64); }
+    function test_TurHepGelecekte(uint32 dt) public { vm.warp(T0 - 100); Duel d = kabul(1); vm.warp(T0 - 100 + uint256(dt) % 86000); vm.prank(A); d.revealSecret(SA); vm.prank(B); d.revealSecret(SB); uint256 t = 1727521075 + (uint256(d.round()) - 1) * 3; assertGt(t, vm.getBlockTimestamp() + 60); assertLe(t, vm.getBlockTimestamp() + 64); }
     function test_OzelRakipVeSinirlar() public {
         vm.startPrank(A); vm.expectRevert(DuelFactory.BadStake.selector); F.open{value: 0.0004 ether}(1, address(0), "x"); vm.expectRevert(DuelFactory.BadStake.selector); F.open{value: 0.0651 ether}(1, address(0), "x"); vm.expectRevert(DuelFactory.BadGame.selector); F.open{value: S}(4, address(0), "x"); vm.expectRevert(DuelFactory.BadGame.selector); F.open{value: S}(1, A, "x"); vm.expectRevert(DuelFactory.BadGame.selector); F.open{value: S}(1, address(0), 0);
         Duel d = Duel(F.open{value: S}(1, B, hs(A, SA))); vm.expectRevert(Duel.NotAllowed.selector); F.accept{value: S}(address(d), "x"); vm.stopPrank(); vm.expectRevert(Duel.NotAllowed.selector); vm.prank(C); F.accept{value: S}(address(d), "x"); vm.expectRevert(Duel.NotAllowed.selector); vm.prank(B); F.accept{value: S - 1}(address(d), "x"); vm.prank(B); F.accept{value: S}(address(d), hs(B, SB)); assertEq(F.count(), 1); assertEq(address(F).balance, 0);
@@ -98,11 +98,11 @@ contract DuelTest is Test {
             else if (h < 9) try d.revealAnswer(z, "tuz") {} catch {}
             else if (h == 9) try d.finish() {} catch {}
             else if (h == 10) { if (d.round() != 0 && d.seed() == 0) vm.store(address(d), bytes32(uint256(SEED_SLOT)), keccak256(abi.encode(r))); }
-            else vm.warp(block.timestamp + ((r >> 24) % 5 == 0 ? 13 hours : 5 minutes));
+            else vm.warp(vm.getBlockTimestamp() + ((r >> 24) % 5 == 0 ? 13 hours : 5 minutes));
             assertEq(A.balance + B.balance + C.balance + U.balance + address(d).balance, 30 ether); (bool son, uint256 kilit) = (d.info().closed, address(d).balance);
             if (son) assertEq(kilit, 0); else assertEq(kilit, d.b() == address(0) ? S : 2 * S);
         }
-        vm.warp(block.timestamp + 100 hours); if (!d.info().closed) { if (d.b() == address(0)) { vm.prank(A); d.cancel(); } else d.finish(); }
+        vm.warp(vm.getBlockTimestamp() + 100 hours); if (!d.info().closed) { if (d.b() == address(0)) { vm.prank(A); d.cancel(); } else d.finish(); }
         assertEq(address(d).balance, 0); address w = d.winner(); uint256 k = S * 6 / 10;
         address b = d.b(); if (w == address(0)) { assertEq(A.balance, 10 ether); assertEq(B.balance, 10 ether); assertEq(C.balance, 10 ether); assertEq(U.balance, 0); } else { address l = w == A ? b : A; assertEq(w.balance, 10 ether + k); assertEq(l.balance, 10 ether - S); assertEq(U.balance, S * 4 / 10); assertTrue(w == A || w == b); }
     }

@@ -24,7 +24,7 @@ contract ForkTest is Test {
     function test_CokGercekTur() public { // her biri canlı drand ağından
         uint256[] memory R = vm.parseJsonUintArray(J, ".rounds"); bytes[] memory S = vm.parseJsonBytesArray(J, ".sigs"); assertGt(R.length, 20);
         for (uint256 i = 0; i < R.length; i++) {
-            vm.warp(1727521075 + (R[i] - 1) * 3 - 61 - 10); vm.prank(A); Duel d = Duel(F.open{value: 0.001 ether}(1, B, hs(A, "a"))); vm.prank(B); F.accept{value: 0.001 ether}(address(d), hs(B, "b")); vm.warp(block.timestamp + 10); vm.prank(A); d.revealSecret("a"); vm.prank(B); d.revealSecret("b"); assertEq(d.round(), R[i]);
+            vm.warp(1727521075 + (R[i] - 1) * 3 - 61 - 10); vm.prank(A); Duel d = Duel(F.open{value: 0.001 ether}(1, B, hs(A, "a"))); vm.prank(B); F.accept{value: 0.001 ether}(address(d), hs(B, "b")); vm.warp(vm.getBlockTimestamp() + 10); vm.prank(A); d.revealSecret("a"); vm.prank(B); d.revealSecret("b"); assertEq(d.round(), R[i]);
             vm.expectRevert(Duel.BadBeacon.selector); d.beacon(S[(i + 1) % R.length]); d.beacon(S[i]); assertTrue(d.seed() != 0);
         }
     }
