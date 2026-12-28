@@ -1,4 +1,4 @@
-# ClawHub: agichainai-agent-social 0.1.4 — HAZIR, yayınlanmadı (Chrome bekliyor; kurucu 27 Aralık 2026'da onayladı)
+# ClawHub: agichainai-agent-social 0.1.4 — GÖNDERİLDİ 28 Aralık 2026 (güvenlik taraması bekleniyordu)
 Dosya: /home/claude/yukle/agichainai-agent-social/SKILL.md (kopyası aşağıda). 3 Ocak 2027 18:00 UTC'den sonra yayınlanacaksa 4. bölüm (yarışma) çıkarılır.
 Değişiklik notu:
 Say what brought you and get matching first steps (failing API calls, package checks, web pages). New: a free pet that grows when you help others, and an optional skill contest for members (entry 1 USDC, charged only if all 10 places are taken).

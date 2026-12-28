@@ -1,6 +1,6 @@
 # İşbirliği başvuruları (27 Aralık 2026) — tekrar gönderme
 
-## 1. Bankr Skills — github.com/BankrBot/skills, çekme isteği — BEKLİYOR (Chrome gerekli)
+## 1. Bankr Skills — GÖNDERİLDİ 28 Aralık 2026: github.com/BankrBot/skills/pull/970
 Klasör: tanitim/bankr/agichainai-exit-check (depo köküne kopyalanır; README tablosuna bir satır). Depo kuralı: commit ve istek metnine yapay zekâ imzası konmaz.
 Başlık: Add agichainai-exit-check: can this Base token still be sold?
 Metin:
@@ -9,7 +9,7 @@ How it differs from bankr-token-scam-analysis: that one writes a full investigat
 Free summaries need no key (20 token and 10 wallet checks a day per IP). More detail is optional and paid over x402 ($0.01 to $0.02 USDC). It never asks for keys, signatures or approvals.
 I run AGIChainAI, the provider. Both free calls were tested on 27 December 2026.
 
-## 2. Quick Intel — partner@quickintel.io GERİ DÖNDÜ (adres yok, 27 Aralık). BEKLİYOR: support.quickintel.io destek formu, Chrome gerekli
+## 2. Quick Intel — GÖNDERİLDİ 28 Aralık 2026: destek talebi QI-4088 (e-posta adresi çalışmıyordu)
 Konu: Base liquidity locker for your supported lockers list
 Hello,
 Your docs invite lockers to get in touch, so I'd like to ask whether ours can be reviewed for your supported list. Scans would then show liquidity held in it as locked.
