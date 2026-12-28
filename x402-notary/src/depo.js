@@ -1,8 +1,9 @@
 // Anahtar-değer deposu (24 Aralık 2026). Workers KV'nin ücretsiz planı günde yalnız 1.000 yazma verir; dolunca hizmetler 500 döndü.
+import { olcekle } from "./olcum.js";
 // Aynı KV arayüzü burada bir Durable Object (SQLite) üzerinde durur. Eski kayıtlar KV'den OKUNMAYA devam eder, yeni yazmalar buraya gelir.
 const AZAMI = 1_900_000, UZUN = 400 * 86400;
 export class Depo {
-  constructor(durum) { this.sql = durum.storage.sql; this.temiz = 0;
+  constructor(durum) { this.sql = olcekle(durum.storage.sql); this.temiz = 0;
     this.sql.exec("CREATE TABLE IF NOT EXISTS d(k TEXT PRIMARY KEY, v TEXT, b INTEGER)"); }
   /** v = null: silindi işareti (KV'deki eski kopya yeniden görünmesin). */
   islem({ op, k, v, b }, simdi = Math.floor(Date.now() / 1000)) {
@@ -13,7 +14,7 @@ export class Depo {
     if (op === "degerler") return { L: [...this.sql.exec("SELECT k, CASE WHEN b IS NOT NULL AND b <= ? THEN NULL ELSE v END v FROM d WHERE k >= ? AND k < ? ORDER BY k", simdi, k, k + "\uffff")].map((r) => [r.k, r.v]) };
     throw new Error("bilinmeyen işlem");
   }
-  async fetch(ist) { return Response.json(this.islem(await ist.json())); }
+  async fetch(ist) { const g = await ist.json(); if (g.op === "olcum") return Response.json(this.sql.rapor()); this.sql.basla(g.op + " " + String(g.k).split(":")[0].slice(0, 12)); return Response.json(this.islem(g)); }
 }
 /** KV ile aynı arayüz: get, put, delete, list. */
 export function depoKv(ns, eski) {
