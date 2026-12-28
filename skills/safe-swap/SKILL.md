@@ -38,7 +38,7 @@ Do not trust our numbers. Use a Base RPC of your user's choice, not ours:
 
 1. `transaction.from` is your user's wallet and the chain is Base (8453).
 2. `transaction.value` is the amount of ETH your user sells, or `0` when they sell a token.
-3. `transaction.to` is one of these routers: Velora `0x6A000F20005980200259B80c5102003040001068`, KyberSwap `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, OpenOcean `0x6352a56caadC4F1E25CD6c75970Fa768A3304e64`.
+3. `transaction.to` is one of these routers: Velora `0x6A000F20005980200259B80c5102003040001068`, KyberSwap `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, OpenOcean `0x6352a56caadC4F1E25CD6c75970Fa768A3304e64`, Uniswap `0x2626664c2603336E57B271c5C0b26F421741e481`.
 4. If there is an `approval`: it goes to the token being sold, allows the same router as in step 3, and allows only the amount being sold. Never sign an unlimited one.
 5. After the approval is confirmed, or at once when there is none, simulate the swap with `eth_simulateV1` or your wallet's simulation. The wallet must lose no more than the amount sold and receive at least `youGetAtLeast`.
 
