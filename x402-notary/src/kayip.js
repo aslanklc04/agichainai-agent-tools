@@ -25,8 +25,9 @@ export function islemKur({ wallet, I, pay, alici, blockhash }) {
   return b64(Uint8Array.from([1, ...new Uint8Array(64), ...m]));
 }
 const boyu = (s) => (s.length * 3) / 4 - (s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0), sol = (l) => Number(l) / 1e9;
-export function kayipKur({ rpcUrl, fetchFn = (u, i) => fetch(u, i), alici }) {
-  const rpc = async (method, params) => { const r = await fetchFn(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(25000) }); const j = await r.json().catch(() => null); if (!j || j.error) throw Object.assign(new Error("Solana server: " + String(j?.error?.message || r.status).slice(0, 120)), { gecici: true }); return j.result; };
+export function kayipKur({ rpcUrl, fetchFn = (u, i) => fetch(u, i), alici, bekle = (n) => new Promise((r) => setTimeout(r, n)) }) {
+  // Sunucu "çok istek" (429) derse kısa aralıklarla yeniden denenir; son denemede açık bir cümleyle bırakılır.
+  const rpc = async (method, params) => { for (let i = 0; ; i++) { let r = null, j = null; try { r = await fetchFn(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(25000) }); j = await r.json().catch(() => null); } catch {} if (j && !j.error && r.ok !== false) return j.result; const yogun = !r || r.status === 429 || r.status >= 500 || j?.error?.code === -32429; if (yogun && i < 4) { await bekle(300 * 2 ** i + Math.random() * 250); continue; } throw Object.assign(new Error(yogun ? "Solana servers are busy. Try again in a minute." : "Solana server: " + String(j?.error?.message || r.status).slice(0, 120)), { gecici: true }); } };
   const bak = async (w) => {
     const wallet = solAdres(w), [a, b, kira0, bakiye] = await Promise.all([...[TOKEN, TOKEN22].map((programId) => rpc("getTokenAccountsByOwner", [wallet, { programId }, { encoding: "base64", commitment: "confirmed" }])), rpc("getMinimumBalanceForRentExemption", [0]), rpc("getBalance", [wallet])]), bayt = BigInt(kira0) / 128n;
     const H = [...a.value.map((x) => hesapOku(x, TOKEN, wallet)), ...b.value.map((x) => hesapOku(x, TOKEN22, wallet))].filter(Boolean), kapat = [], fazla = [], atla = {}; let dolu = 0;
