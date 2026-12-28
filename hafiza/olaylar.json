@@ -1,8 +1,17 @@
 {
- "guncelleme": "2026-12-27T10:58:14.353Z",
+ "guncelleme": "2026-12-28T12:40:06.066Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-27",
+   "ad": "MOOAR",
+   "tutarUsd": null,
+   "zincir": [],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-26",
    "ad": "BOSS Token",
@@ -1079,17 +1088,6 @@
    ],
    "sinif": "Protocol Logic",
    "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-13",
-   "ad": "Pennysia",
-   "tutarUsd": 5131,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Access Control",
-   "teknik": "Arbitrary External Call",
    "kaynak": ""
   }
  ]
