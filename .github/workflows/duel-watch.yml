@@ -1,0 +1,13 @@
+name: Duel watch
+on:
+  schedule: [{ cron: "37 5,17 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node duel-contracts/check/watch.mjs
