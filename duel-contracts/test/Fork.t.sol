@@ -6,7 +6,7 @@ import {DuelFactory, IERC20} from "../src/DuelFactory.sol";
 /// Copy of live Base: real Uniswap pools, real USDC and cbBTC, real drand rounds. No real money moves.
 contract ForkTest is Test {
     DuelFactory F; address A = makeAddr("agi-A"); address B = makeAddr("agi-B"); address U = 0x0F3A5d0f1977c2b3863a6903eD18568C55700426; string J;
-    function setUp() public { vm.createSelectFork(vm.envString("BASE_RPC")); J = vm.readFile("check/beacons.json"); F = new DuelFactory(U); vm.deal(A, 1 ether); vm.deal(B, 1 ether); }
+    function setUp() public { vm.createSelectFork(vm.envString("BASE_RPC")); J = vm.readFile("check/beacons.json"); F = DuelFactory(payable(vm.envOr("FACTORY", address(0)))); if (address(F) == address(0)) F = new DuelFactory(U); vm.deal(A, 1 ether); vm.deal(B, 1 ether); }
     function hs(address w, bytes32 s) internal pure returns (bytes32) { return keccak256(abi.encode(w, s)); }
     function ha(address w, bytes memory x) internal pure returns (bytes32) { return keccak256(abi.encode(w, bytes32("t"), x)); }
     function test_BtcVeUsdcYatiranlarEthKazanir() public {
