@@ -1,5 +1,5 @@
 out/
 cache/
-lib/forge-std/
+lib/forge-std
 node_modules/
 check/beacons.json
