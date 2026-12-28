@@ -52,6 +52,11 @@ export const ARAMA_AD = {
   "/home": ["Agent inbox and webhook", "Agent inbox, webhook address and to-do list."],
   "/market/report": ["x402 market report", "x402 market report: what agents buy."],
   "/trader-pass": ["Trading agent pass", "Trading agent pass: token safety and price checks."],
+  "/trader-pass/half-year": ["Trading agent pass, 180 days", "Trading agent pass for 180 days: token safety and price checks."],
+  "/trader-pass/year": ["Trading agent pass, one year", "Trading agent pass for a year: token safety and price checks."],
+  "/trader-pass/desk": ["Trading desk pass, one year", "Trading desk pass for a year: 100 wallets."],
+  "/trader-pass/builder": ["Swap API for trading bots, own fee", "Swap API for trading bots and apps, with your own fee."],
+  "/bot-seatbelt": ["Risk limits for trading bots", "Risk limits and profit record for a trading bot."],
 };
 const yolu = (u) => { try { return new URL(u).pathname; } catch { return ""; } };
 /** 402 cevabındaki kaynağa aranan adı ve ilk cümleyi koyar; 500 karakteri aşarsa sondaki cümleler atılır (facilitator uzun açıklamanın ödemesini reddeder). */

@@ -1,6 +1,2 @@
-// Beceri sayfası, rafın satış bölümü ve kurulum komutu gerçekten çalışıyor mu?
-import { execSync } from "node:child_process"; import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
-const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check"};
-const j=await(await fetch(K+"/social/skills",{headers:UA})).json();console.log("#### raf",j.total,"satılık",JSON.stringify(j.forSale),j.sell?.youKeep,j.sell?.add?.body?.kind);
-const p=await fetch("https://agichainai.com/pages/skills.html"),t=await p.text();console.log("#### sayfa",p.status,(t.match(/class="sk-kod"/g)||[]).length);
-for(const s of ["lost-sol","safe-swap"]){const d=mkdtempSync(join(tmpdir(),"b-"));try{const o=execSync(`npx -y skills add https://agichainai.com --skill ${s} --agent claude-code -y`,{cwd:d,encoding:"utf8",timeout:90000,env:{...process.env,DISABLE_TELEMETRY:"1",NO_COLOR:"1"}});console.log("#### kurulum",s,o.replace(/\x1b\[[0-9;?]*[A-Za-z]/g,"").replace(/\s+/g," ").slice(-260));console.log("#### dosya",execSync("find . -name SKILL.md | head",{cwd:d,encoding:"utf8"}).trim())}catch(e){console.log("#### kurulum HATA",s,String(e.stdout||e.message).replace(/\s+/g," ").slice(-300))}}
+const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check","content-type":"application/json"};
+for(const y of ["/sealed-key","/trader-pass/plans"]){const r=await fetch(K+y,{headers:UA});console.log("####",y,r.status,(await r.text()).slice(0,2600))}

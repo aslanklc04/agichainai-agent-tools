@@ -1,0 +1,4 @@
+// Satılan dosyaları servisin açık anahtarına mühürler: node scripts/muhurle.mjs <klasör> <GET /sealed-key>. Düz metin depoya girmez.
+import { readFileSync, writeFileSync } from "node:fs"; import { join } from "node:path"; import { muhurle } from "../x402-notary/src/muhur.js";
+const [, , k, a] = process.argv; if (!/^[0-9a-f]{64}$/.test(a || "")) throw new Error("açık anahtar gerekli"); const o = {}; for (const d of ["SKILL.md", "seatbelt.py", "test_seatbelt.py"]) o[d] = readFileSync(join(k, d), "utf8");
+writeFileSync(new URL("../x402-notary/src/kit.js", import.meta.url), `// Bot Seatbelt dosyaları, mühürlü (src/muhur.js). Üretim: node scripts/muhurle.mjs <klasör> <açık anahtar>\nexport const KIT = "${await muhurle(JSON.stringify(o), a)}";\n`); console.log("mühürlendi", Object.keys(o).join(", "));
