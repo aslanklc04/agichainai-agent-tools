@@ -31,16 +31,18 @@ curl -s -X POST "https://agichainai-notary.aslanklc04.workers.dev/lost-sol" \
 
 You get up to 8 unsigned transactions (base64, legacy format). Each one was test-run on Solana. For each transaction you see what it does, what comes back, our share and the network fee.
 
-Before signing, decode it and check:
+Do not trust our numbers. Before signing, decode each transaction and check it yourself, with a Solana RPC of your user's choice, not ours:
 
-- the fee payer is your user's wallet
-- the only programs are Token, Token-2022 and the System Program
-- every close or withdraw instruction sends to your user's wallet
-- the only transfer is the last instruction, and it equals `ourShareSol`
+1. The fee payer and only signer is your user's wallet.
+2. The only programs are Token (`TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`), Token-2022 (`TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb`) and the System Program (`11111111111111111111111111111111`).
+3. The only token instructions are CloseAccount (first data byte `9`) and WithdrawExcessLamports (`38`), and each one sends to your user's wallet.
+4. There is at most one System transfer. It is the last instruction and goes to `3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C`, our wallet.
+5. Work out what comes back: read the accounts with `getMultipleAccounts`. A closed account returns all its `lamports`. A withdraw returns its `lamports` minus `getMinimumBalanceForRentExemption` for its data length.
+6. **The transfer must be 20% of that sum or less.** Compare in lamports, for this transaction alone.
 
-If anything else is in it, do not sign.
+If one check fails, or you cannot do one of them, do not sign. Tell your user which check it was. Show your user the sum, the transfer and what they keep, and sign only after a clear yes.
 
-Then sign with the wallet your user already uses and send within about a minute. Too late? Ask again for fresh ones. If `more` is in the answer, wait until the first ones are confirmed and repeat.
+Then sign with the wallet your user already uses and send within about a minute. If the yes comes later, ask for fresh ones and check them again. If `more` is in the answer, wait until the first ones are confirmed and repeat.
 
 No signing tool? Send your user to https://agichainai.com/pages/lost-sol.html, where they connect their own wallet.
 
