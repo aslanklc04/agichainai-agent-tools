@@ -1,4 +1,5 @@
-// Hangi iş kaç satır okuyor? Özet uçları birer kez çağrılır, sonra ölçer okunur.
-const K = "https://agichainai-notary.aslanklc04.workers.dev", al = async (y) => { const r = await fetch(K + y, { headers: { accept: "application/json", "user-agent": "agichainai-live-check" }, signal: AbortSignal.timeout(60000) }); return [r.status, await r.text()]; };
-const yaz = async (n) => { const j = JSON.parse((await al("/storage"))[1]); for (const k of ["visitors", "store", "square"]) console.log("####", n, k, j[k]?.since, j[k]?.rowsRead, Object.entries(j[k]?.byWork || {}).map(([a, x]) => `${a}:${x.calls}x=${x.rowsRead}`).join(" | ")); };
-if (true) { for (const y of ["/funnel", "/social?full=1", "/shop/list"]) console.log("####", y, (await al(y))[0]); await yaz("sonra"); }
+// Bankr metnindeki iki ücretsiz kontrol çalışıyor mu; ClawHub sürümü ne?
+const K = "https://agichainai-notary.aslanklc04.workers.dev";
+for (const y of ["/token-check/lite?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/exit-check/lite?wallet=0x0F3A5d0f1977c2b3863a6903eD18568C55700426"]) { const r = await fetch(K + y); console.log("####", r.status, (await r.text()).slice(0, 600)); }
+for (const y of ["/token-check?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/lp-lock?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/exit-check?wallet=0x0F3A5d0f1977c2b3863a6903eD18568C55700426"]) { const r = await fetch(K + y, { headers: { "user-agent": "agichainai-live-check" } }), h = JSON.parse(atob(r.headers.get("PAYMENT-REQUIRED") || "e30=")); console.log("####", y.split("?")[0], r.status, h.accepts?.[0]?.amount || h.accepts?.[0]?.maxAmountRequired); }
+const j = await (await fetch("https://clawhub.ai/api/v1/skills/agichainai-agent-social")).json(); console.log("#### clawhub", j.latestVersion?.version, JSON.stringify(j.moderation || null));
