@@ -38,13 +38,13 @@ await k("güvenli tokende (AERO) 0,01 ETH'lik alım", async () => {
   const r = await korumaliTakas({ token: AERO, side: "buy", amount: String(10n ** 16n), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, excludeRFQ: true }, { okur, kontrolEt });
   assert.ok(["ALLOW", "ALLOW_WITH_WARNING"].includes(r.decision), "karar " + r.decision + " " + r.reason + " " + JSON.stringify(r.tokenCheck));
   const once = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] });
-  const ucret0 = await eth(UCRET_ALICI);
+  const ucret0 = await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [UCRET_ALICI] });
   await gonder(r.transaction);
   alinan = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] })) - once;
-  const ucret = (await eth(UCRET_ALICI)) - ucret0;
+  const ucret = (await okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [UCRET_ALICI] })) - ucret0;
   assert.ok(alinan >= BigInt(r.quote.minAmountOut), `alınan ${alinan} < asgari ${r.quote.minAmountOut}`);
-  assert.ok(ucret >= 9n * 10n ** 12n && ucret <= 11n * 10n ** 12n, "ücret beklenen ~0,00001 ETH değil: " + ucret);
-  return `karar ${r.decision} (Token Check ${r.tokenCheck.verdict}); ${alinan} AERO-wei geldi (asgari ${r.quote.minAmountOut}); ücret alıcısına ${formatEther(ucret)} ETH`;
+  assert.ok(ucret > 0n && ucret * 1000n <= alinan * 6n, "ücret (AERO): " + ucret);
+  return `karar ${r.decision} (Token Check ${r.tokenCheck.verdict}); ${alinan} AERO-wei geldi (asgari ${r.quote.minAmountOut}); ücret alıcısına ${formatEther(ucret)} AERO`;
 });
 await k("aynı tokenı geri satış (önce tam miktar onayı)", async () => {
   assert.ok(alinan > 0n, "alım testi token getirmedi");
@@ -102,7 +102,7 @@ await k("Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan s
   assert.ok(ucret2 > 0n || ucretAero2 > ucretAero, "satışta ücret alıcısına hiçbir şey gelmedi");
   return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}, AERO toplam +${ucretAero2})`;
 });
-const { derinFiyat } = await import("../src/derin.js"); const fiyat = async (t) => (/^0x833589fc/i.test(t) ? 1 : (await derinFiyat(okur, BASE_LP, t)).priceUsd);
+const { derinFiyat } = await import("../src/derin.js"); const canli = createPublicClient({ chain: base, transport: http("https://mainnet.base.org", { timeout: 30000, retryCount: 4 }) }), fiyat = async (t) => (/^0x833589fc/i.test(t) ? 1 : (await derinFiyat(canli, BASE_LP, t).catch((e) => { console.log("    fiyat hatası", e.message); throw e; })).priceUsd);
 await k("Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsiz", async () => {
   const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", bak = (t, a) => (t === "ETH" ? eth(a) : okur.readContract({ address: t, abi: ERC20, functionName: "balanceOf", args: [a] })), guvenli = async () => ({ verdict: "SAFE", score: 100, risks: [] }), not = []; let elde = 10n ** 16n;
   for (const feeBps of [50, 0]) { elde = 10n ** 16n; for (const [token, side, kv, giren, cikan] of [[USDC, "buy", "ETH", "ETH", USDC], [AERO, "buy", "USDC", USDC, AERO], [AERO, "sell", "ETH", AERO, "ETH"]]) {
