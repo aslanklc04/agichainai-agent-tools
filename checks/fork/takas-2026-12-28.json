@@ -1,15 +1,20 @@
 {
- "at": "2026-12-28T13:17:01.105Z",
+ "at": "2026-12-28T13:20:00.521Z",
  "testler": [
   {
    "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
-   "ok": true,
-   "not": "karar ALLOW (Token Check CAUTION); 39152170296682857051 AERO-wei geldi (asgari 38365191999262096104); ücret alıcısına 0.1672328882019117 AERO"
+   "ok": false,
+   "hata": "reverted: 0x931730e1d4564ad0ff9596084b0ce397ba6627b9594343da0225b2315ea55627 gaz 134095 execution reverted: custom error 0xacfdb444 \"0xacfdb444\""
   },
   {
    "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
    "ok": false,
-   "hata": "reverted: 0x9b50700ee1e962bf49e6b462c8fc0dff628eaab9b52ea3f5804555cbd0a992ce"
+   "hata": "alım testi token getirmedi"
+  },
+  {
+   "ad": "teşhis: aynı satışın türevleri (Velora)",
+   "ok": true,
+   "not": "bakiye yok"
   },
   {
    "ad": "dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez",
@@ -24,17 +29,17 @@
   {
    "ad": "Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)",
    "ok": true,
-   "not": "alım: 39151490244285797982 AERO-wei (ücret alıcısı ETH +0, AERO +167229983455492101); satış: 0.009894292702356979 ETH geri (ücret alıcısı ETH +0.000042262063412164, AERO toplam +167229983455492101)"
+   "not": "alım: 39115974171351880178 AERO-wei (ücret alıcısı ETH +0, AERO +167078281636427628); satış: 0.009891974180396429 ETH geri (ücret alıcısı ETH +0.000042252160158446, AERO toplam +167078281636427628)"
   },
   {
    "ad": "Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsiz",
-   "ok": false,
-   "hata": "tam satılan miktar gider"
+   "ok": true,
+   "not": "50bps ETH→0x833 15.41$→15.30$ pay %0.500; 50bps 0x833→0x940 15.30$→15.25$ pay %0.500; 50bps 0x940→ETH 15.24$→15.15$ pay %0.500; 0bps ETH→0x833 15.41$→15.37$ pay %0.000; 0bps 0x833→0x940 15.37$→15.36$ pay %0.000; 0bps 0x940→ETH 15.36$→15.38$ pay %0.000"
   },
   {
    "ad": "USDC ile alım ve USDC karşılığında satış (Velora)",
    "ok": true,
-   "not": "10 USDC → 25470709177462525570 AERO-wei → 9.888029 USDC geri"
+   "not": "10 USDC → 25433018328968968193 AERO-wei → 9.887769 USDC geri"
   }
  ]
 }
