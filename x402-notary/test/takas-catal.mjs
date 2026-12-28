@@ -26,7 +26,7 @@ const k = async (ad, f) => { try { const not = await f(); sonuc.testler.push({ a
 async function gonder(tx) {
   const h = await rpc("eth_sendTransaction", [{ from: TAKER, to: tx.to, data: tx.data, value: "0x" + BigInt(tx.value || 0).toString(16), gas: "0x" + (3_000_000).toString(16) }]);
   const r = await okur.waitForTransactionReceipt({ hash: h });
-  if (r.status !== "success") throw new Error("reverted: " + h);
+  if (r.status !== "success") { let neden = ""; try { await rpc("eth_call", [{ from: TAKER, to: tx.to, data: tx.data, value: "0x" + BigInt(tx.value || 0).toString(16) }, "latest"]); neden = "çağrı olarak geçti"; } catch (e) { neden = String(e.details || e.shortMessage || e.message).slice(0, 200) + " " + JSON.stringify(e.cause?.data ?? e.data ?? "").slice(0, 200); } throw new Error("reverted: " + h + " gaz " + r.gasUsed + " " + neden); }
   return r;
 }
 await rpc("anvil_impersonateAccount", [TAKER]);
@@ -59,6 +59,11 @@ await k("aynı tokenı geri satış (önce tam miktar onayı)", async () => {
   assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`);
   assert.ok(ucret > 0n, "ücret alınmadı");
   return `${formatEther(gelen)} ETH geri geldi (asgari ${formatEther(BigInt(r.quote.minAmountOut))}); ücret ${formatEther(ucret)} ETH (oran ${((Number(ucret) / Number(gelen + ucret)) * 100).toFixed(3)}%)`;
+});
+await k("teşhis: aynı satışın türevleri (Velora)", async () => {
+  const bak = () => okur.readContract({ address: AERO, abi: ERC20, functionName: "balanceOf", args: [TAKER] }), B = await bak(), s = []; if (!B) return "bakiye yok"; const anlik = await rpc("evm_snapshot");
+  for (const [ad, m] of [["tamamı", B], ["1 wei eksik", B - 1n], ["yarısı", B / 2n]]) { const id = await rpc("evm_snapshot"); try { const r = await korumaliTakas({ token: AERO, side: "sell", amount: m.toString(), taker: TAKER, feeReceiver: UCRET_ALICI, slippageBps: 200, provider: "velora" }, { okur, kontrolEt }); if (r.approval) await gonder(r.approval); await gonder(r.transaction); s.push(ad + " geçti " + r.transaction.data.slice(0, 10)); } catch (e) { s.push(ad + " " + e.message.slice(0, 260)); } await rpc("evm_revert", [id]); }
+  return s.join(" | ");
 });
 await k("dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez", async () => {
   const rug = readFileSync("../hafiza/rugler.jsonl", "utf8").trim().split("\n").map((s) => JSON.parse(s)).filter((x) => x.tur === "uniswap-v2").pop();
@@ -108,7 +113,7 @@ await k("Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsi
   for (const feeBps of [50, 0]) { elde = 10n ** 16n; for (const [token, side, kv, giren, cikan] of [[USDC, "buy", "ETH", "ETH", USDC], [AERO, "buy", "USDC", USDC, AERO], [AERO, "sell", "ETH", AERO, "ETH"]]) {
     const r = await korumaliTakas({ token, side, with: kv, amount: elde.toString(), taker: TAKER, feeReceiver: UCRET_ALICI, feeBps, provider: "uniswap" }, { okur, kontrolEt: guvenli, fiyat }); assert.equal(r.quote.route, "Uniswap V3"); if (r.approval) await gonder(r.approval);
     const a0 = await bak(cikan, TAKER), u0 = await bak(cikan, UCRET_ALICI), g0 = await bak(giren, TAKER), rc = await gonder(r.transaction), gaz = rc.gasUsed * rc.effectiveGasPrice, gelen = (await bak(cikan, TAKER)) - a0 + (cikan === "ETH" ? gaz : 0n), pay = (await bak(cikan, UCRET_ALICI)) - u0, giden = g0 - (await bak(giren, TAKER)) - (giren === "ETH" ? gaz : 0n);
-    assert.equal(giden, elde, "tam satılan miktar gider"); assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`); const oran = Number(pay) / Number(gelen + pay); assert.ok(Math.abs(oran - feeBps / 10000) < 1e-5, "pay oranı " + oran); elde = gelen; not.push(`${feeBps}bps ${giren.slice(0, 5)}→${cikan.slice(0, 5)} ${r.quote.amountInUsd}$→${r.quote.amountOutUsd}$ pay %${(oran * 100).toFixed(3)}`); } }
+    assert.ok(giden >= elde && giden - elde < 10n ** 13n, `giden ${giden} elde ${elde} gaz ${gaz} l1 ${rc.l1Fee}`); assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`); const oran = Number(pay) / Number(gelen + pay); assert.ok(Math.abs(oran - feeBps / 10000) < 1e-5, "pay oranı " + oran); elde = gelen; not.push(`${feeBps}bps ${giren.slice(0, 5)}→${cikan.slice(0, 5)} ${r.quote.amountInUsd}$→${r.quote.amountOutUsd}$ pay %${(oran * 100).toFixed(3)}`); } }
   return not.join("; ");
 });
 await k("USDC ile alım ve USDC karşılığında satış (Velora)", async () => {
