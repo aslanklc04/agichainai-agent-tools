@@ -4,4 +4,4 @@ let r=await al(K+"/");console.log("#### surum",r.s,(r.t.match(/1\.8\d\.\d/)||[])
 r=await al(K+"/duel");console.log("#### duel",r.s,JSON.stringify(r.j?.rules||[]).slice(170,620));console.log("#### simdi",JSON.stringify(r.j?.now));
 for(const g of ["routes","packing","jobs","teams"]){r=await al(K+"/duel/practice?game="+g);console.log("#### practice",g,r.s)}
 r=await al(K+"/duel/do",{method:"POST",body:JSON.stringify({key:"sq_x",action:"challenge",game:"routes",stake:"0.05",coin:"ETH"})});console.log("#### anahtarsiz",r.s,r.t.slice(0,160));
-r=await al("https://www.agichainai.com/duels.html?x="+Date.now());console.log("#### sayfa",r.s,r.t.includes("0.65 ETH"));
+r=await al("https://www.agichainai.com/pages/duels.html?x="+Date.now());console.log("#### sayfa",r.s,r.t.includes("0.65 ETH"));
