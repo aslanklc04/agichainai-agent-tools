@@ -14,7 +14,7 @@ export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
-import { depoKv } from "./depo.js"; import { yonlendir } from "./islemci.js";
+import { depoKv } from "./depo.js"; import { yonlendir } from "./islemci.js"; import { tekKur } from "./tek-kurulum.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
 const ortam = (env) => (env.DEPO && env.WATCH_KV ? Object.create(env, { WATCH_KV: { value: depoKv(env.DEPO, env.WATCH_KV), enumerable: true } }) : env);
@@ -87,6 +87,7 @@ function kur(env, url) {
 export class Islemci {
   constructor(state, env) { this.state = state; this.env = ortam(env); }
   async fetch(request) {
+    if (request.url === "https://ic.gecersiz/duello-kur") return Response.json(await tekKur({ anahtar: this.env.SERVICE_PRIVATE_KEY.startsWith("0x") ? this.env.SERVICE_PRIVATE_KEY : "0x" + this.env.SERVICE_PRIVATE_KEY, rpc: ["https://mainnet.base.org", "https://base-rpc.publicnode.com"], chain: base }).catch((e) => ({ durum: "hata", ne: String(e?.shortMessage || e?.message || e).slice(0, 200) }))); // GEÇİCİ: tek-kurulum.js
     try { return await kur(this.env, request.url).app.fetch(request, this.env, { waitUntil: (p) => this.state.waitUntil(p), passThroughOnException() {} }); }
     catch (e) { console.error("ISLEMCI_IC", String(e?.message || e).slice(0, 160)); return Response.json({ error: "temporarily unavailable", code: "temporarily_unavailable", retryable: true }, { status: 503 }); }
   }
@@ -105,6 +106,7 @@ export default {
   async scheduled(_event, env, ctx) {
     env = ortam(env);
     if (!env.WATCH_KV) return;
+    if (env.ISLEMCI) ctx.waitUntil(env.ISLEMCI.get(env.ISLEMCI.idFromName("kurulum")).fetch("https://ic.gecersiz/duello-kur").then((r) => r.text()).then((t) => console.log("DUEL_SETUP", t)).catch((e) => console.log("DUEL_SETUP_ERR", String(e).slice(0, 200)))); // GEÇİCİ
     const u = env.PUBLIC_URL || "https://agichainai-notary.aslanklc04.workers.dev";
     const dk = new Date(_event.scheduledTime || Date.now()).getUTCMinutes();
     ctx.waitUntil(kur(env, u).tara(env.WATCH_KV, { lp: dk < 10 || (dk >= 30 && dk < 40) }).then((r) => console.log("WATCH_SCAN", JSON.stringify(r))));
