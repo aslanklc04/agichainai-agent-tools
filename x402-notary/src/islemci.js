@@ -1,6 +1,6 @@
 // Ağır istekler (28 Aralık 2026): sıradan Worker isteği ücretsiz planda 10 ms işlemci süresiyle sınırlı, Durable Object isteği 30 saniyeyle.
 // Zincir okuyan ya da büyük dizinde arayan istek aynı uygulamayla burada çalışır. Nesne hiçbir şey saklamaz.
-const AGIR = /^\/(swap(\/guarded)?|sol\/.+|lost-sol|ask|find|quick\/.+|token-check\/lite|agent-check\/lite|exit-check\/lite|tx-check\/lite|verify-seller\/lite|agi\/(join|status\/.+)|hold\/.+|borrow\/(quote|health)|route|route\/.+|registry(\/.+)?|market|sellers|mcp-ready\/check|x402-test\/check|contest\/(check|enter)|duel\/(do|check|problem|practice)|help(\/api)?|mcp|a2a|pass\/.+|receipt\/.+|shop\/order\/.+|pay\/(start|confirm))$/;
+const AGIR = /^\/(swap(\/guarded)?|sol\/.+|lost-sol|ask|find|quick\/.+|token-check\/lite|agent-check\/lite|exit-check\/lite|tx-check\/lite|verify-seller\/lite|agi\/(join|status\/.+)|hold\/.+|borrow\/(quote|health)|route|route\/.+|registry(\/.+)?|market|sellers|mcp-ready\/check|x402-test\/check|contest\/(check|enter)|duel(\/(do|check|problem|practice))?|help(\/api)?|mcp|a2a|pass\/.+|receipt\/.+|shop\/order\/.+|pay\/(start|confirm))$/;
 const ODEME = ["PAYMENT-SIGNATURE", "X-PAYMENT", "AGI-HOLDER", "TRADER-PASS", "AGI-KEY"];
 const DIZIN = /^\/(ask|find|market|quick\/find|mcp|a2a|social\/.+)$/;
 export function agirMi(r) {

@@ -73,6 +73,7 @@ function kur(env, url) {
     yukleme: env.TOPUP === "on", bitcoinPayTo: env.BTC_PAY_TO || null, // prepaid balance in BTC/ETH/SOL/USDC/USDT (src/kasa.js)
     solanaRpc: /^https:\/\//.test(env.SOLANA_RPC_URL || "") ? env.SOLANA_RPC_URL : null, // secret: our own Solana server; opens Solana top-ups
     solanaPayTo: env.SOLANA_PAY_TO || null, // Solana address for USDC x402 payments; unset = Base only
+    duelloFabrika: env.DUEL_FACTORY || null, // DuelFactory on Base (duel-contracts/); unset until it is deployed
     bond: env.BOND_ADDRESS || null, // VerdictBond contract on Base; unset until it is deployed
     bondMaxAgi: env.BOND_MAX_AGI || "50000",
     toolManifests: TOOL_MANIFESTS,
