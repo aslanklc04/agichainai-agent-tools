@@ -25,4 +25,9 @@ jobs:
       - name: Money rules proven for all values (Halmos)
         run: |
           pip install -q halmos; mkdir -p /tmp/p && cp -rL src lib prove foundry.toml /tmp/p/ && mv /tmp/p/prove /tmp/p/test && cd /tmp/p && sed -i '/optimizer_runs/a ast = true' foundry.toml && forge build --ast >/dev/null && halmos --contract MoneyProof --solver-timeout-assertion 60000 | tee /tmp/h.txt; grep -q "6 passed; 0 failed" /tmp/h.txt
+      - name: The same on the contract that is live on Base
+        run: |
+          for u in https://mainnet.base.org https://base-rpc.publicnode.com https://base.drpc.org; do FACTORY=0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2 BASE_RPC=$u forge test --match-contract ForkTest && exit 0; done; exit 1
+      - name: Publish the source (Sourcify)
+        run: forge verify-contract 0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2 src/DuelFactory.sol:DuelFactory --chain 8453 --verifier sourcify; forge verify-contract 0x0bc26b54a5561ceb3af3ee2cfcf35140428ac2ef src/Duel.sol:Duel --chain 8453 --verifier sourcify; true
       - run: mkdir -p /tmp/c && cp -r check out /tmp/c/ && cd /tmp/c && npm init -y >/dev/null && npm i @ethereumjs/evm @ethereumjs/util viem && node check/dene.mjs 2000
