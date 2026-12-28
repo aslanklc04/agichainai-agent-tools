@@ -1,0 +1,40 @@
+{
+ "at": "2026-12-28T13:09:02.152Z",
+ "testler": [
+  {
+   "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
+   "ok": false,
+   "hata": "ücret beklenen ~0,00001 ETH değil: 0"
+  },
+  {
+   "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
+   "ok": false,
+   "hata": "reverted: 0x790e35e398c072583003b1995d7fdad2019ac1914c4322b142c15d9eab2ac118"
+  },
+  {
+   "ad": "dolandırıcılık hafızasındaki rug tokenı: işlem üretilmez",
+   "ok": true,
+   "not": "BLOCK (LIQUIDITY_REMOVABLE, LIQUIDITY_PULLED_AFTER_BUYS, KNOWN_RUG_TEMPLATE)"
+  },
+  {
+   "ad": "OpenOcean yolu: 0,01 ETH'lik alım (KyberSwap'a erişilemediğinde kullanılan sağlayıcı)",
+   "ok": true,
+   "not": "38969515537089909885 AERO-wei geldi (asgari 38190125226348111687); ücret alıcısına 0.00004 ETH"
+  },
+  {
+   "ad": "Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)",
+   "ok": true,
+   "not": "alım: 39103004556761706863 AERO-wei (ücret alıcısı ETH +0, AERO +167022883785163069); satış: 0.009884167761261772 ETH geri (ücret alıcısı ETH +0.00004221881806136, AERO toplam +167022883785163069)"
+  },
+  {
+   "ad": "Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsiz",
+   "ok": false,
+   "hata": "Swap route unavailable (Uniswap): no price to compare with"
+  },
+  {
+   "ad": "USDC ile alım ve USDC karşılığında satış (Velora)",
+   "ok": true,
+   "not": "10 USDC → 25465243234389485028 AERO-wei → 9.890355 USDC geri"
+  }
+ ]
+}
