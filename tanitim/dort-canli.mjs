@@ -1,11 +1,22 @@
-// Yedek takas yolları: sağlayıcının ham cevabı (para yok).
-const U="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",A="0x940181a94A35A4569E4529A3CDfB74e38FD98631",W="0x4200000000000000000000000000000000000011",F="0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
-const g=async(ad,u,i)=>{try{const r=await fetch(u,i);const t=await r.text();console.log("####",ad,r.status,t.replace(/0x[0-9a-f]{200,}/g,"0x…").slice(0,900));return JSON.parse(t)}catch(e){console.log("####",ad,"hata",e.message)}};
-for(const id of ["agichainai-guarded-swap",""]){const h=id?{"x-client-id":id}:{};const q=`tokenIn=${U}&tokenOut=${A}&amountIn=20000000`;
-const k=await g("kyber "+id,`https://aggregator-api.kyberswap.com/base/api/v1/routes?${q}`,{headers:h});
-const k2=await g("kyber ücretli "+id,`https://aggregator-api.kyberswap.com/base/api/v1/routes?${q}&feeAmount=50&chargeFeeBy=currency_out&isInBps=true&feeReceiver=${F}`,{headers:h});
-if(k2?.data?.routeSummary)await g("kyber build "+id,`https://aggregator-api.kyberswap.com/base/api/v1/route/build`,{method:"POST",headers:{...h,"content-type":"application/json"},body:JSON.stringify({routeSummary:k2.data.routeSummary,sender:W,recipient:W,slippageTolerance:100,source:id||undefined})});}
-await g("openocean",`https://open-api.openocean.finance/v4/base/swap?inTokenAddress=${U}&outTokenAddress=${A}&amountDecimals=20000000&gasPriceDecimals=10000000&slippage=1&account=${W}&referrer=${F}&referrerFee=0.5`,{});
+// Son ürünlerin canlı denemesi: para ve imza yok, cüzdan adresi yazdırılmaz.
+const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check","content-type":"application/json"},W="0x000000000000000000000000000000000a11ce01",SW="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";let kotu=0;
+const al=async(y,b,h={})=>{const t=Date.now(),r=await fetch(K+y,{method:b?"POST":"GET",headers:{...UA,...h},...(b?{body:JSON.stringify(b)}:{})}),x=await r.text();let j={};try{j=JSON.parse(x)}catch{}return{s:r.status,j,ms:Date.now()-t}};
+const bak=(ad,ok,not="")=>{if(!ok)kotu++;console.log("####",ok?"OK  ":"KÖTÜ",ad,not)};
+const rpc=async(m,p)=>{for(const u of ["https://mainnet.base.org","https://base-rpc.publicnode.com","https://base.drpc.org"]){try{const j=await(await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})})).json();if(j.result!==undefined||/revert/i.test(j.error?.message))return j}catch{}}return{}};
+let r=await al("/lost-sol?wallet="+SW);bak("Kayıp SOL tarama",r.s===200&&r.j.found,`${r.j.lockedSol} SOL, pay %${r.j.ourSharePercent}, ${r.ms}ms`);
+r=await al("/lost-sol",{wallet:SW});bak("Kayıp SOL geri alma işlemi",r.s===200&&"transactions" in r.j,`${r.j.transactions?.length} hazır${r.j.notOffered?", verilmeyen "+r.j.notOffered.count+": "+r.j.notOffered.reason:""}`);
+for(const [sell,buy,amount] of [["ETH","USDC","0.01"],["ETH","AERO","0.01"],["ETH","DEGEN","0.01"]])for(const provider of [undefined,"uniswap"]){r=await al("/swap",{sell,buy,amount,wallet:W,...(provider?{provider}:{})});const t=r.j.transaction;let g={};if(t)g=await rpc("eth_call",[{from:W,to:t.to,data:t.data,value:"0x"+BigInt(t.value).toString(16)},"latest",{[W]:{balance:"0xde0b6b3a7640000"}}]);bak(`Takas ${sell}→${buy} ${provider||"ana yol"}`,!!t&&g.result!==undefined,`${r.j.decision||r.j.error}, ağ denemesi ${g.result!==undefined?"geçti":JSON.stringify(g.error||"").slice(0,120)}, ${r.ms}ms`)}
+r=await al("/swap",{sell:"USDC",buy:"ETH",amount:"50",wallet:W});bak("Takas USDC→ETH",!!r.j.transaction&&!!r.j.approval,r.j.youGetAbout+" ETH");
+r=await al("/agi/trader");bak("AGI Trader rehberi",r.s===200&&!!r.j.costToday,`bugün ~${r.j.costToday?.aboutUsdc} USDC`);
+r=await al("/agi/join",{from:W,payWith:"ETH",for:"trader"});bak("AGI alım işlemi",r.j.transactions?.length>0,`${r.j.youPayAbout}, fiyat etkisi %${r.j.priceImpactPct}`);
+r=await al("/trader-pass/plans");bak("Paket listesi",r.j.plans?.length===5,r.j.plans?.map(p=>p.priceUsdc+":"+(p.placesLeft??"-")).join(" "));
+for(const [y,u] of [["/bot-seatbelt",5],["/trader-pass",15],["/trader-pass/half-year",100],["/trader-pass/year",250],["/trader-pass/desk",500],["/trader-pass/builder",1000]]){r=await al(y,{wallets:[W],ownerApproved:true});bak("Ödeme ekranı "+y,r.s===402&&r.j.accepts?.length===2&&r.j.accepts.every(a=>Number(a.amount)===u*1e6),u+" USDC, Base ve Solana")}
+r=await al("/sealed-key?t="+Date.now());bak("Bot Emniyet Kemeri dosyası açılıyor",r.j.botSeatbelt?.length===3&&r.j.botSeatbelt[1].sha256.startsWith("442fac3d"));
+r=await al("/bot-seatbelt/mine");bak("Parasız dosya verilmiyor",r.s===402&&!r.j.files);
+r=await al("/swap",{sell:"ETH",buy:"USDC",amount:"0.01",wallet:W,yourFeePct:1,yourFeeTo:W});bak("Lisanssız kendi payı reddediliyor",r.j.code==="builder_only");
+r=await al("/social/skills");bak("Beceri rafı",r.j.total===9&&r.j.ours?.length===1,`${r.j.total} beceri, başka satıcı ${r.j.forSale?.length}`);
+for(const y of ["skills","lost-sol","trading-bot-checks"]){const x=await fetch("https://www.agichainai.com/pages/"+y+".html");bak("Sayfa "+y,x.status===200)}
+r=await al("/ask?need=swap%20tokens%20safely%20on%20base");bak("/ask",r.s===200,r.ms+"ms")
 
 {let ok=0,n=0,ne={};for(let i=0;i<8;i++)for(const [sell,buy,amount] of [["ETH","AERO","0.01"],["ETH","BRETT","0.02"],["ETH","DEGEN","0.05"],["ETH","USDC","0.1"]]){r=await al("/swap",{sell,buy,amount,wallet:W});const t=r.j.transaction;if(!t){ne[(r.j.code||r.j.decision||r.s)+""]=(ne[(r.j.code||r.j.decision||r.s)+""]||0)+1;continue}n++;const g=await rpc("eth_call",[{from:W,to:t.to,data:t.data,value:"0x"+BigInt(t.value).toString(16)},"latest",{[W]:{balance:"0x56bc75e2d63100000"}}]);if(g.result!==undefined)ok++;else ne["geri "+buy]=(ne["geri "+buy]||0)+1}bak("Takas canlı tekrar",n>=28&&ok/n>=0.95,`${ok}/${n} geçti ${JSON.stringify(ne)}`)}
 r=await al("/duel");bak("Düello",r.s===200&&r.j.contract?.address==="0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2",JSON.stringify(r.j.now));
