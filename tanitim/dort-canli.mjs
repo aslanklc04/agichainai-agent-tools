@@ -1,3 +1,6 @@
-// Takas cevabının tam biçimi (beceri yazımı için; imza yok).
+// Beceri rafı + yönlendirici adreslerinin zincirde sözleşme olduğu kontrolü.
 const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check","content-type":"application/json"},W="0x4200000000000000000000000000000000000011";
-for(const g of [{sell:"USDC",buy:"AERO",amount:"20"},{sell:"ETH",buy:"AERO",amount:"0.01"}]){const j=await(await fetch(K+"/swap",{method:"POST",headers:UA,body:JSON.stringify({...g,wallet:W})})).json();console.log("####",JSON.stringify(j).replace(/0x[0-9a-f]{300,}/g,"0x…uzun").slice(0,3500));}
+const i=await(await fetch(K+"/.well-known/agent-skills/index.json",{headers:UA})).json();console.log("####",i.skills?.map(s=>s.name).join(","));
+const s=await fetch("https://agichainai.com/.well-known/agent-skills/safe-swap/SKILL.md");console.log("#### site",s.status);
+for(const a of ["0x6A000F20005980200259B80c5102003040001068","0x6131B5fae19EA4f9D964eAc0408E4408b66337b5","0x6352a56caadC4F1E25CD6c75970Fa768A3304e64"]){const r=await(await fetch("https://mainnet.base.org",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_getCode",params:[a,"latest"]})})).json();console.log("####",a,(r.result||"").length);}
+for(const provider of ["velora","kyberswap","openocean"]){const j=await(await fetch(K+"/swap",{method:"POST",headers:UA,body:JSON.stringify({sell:"USDC",buy:"AERO",amount:"20",wallet:W,provider})})).json();console.log("####",provider,j.decision,j.transaction?.to,"0x"+(j.approval?.data||"").slice(34,74),j.quote?.route,j.error||"");}
