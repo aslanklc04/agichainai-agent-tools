@@ -2,7 +2,7 @@
 // izin veriyorsa en iyi rota (KyberSwap toplayıcısı) ile imzaya hazır işlem döner. Tehlikeli tokenda işlem HİÇ ÜRETİLMEZ.
 // Saklamasız: biz hiçbir şey imzalamayız ya da göndermeyiz; işlemi ajanın kendi cüzdanı imzalar.
 // Ücret: KyberSwap'ın yerleşik entegratör ücreti (bps), ETH cinsinden, işlem içinde ve yanıtta açıkça yazılı.
-import { getAddress, encodeFunctionData, parseAbi } from "viem";
+import { getAddress, encodeFunctionData, parseAbi, encodePacked } from "viem";
 
 export const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 // Ödeme/karşılık varlığı (Base). USDT Base'de köprülenmiş sürümdür (Tether'in doğrudan çıkardığı değil).
@@ -54,7 +54,7 @@ async function kyberTek(yol, init = {}, fetchFn = fetch) {
  * @param p { token, side: "buy"|"sell", amount (wei, string), taker, slippageBps?, acceptRisk?, feeReceiver }
  * @param kontrolEt async (token) => Token Check v2 sonucu
  */
-export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
+export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch, fiyat }) {
   const token = getAddress(p.token), taker = getAddress(p.taker);
   const yon = p.side === "sell" ? "sell" : "buy";
   const miktar = BigInt(p.amount);
@@ -67,7 +67,7 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   const ucret = Number.isInteger(p.feeBps) && p.feeBps >= 0 && p.feeBps <= 100 ? p.feeBps : KURAL.ucretBps; p = { ...p, ucret };
   // Kontrol ve rota aynı anda başlar (26 Ara: sıralı yapınca ~9 sn sürüyordu). Karar olumsuzsa rota kullanılmaz ve geri verilmez.
   const tokenIn = yon === "buy" ? karsilik.adres : token, tokenOut = yon === "buy" ? token : karsilik.adres;
-  const rotaSozu = rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn }).then((r) => ({ r }), (e) => ({ e }));
+  const rotaSozu = rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn, fiyat }).then((r) => ({ r }), (e) => ({ e }));
   const kontrol = await kontrolEt(token);
   const k = karar(kontrol, { kabulRisk: p.acceptRisk === true || p.acceptRisk === "true" });
   const ozet = { verdict: kontrol.verdict, score: kontrol.score, risks: (kontrol.risks || []).filter((r) => r.level !== "info").map((r) => ({ level: r.level, code: r.code })), age: kontrol.age || null };
@@ -102,10 +102,10 @@ export async function korumaliTakas(p, { okur, kontrolEt, fetchFn = fetch }) {
   };
 }
 
-/** Sıra: Velora (canlıda çalışan) → KyberSwap → OpenOcean. Son ikisi Cloudflare Worker trafiğini 403 ile reddediyor (19 Ara); yalnız Velora cevap vermezse denenir. */
-async function rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn }) {
-  let sonHata = null; for (const sg of ["kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["velora", "kyberswap", "openocean"]) {
-    try { return sg === "kyberswap" ? await kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) : sg === "velora" ? await veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }) : await openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }); }
+/** Sıra: Velora → kendi Uniswap yolumuz (28 Ara; dış hizmete bağlı değil) → KyberSwap → OpenOcean. Son ikisi Cloudflare Worker trafiğini 403 ile reddediyor (19 Ara); yalnız Velora cevap vermezse denenir. */
+async function rotaBul({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, okur, fetchFn, fiyat }) {
+  let sonHata = null; for (const sg of ["uniswap", "kyberswap", "velora", "openocean"].includes(p.provider) ? [p.provider] : ["velora", "uniswap", "kyberswap", "openocean"]) {
+    try { return sg === "uniswap" ? await uniswapRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fiyat }) : sg === "kyberswap" ? await kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetchFn }) : sg === "velora" ? await veloraRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }) : await openOceanRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fetchFn }); }
     catch (e) { sonHata ||= e; if (!e.rota && !/abort|timeout|fetch/i.test(String(e.name) + e.message)) throw e; }
   }
   throw sonHata.rota ? sonHata : Object.assign(new Error("Swap route unavailable: the route service did not answer"), { rota: true });
@@ -117,6 +117,22 @@ async function kyberRota({ tokenIn, tokenOut, miktar, yon, kayma, taker, p, fetc
   const rs = rota.routeSummary;
   const b = await kyber("/route/build", { method: "POST", body: JSON.stringify({ routeSummary: rs, sender: taker, recipient: taker, slippageTolerance: kayma, source: ISTEMCI }) }, fetchFn);
   return { ad: "KyberSwap aggregator", to: b.routerAddress, data: b.data, value: String(b.transactionValue ?? (tokenIn === NATIVE ? miktar : 0n)), amountIn: b.amountIn, amountOut: b.amountOut, minOut: null, gas: b.gas, gasUsd: b.gasUsd ?? rs.gasUsd ?? null, amountInUsd: rs.amountInUsd ?? null, amountOutUsd: rs.amountOutUsd ?? null, etki: rs.amountInUsd && rs.amountOutUsd ? 1 - Number(rs.amountOutUsd) / Number(rs.amountInUsd) : null, ucretCinsi: "the ETH/stablecoin side of the trade", ucretNotu: "Taken inside the swap by the KyberSwap router." };
+}
+
+// Yedek yol: fiyat ve işlem doğrudan Uniswap V3 sözleşmelerinden. Pay, SwapRouter02'nin kendi "WithFee" çağrısıyla çıkan paradan alınır.
+const UNI = { router: "0x2626664c2603336E57B271c5C0b26F421741e481", sorucu: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a", weth: "0x4200000000000000000000000000000000000006", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", kendi: "0x0000000000000000000000000000000000000002", kademe: [100, 500, 3000, 10000], azamiFark: 0.1 };
+const UQ = parseAbi(["function quoteExactInput(bytes path, uint256 amountIn) returns (uint256 amountOut, uint160[], uint32[], uint256)"]), UR = parseAbi(["function multicall(uint256 deadline, bytes[] data) payable returns (bytes[])", "function exactInput((bytes path, address recipient, uint256 amountIn, uint256 amountOutMinimum)) payable returns (uint256)", "function unwrapWETH9(uint256 amountMinimum, address recipient) payable", "function unwrapWETH9WithFee(uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient) payable", "function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient) payable"]);
+async function uniswapRota({ tokenIn, tokenOut, miktar, kayma, taker, p, okur, fiyat, simdi = Date.now() }) {
+  const rh = (m) => Object.assign(new Error("Swap route unavailable (Uniswap): " + m), { rota: true }), g = tokenIn === NATIVE ? UNI.weth : tokenIn, c = tokenOut === NATIVE ? UNI.weth : tokenOut, ayni = (a, b) => a.toLowerCase() === b.toLowerCase(); if (!fiyat) throw rh("no price to compare with"); if (ayni(g, c)) throw rh("same asset");
+  const buyuk = (x) => x === g ? tokenIn === NATIVE || Object.values(KARSILIK).some((k) => ayni(k.adres, x)) : tokenOut === NATIVE || Object.values(KARSILIK).some((k) => ayni(k.adres, x)), yol = (...a) => encodePacked(a.map((_, i) => (i % 2 ? "uint24" : "address")), a);
+  const adaylar = [...UNI.kademe.map((u) => yol(g, u, c)), ...[UNI.weth, UNI.usdc].filter((o) => !ayni(o, g) && !ayni(o, c)).flatMap((o) => UNI.kademe.map((u) => (buyuk(g) ? yol(g, 500, o, u, c) : yol(g, u, o, 500, c))))];
+  const [T, fg, fc, dg, dc] = await Promise.all([okur.multicall({ contracts: adaylar.map((y) => ({ address: UNI.sorucu, abi: UQ, functionName: "quoteExactInput", args: [y, miktar] })), allowFailure: true }), fiyat(g).catch(() => null), fiyat(c).catch(() => null), ...[g, c].map((t) => okur.readContract({ address: t, abi: ERC20, functionName: "decimals" }))]);
+  let en = null; T.forEach((t, i) => { const m = t.status === "success" ? BigInt(t.result[0]) : 0n; if (m > 0n && (!en || m > en.m)) en = { m, y: adaylar[i] }; }); if (!en) throw rh("no pool for this pair"); if (!(fg > 0) || !(fc > 0)) throw rh("no price to compare with");
+  // Bayat ya da sığ havuza karşı: çıkan para, bütün borsalardaki en derin havuzun fiyatıyla karşılaştırılır.
+  const net = (x) => (x * BigInt(10000 - p.ucret)) / 10000n, girenUsd = (Number(miktar) / 10 ** Number(dg)) * fg, cikanUsd = (Number(net(en.m)) / 10 ** Number(dc)) * fc, etki = 1 - cikanUsd / girenUsd; if (etki > UNI.azamiFark) throw rh(`its price is ${(etki * 100).toFixed(0)}% worse than the market`);
+  const brut = (en.m * BigInt(10000 - kayma)) / 10000n, eth = tokenOut === NATIVE, ucretli = p.ucret > 0, son = BigInt(Math.floor(simdi / 1000) + 300), k = (functionName, args) => encodeFunctionData({ abi: UR, functionName, args });
+  const L = [k("exactInput", [{ path: en.y, recipient: ucretli || eth ? UNI.kendi : taker, amountIn: miktar, amountOutMinimum: brut }])]; if (eth) L.push(ucretli ? k("unwrapWETH9WithFee", [brut, taker, BigInt(p.ucret), p.feeReceiver]) : k("unwrapWETH9", [brut, taker])); else if (ucretli) L.push(k("sweepTokenWithFee", [c, brut, taker, BigInt(p.ucret), p.feeReceiver]));
+  return { ad: "Uniswap V3", to: UNI.router, data: k("multicall", [son, L]), value: tokenIn === NATIVE ? miktar.toString() : "0", amountIn: miktar.toString(), amountOut: net(en.m).toString(), minOut: net(brut).toString(), gas: null, gasUsd: null, amountInUsd: girenUsd.toFixed(2), amountOutUsd: cikanUsd.toFixed(2), etki, ucretCinsi: "the token you receive", ucretNotu: ucretli ? "Taken inside the swap by the Uniswap router and sent directly to the fee receiver." : "No fee." };
 }
 
 const OO = "https://open-api.openocean.finance/v4/base/swap";

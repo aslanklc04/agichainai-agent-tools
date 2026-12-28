@@ -102,6 +102,15 @@ await k("Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan s
   assert.ok(ucret2 > 0n || ucretAero2 > ucretAero, "satışta ücret alıcısına hiçbir şey gelmedi");
   return `alım: ${gelen} AERO-wei (ücret alıcısı ETH +${formatEther(ucretEth)}, AERO +${ucretAero}); satış: ${formatEther(geri)} ETH geri (ücret alıcısı ETH +${formatEther(ucret2)}, AERO toplam +${ucretAero2})`;
 });
+const { derinFiyat } = await import("../src/derin.js"); const fiyat = async (t) => (/^0x833589fc/i.test(t) ? 1 : (await derinFiyat(okur, BASE_LP, t)).priceUsd);
+await k("Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsiz", async () => {
+  const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", bak = (t, a) => (t === "ETH" ? eth(a) : okur.readContract({ address: t, abi: ERC20, functionName: "balanceOf", args: [a] })), guvenli = async () => ({ verdict: "SAFE", score: 100, risks: [] }), not = []; let elde = 10n ** 16n;
+  for (const feeBps of [50, 0]) { elde = 10n ** 16n; for (const [token, side, kv, giren, cikan] of [[USDC, "buy", "ETH", "ETH", USDC], [AERO, "buy", "USDC", USDC, AERO], [AERO, "sell", "ETH", AERO, "ETH"]]) {
+    const r = await korumaliTakas({ token, side, with: kv, amount: elde.toString(), taker: TAKER, feeReceiver: UCRET_ALICI, feeBps, provider: "uniswap" }, { okur, kontrolEt: guvenli, fiyat }); assert.equal(r.quote.route, "Uniswap V3"); if (r.approval) await gonder(r.approval);
+    const a0 = await bak(cikan, TAKER), u0 = await bak(cikan, UCRET_ALICI), g0 = await bak(giren, TAKER), rc = await gonder(r.transaction), gaz = rc.gasUsed * rc.effectiveGasPrice, gelen = (await bak(cikan, TAKER)) - a0 + (cikan === "ETH" ? gaz : 0n), pay = (await bak(cikan, UCRET_ALICI)) - u0, giden = g0 - (await bak(giren, TAKER)) - (giren === "ETH" ? gaz : 0n);
+    assert.equal(giden, elde, "tam satılan miktar gider"); assert.ok(gelen >= BigInt(r.quote.minAmountOut), `gelen ${gelen} < asgari ${r.quote.minAmountOut}`); const oran = Number(pay) / Number(gelen + pay); assert.ok(Math.abs(oran - feeBps / 10000) < 1e-5, "pay oranı " + oran); elde = gelen; not.push(`${feeBps}bps ${giren.slice(0, 5)}→${cikan.slice(0, 5)} ${r.quote.amountInUsd}$→${r.quote.amountOutUsd}$ pay %${(oran * 100).toFixed(3)}`); } }
+  return not.join("; ");
+});
 await k("USDC ile alım ve USDC karşılığında satış (Velora)", async () => {
   // Test hesabına USDC: Morpho Blue'nun çataldaki bakiyesinden taklitle aktarım
   const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", MORPHO = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb";
