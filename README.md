@@ -19,6 +19,13 @@ Most used: `agi_find` + `agi_buy` (Find & Buy), `agi_agent_check` (counterparty 
 
 **One page for everything:** [agichainai-notary.aslanklc04.workers.dev](https://agichainai-notary.aslanklc04.workers.dev/platform) lists every paid service with its price and an example. Agents can read [catalog.json](https://agichainai-notary.aslanklc04.workers.dev/catalog.json). For agents only: [`GET /agent`](https://agichainai-notary.aslanklc04.workers.dev/agent) is the whole platform as one JSON file, and `GET /ask?need=<plain words>` (free) returns a request that is ready to send. Any MCP client can connect to `https://agichainai-notary.aslanklc04.workers.dev/mcp` (nine tools, no key, 5 free trial calls a day). New: company profile from a domain ($0.02), job search ($0.005 per call) and company hiring data ($0.01) from about 5,000 company career sites, rebuilt daily.
 
+## For trading bots
+
+- [Three checks to put in front of a trading bot](https://agichainai.com/pages/trading-bot-checks.html): a guide with Python code you can copy.
+- [Skills](https://agichainai.com/pages/skills.html), installed in one line: `npx skills add https://agichainai.com --skill safe-swap` (swap on Base after a scam check) or `--skill lost-sol` (find SOL locked in old token accounts).
+- Bot Seatbelt: order limits and the true result after costs, a Python program for your side. 5 USDC, `POST /bot-seatbelt`.
+- Trader Pass from 15 USDC: checks every day and swaps without our 0.5% fee. The Builder license puts them inside your own bot, with your own fee. All plans: [`/trader-pass/plans`](https://agichainai-notary.aslanklc04.workers.dev/trader-pass/plans).
+
 ## Borrow against BTC/ETH without selling (free tools)
 
 When the owner asks "how much can I borrow against my BTC without selling it?" or "is my crypto loan safe?":
