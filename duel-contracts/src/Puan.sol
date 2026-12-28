@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
-/// Scores for the four duel games. Pure arithmetic: problem from the seed, score from the answer.
+/// Scores for the six duel games. Pure arithmetic: problem from the seed, score from the answer.
 /// Answers are bytes: one byte per number; 0 separates routes and machines.
 library Puan {
     error Bad();
@@ -15,9 +15,11 @@ library Puan {
         if (game == 1) return (packing(seed, a), false);
         if (game == 2) return (jobs(seed, a), true);
         if (game == 3) return (teams(seed, a), false);
+        if (game == 4) return (balance(seed, a), true);
+        if (game == 5) return (seating(seed, a), true);
         revert Bad();
     }
-    function lowerWins(uint8 game) internal pure returns (bool) { return game == 0 || game == 2; }
+    function lowerWins(uint8 game) internal pure returns (bool) { return game == 0 || game == 2 || game > 3; }
     function routes(bytes32 seed, bytes calldata a) internal pure returns (uint256 m) {
         uint256[] memory c = new uint256[](2); uint256[] memory x = new uint256[](81); uint256[] memory y = new uint256[](81); uint256[] memory l = new uint256[](81);
         x[0] = 5000; y[0] = 5000;
@@ -65,6 +67,29 @@ library Puan {
             if (n & 15 == 0) w = uint256(keccak256(abi.encodePacked(seed, n >> 4)));
             uint256 r = w & 0xffff; w >>= 16; n++;
             if (r % 5 == 0 && mi != (mask >> j & 1)) v = v + (r / 5) % 140 - 40;
+        } } }
+    }
+    /// 100 numbers of 120 bits; the list is one side, all others are the other side. Score: difference of the two sums.
+    function balance(bytes32 seed, bytes calldata a) internal pure returns (uint256) {
+        uint256 mask; uint256 x; uint256 y; if (a.length > 100) revert Bad();
+        for (uint256 i = 0; i < a.length; i++) { uint256 k = uint8(a[i]); if (k == 0 || k > 100 || mask >> k & 1 == 1) revert Bad(); mask |= 1 << k; }
+        for (uint256 i = 0; i < 50; i++) {
+            uint256 w = uint256(keccak256(abi.encodePacked(seed, i))); uint256 u = w & ((1 << 120) - 1); uint256 v = (w >> 128) & ((1 << 120) - 1);
+            if (mask >> (2 * i + 1) & 1 == 1) x += u; else y += u;
+            if (mask >> (2 * i + 2) & 1 == 1) x += v; else y += v;
+        }
+        return x > y ? x - y : y - x;
+    }
+    /// 60 teams and 60 rooms. a[i] is the room of team i + 1. Score: contacts of each pair of teams times the way between their rooms.
+    function seating(bytes32 seed, bytes calldata a) internal pure returns (uint256 s) {
+        uint256[] memory c = new uint256[](2); uint256[] memory x = new uint256[](60); uint256[] memory y = new uint256[](60); uint256 mask;
+        if (a.length != 60) revert Bad();
+        for (uint256 i = 0; i < 60; i++) { uint256 k = uint8(a[i]); if (k == 0 || k > 60 || mask >> k & 1 == 1) revert Bad(); mask |= 1 << k; x[i] = _n(seed, 2 * k - 2, c) % 101; y[i] = _n(seed, 2 * k - 1, c) % 101; }
+        uint256 n = 128; uint256 w;
+        unchecked { for (uint256 i = 0; i < 59; i++) { uint256 xi = x[i]; uint256 yi = y[i]; for (uint256 j = i + 1; j < 60; j++) {
+            if (n & 15 == 0) w = uint256(keccak256(abi.encodePacked(seed, n >> 4)));
+            uint256 f = (w & 0xffff) % 10; w >>= 16; n++;
+            if (f != 0) { uint256 xj = x[j]; uint256 yj = y[j]; s += f * ((xi > xj ? xi - xj : xj - xi) + (yi > yj ? yi - yj : yj - yi)); }
         } } }
     }
     function _sqrt(uint256 a) private pure returns (uint256 r) { if (a == 0) return 0; r = 1 << 15; unchecked { for (uint256 i = 0; i < 20; i++) { uint256 q = (r + a / r) >> 1; if (q == r) break; if (q > r && i > 0) break; r = q; } while (r * r > a) r--; while ((r + 1) * (r + 1) <= a) r++; } }

@@ -15,11 +15,20 @@ import {Puan} from "./Puan.sol";
 ///  Reveal   Both open their answer. The contract scores it. An answer that is missing or breaks the rules counts as none.
 ///  Done     Better score wins. Same score, or no valid answer at all: stakes go back, no fee.
 ///           Only one valid answer: that player wins.
+///
+/// Each player names a payout address when paying. Everything that comes back goes there and nowhere else, so a wallet key
+/// that is stolen during the duel cannot take the money.
+///
+/// Fast duel: secrets and answer hashes within FAST. Who hands in no hash in time pays RUNAWAY_PERCENT of the stake to an opponent
+/// with a valid answer and gets the rest back; there is no fee. So a blocked network can never cost more than that.
+/// The time to open an answer is always STEP, because the whole stake depends on it.
 contract Duel {
     enum Phase { None, Open, Secrets, Solve, Reveal, Done }
 
-    /// Longer than the 12 hours that a censored transaction needs at most through Ethereum.
-    uint256 public constant STEP = 24 hours;
+    /// Much longer than the 12 hours that a censored transaction needs at most through Ethereum.
+    uint256 public constant STEP = 72 hours;
+    uint256 public constant FAST = 30 minutes;
+    uint256 public constant RUNAWAY_PERCENT = 20;
     /// Our share of each stake in percent. It is taken from both stakes, and only if there is a winner.
     uint256 public constant FEE_PERCENT = 20;
     uint256 internal constant DRAND_GENESIS = 1727521075;
@@ -33,12 +42,14 @@ contract Duel {
 
     Phase internal stored;
     uint8 public game;
+    bool public fast;
     uint64 public deadline; // end of the stored phase
     uint64 public round; // drand round, set when both secrets are known
     uint128 public stake;
     address public a;
     address public b;
     address public only; // if set, only this address can accept
+    mapping(address => address) public payTo; // player => payout address
     mapping(address => bytes32) public secretHash;
     mapping(address => bytes32) public secret;
     mapping(address => bytes32) public answerHash;
@@ -54,6 +65,7 @@ contract Duel {
     event AnswerHashed(address indexed player);
     event AnswerRevealed(address indexed player, uint256 score, bytes answer);
     event Finished(address indexed winner, uint256 toWinner, uint256 fee);
+    event RanAway(address indexed player, uint256 paidToOpponent);
     event Refunded();
     event PaymentWaiting(address indexed to, uint256 amount);
 
@@ -71,16 +83,16 @@ contract Duel {
 
     // ───────── called by the factory
 
-    function open(address a_, address only_, uint8 game_, bytes32 secretHash_) external payable {
+    function open(address a_, address only_, uint8 game_, bool fast_, address payTo_, bytes32 secretHash_) external payable {
         if (msg.sender != factory || stored != Phase.None) revert NotAllowed();
-        stored = Phase.Open; a = a_; only = only_; game = game_; stake = uint128(msg.value); secretHash[a_] = secretHash_;
+        stored = Phase.Open; a = a_; only = only_; game = game_; fast = fast_; payTo[a_] = payTo_; stake = uint128(msg.value); secretHash[a_] = secretHash_;
     }
 
-    function accept(address b_, bytes32 secretHash_) external payable {
+    function accept(address b_, address payTo_, bytes32 secretHash_) external payable {
         if (msg.sender != factory) revert NotAllowed();
         if (stored != Phase.Open) revert WrongPhase();
         if (b_ == a || (only != address(0) && b_ != only) || msg.value != stake) revert NotAllowed();
-        b = b_; secretHash[b_] = secretHash_; stored = Phase.Secrets; deadline = uint64(block.timestamp + STEP);
+        b = b_; payTo[b_] = payTo_; secretHash[b_] = secretHash_; stored = Phase.Secrets; deadline = uint64(block.timestamp + (fast ? FAST : STEP));
         emit Accepted(b_);
     }
 
@@ -90,7 +102,7 @@ contract Duel {
     function cancel() external {
         if (stored != Phase.Open) revert WrongPhase();
         if (msg.sender != a) revert NotAllowed();
-        stored = Phase.Done; emit Refunded(); _pay(a, stake);
+        stored = Phase.Done; emit Refunded(); _pay(payTo[a], stake);
     }
 
     function revealSecret(bytes32 secret_) external player {
@@ -101,7 +113,7 @@ contract Duel {
         if (secret[a] != 0 && secret[b] != 0) {
             uint256 r = (block.timestamp + DRAND_AHEAD - DRAND_GENESIS) / DRAND_PERIOD + 2; // first round after now + 60 s
             round = uint64(r); stored = Phase.Solve;
-            deadline = uint64(DRAND_GENESIS + (r - 1) * DRAND_PERIOD + STEP);
+            deadline = uint64(DRAND_GENESIS + (r - 1) * DRAND_PERIOD + (fast ? FAST : STEP));
             emit RoundFixed(round, deadline);
         }
     }
@@ -146,7 +158,7 @@ contract Duel {
         _settle();
     }
 
-    /// Fetch a payment that could not be delivered directly.
+    /// Fetch a payment that could not be delivered directly. Only the payout address itself can do it.
     function withdraw(address to) external {
         uint256 x = owed[msg.sender]; if (x == 0 || to == address(0)) revert NothingOwed();
         owed[msg.sender] = 0; (bool ok, ) = to.call{value: x}(""); if (!ok) revert NothingOwed();
@@ -171,9 +183,9 @@ contract Duel {
     /// Free check of an answer. Reverts if it breaks the rules.
     function scoreOf(uint8 game_, bytes32 seed_, bytes calldata answer) external pure returns (uint256 score, bool lowerWins) { return Puan.score(game_, seed_, answer); }
 
-    struct Info { Phase phase; bool closed; uint8 game; uint256 stake; address a; address b; address only; uint64 deadline; uint64 round; bytes32 seed; bytes32 secretHashA; bytes32 secretHashB; bool secretA; bool secretB; bool committedA; bool committedB; bool revealedA; bool revealedB; uint256 scoreA; uint256 scoreB; address winner; }
+    struct Info { Phase phase; bool closed; uint8 game; uint256 stake; address a; address b; address only; uint64 deadline; uint64 round; bytes32 seed; bytes32 secretHashA; bytes32 secretHashB; bool secretA; bool secretB; bool committedA; bool committedB; bool revealedA; bool revealedB; uint256 scoreA; uint256 scoreB; address winner; bool fast; address payToA; address payToB; }
     function info() external view returns (Info memory i) {
-        i.phase = phase(); i.closed = stored == Phase.Done; i.game = game; i.stake = stake; i.a = a; i.b = b; i.only = only; i.round = round; i.seed = seed; i.winner = winner;
+        i.phase = phase(); i.closed = stored == Phase.Done; i.game = game; i.stake = stake; i.a = a; i.b = b; i.only = only; i.round = round; i.seed = seed; i.winner = winner; i.fast = fast; i.payToA = payTo[a]; i.payToB = b == address(0) ? address(0) : payTo[b];
         i.deadline = stored == Phase.Solve && i.phase == Phase.Reveal ? uint64(deadline + STEP) : deadline;
         i.secretHashA = secretHash[a]; i.secretHashB = b == address(0) ? bytes32(0) : secretHash[b]; i.secretA = secret[a] != 0; i.secretB = secret[b] != 0; i.committedA = answerHash[a] != 0; i.committedB = answerHash[b] != 0;
         uint256 x = scorePlus1[a]; uint256 y = scorePlus1[b]; i.revealedA = x != 0; i.revealedB = y != 0; i.scoreA = x == 0 ? 0 : x - 1; i.scoreB = y == 0 ? 0 : y - 1;
@@ -181,19 +193,23 @@ contract Duel {
 
     // ───────── inside
 
-    function _settle() private {
+    function _settle() internal {
         uint256 x = scorePlus1[a]; uint256 y = scorePlus1[b];
         if (x == y) return _refund(); // same score, or no valid answer at all
         bool aWins;
         if (x == 0 || y == 0) aWins = y == 0;
         else aWins = Puan.lowerWins(game) ? x < y : x > y;
-        address w = aWins ? a : b; stored = Phase.Done; winner = w;
+        address w = aWins ? a : b; address l = aWins ? b : a; stored = Phase.Done; winner = w;
+        if (fast && answerHash[l] == 0) {
+            uint256 run = uint256(stake) * RUNAWAY_PERCENT / 100;
+            emit RanAway(l, run); emit Finished(w, stake + run, 0); _pay(payTo[w], stake + run); _pay(payTo[l], stake - run); return;
+        }
         uint256 all = 2 * uint256(stake); uint256 fee = all * FEE_PERCENT / 100;
         emit Finished(w, all - fee, fee);
-        _pay(w, all - fee); _pay(feeTo, fee);
+        _pay(payTo[w], all - fee); _pay(feeTo, fee);
     }
 
-    function _refund() private { stored = Phase.Done; emit Refunded(); uint256 s = stake; _pay(a, s); _pay(b, s); }
+    function _refund() internal { stored = Phase.Done; emit Refunded(); uint256 s = stake; _pay(payTo[a], s); _pay(payTo[b], s); }
 
     /// Never reverts, so that nobody can block the payment of somebody else.
     function _pay(address to, uint256 x) private {

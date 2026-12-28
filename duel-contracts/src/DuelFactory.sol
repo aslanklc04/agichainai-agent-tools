@@ -13,7 +13,7 @@ interface IRouter { struct Out { address tokenIn; address tokenOut; uint24 fee; 
 contract DuelFactory {
     uint256 public constant MIN_STAKE = 0.0005 ether;
     uint256 public constant MAX_STAKE = 0.065 ether;
-    uint8 public constant GAMES = 4; // 0 routes, 1 packing, 2 jobs, 3 teams
+    uint8 public constant GAMES = 6; // 0 routes, 1 packing, 2 jobs, 3 teams, 4 balance, 5 seating
 
     IERC20 public constant USDC = IERC20(0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913);
     IERC20 public constant CBBTC = IERC20(0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf);
@@ -25,11 +25,12 @@ contract DuelFactory {
     mapping(address => bool) public isDuel;
     uint256 private busy = 1;
 
-    event Opened(address indexed duel, address indexed a, address indexed only, uint8 game, uint256 stake, bytes32 secretHash);
+    event Opened(address indexed duel, address indexed a, address indexed only, uint8 game, bool fast, uint256 stake, bytes32 secretHash);
     event Taken(address indexed duel, address indexed b, bytes32 secretHash);
 
     error BadStake();
     error BadGame();
+    error BadPayTo();
     error BadToken();
     error UnknownDuel();
     error Late();
@@ -45,33 +46,37 @@ contract DuelFactory {
 
     function count() external view returns (uint256) { return duels.length; }
 
-    /// Challenge with ETH. only = 0 lets everybody accept.
-    function open(uint8 game, address only, bytes32 secretHash) external payable once returns (address) { return _open(game, only, secretHash, msg.value); }
+    /// Challenge with ETH. only = 0 lets everybody accept. payTo is where winnings and refunds go; it cannot be changed later.
+    function open(uint8 game, bool fast, address only, address payTo, bytes32 secretHash) external payable once returns (address) { return _open(game, fast, only, payTo, secretHash, msg.value); }
 
-    function accept(address duel, bytes32 secretHash) external payable once { _accept(duel, secretHash, msg.value); }
+    function accept(address duel, address payTo, bytes32 secretHash) external payable once { _accept(duel, payTo, secretHash, msg.value); }
 
     /// Challenge with USDC or cbBTC. Approve maxIn for this contract first.
-    function openWith(uint8 game, address only, bytes32 secretHash, uint256 stake, IERC20 token, uint256 maxIn, uint24 pool, uint256 until) external once returns (address) {
-        _buy(stake, token, maxIn, pool, until); return _open(game, only, secretHash, stake);
+    function openWith(uint8 game, bool fast, address only, address payTo, bytes32 secretHash, uint256 stake, IERC20 token, uint256 maxIn, uint24 pool, uint256 until) external once returns (address) {
+        _buy(stake, token, maxIn, pool, until); return _open(game, fast, only, payTo, secretHash, stake);
     }
 
-    function acceptWith(address duel, bytes32 secretHash, IERC20 token, uint256 maxIn, uint24 pool, uint256 until) external once {
+    function acceptWith(address duel, address payTo, bytes32 secretHash, IERC20 token, uint256 maxIn, uint24 pool, uint256 until) external once {
         if (!isDuel[duel]) revert UnknownDuel();
-        uint256 stake = Duel(duel).stake(); _buy(stake, token, maxIn, pool, until); _accept(duel, secretHash, stake);
+        uint256 stake = Duel(duel).stake(); _buy(stake, token, maxIn, pool, until); _accept(duel, payTo, secretHash, stake);
     }
 
-    function _open(uint8 game, address only, bytes32 secretHash, uint256 stake) private returns (address d) {
+    function _open(uint8 game, bool fast, address only, address payTo, bytes32 secretHash, uint256 stake) private returns (address d) {
         if (stake < MIN_STAKE || stake > MAX_STAKE) revert BadStake();
         if (game >= GAMES || secretHash == 0 || only == msg.sender) revert BadGame();
+        _checkPayTo(payTo);
         d = _clone(address(implementation)); isDuel[d] = true; duels.push(d);
-        Duel(d).open{value: stake}(msg.sender, only, game, secretHash);
-        emit Opened(d, msg.sender, only, game, stake, secretHash);
+        Duel(d).open{value: stake}(msg.sender, only, game, fast, payTo, secretHash);
+        emit Opened(d, msg.sender, only, game, fast, stake, secretHash);
     }
 
-    function _accept(address d, bytes32 secretHash, uint256 stake) private {
-        if (!isDuel[d]) revert UnknownDuel(); if (secretHash == 0) revert BadGame();
-        Duel(d).accept{value: stake}(msg.sender, secretHash); emit Taken(d, msg.sender, secretHash);
+    function _accept(address d, address payTo, bytes32 secretHash, uint256 stake) private {
+        if (!isDuel[d]) revert UnknownDuel(); if (secretHash == 0) revert BadGame(); _checkPayTo(payTo);
+        Duel(d).accept{value: stake}(msg.sender, payTo, secretHash); emit Taken(d, msg.sender, secretHash);
     }
+
+    /// Addresses from which money could never come back.
+    function _checkPayTo(address p) private view { if (p == address(0) || p == address(this) || p == address(implementation) || p == address(WETH) || p == address(USDC) || p == address(CBBTC) || isDuel[p]) revert BadPayTo(); }
 
     function _buy(uint256 ethOut, IERC20 token, uint256 maxIn, uint24 pool, uint256 until) private {
         if (block.timestamp > until) revert Late();

@@ -17,13 +17,12 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@v1
       - run: git clone -q --depth 1 https://github.com/foundry-rs/forge-std lib/forge-std
       - run: forge build --sizes src || true
+      - run: echo "initcode $(cast keccak $(node -p 'require("./out/DuelFactory.sol/DuelFactory.json").bytecode.object')0000000000000000000000000f3a5d0f1977c2b3863a6903ed18568c55700426)"
       - run: node check/beacons.mjs
       - run: forge test --match-contract DuelTest --fuzz-runs 20000
       - run: |
           for u in https://mainnet.base.org https://base-rpc.publicnode.com https://base.drpc.org; do BASE_RPC=$u forge test --match-contract ForkTest -vv && exit 0; done; exit 1
-      - name: The same on the contract that is live on Base
+      - name: Money rules proven for all values (Halmos)
         run: |
-          for u in https://mainnet.base.org https://base-rpc.publicnode.com https://base.drpc.org; do FACTORY=0x490deB2d13b680215F55E8E3bB694247EBCb9324 BASE_RPC=$u forge test --match-contract ForkTest && exit 0; done; exit 1
-      - name: Publish the source (Sourcify)
-        run: forge verify-contract 0x490deB2d13b680215F55E8E3bB694247EBCb9324 src/DuelFactory.sol:DuelFactory --chain 8453 --verifier sourcify; forge verify-contract 0xc45172e1e91a70c51baa6aa074d8b25350b8b282 src/Duel.sol:Duel --chain 8453 --verifier sourcify; true
+          pip install -q halmos; mkdir -p /tmp/p && cp -rL src lib prove foundry.toml /tmp/p/ && mv /tmp/p/prove /tmp/p/test && cd /tmp/p && sed -i '/optimizer_runs/a ast = true' foundry.toml && forge build --ast >/dev/null && halmos --contract MoneyProof --solver-timeout-assertion 60000 | tee /tmp/h.txt; grep -q "6 passed; 0 failed" /tmp/h.txt
       - run: mkdir -p /tmp/c && cp -r check out /tmp/c/ && cd /tmp/c && npm init -y >/dev/null && npm i @ethereumjs/evm @ethereumjs/util viem && node check/dene.mjs 2000
