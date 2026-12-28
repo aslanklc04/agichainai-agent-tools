@@ -93,7 +93,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.88.4";
+export const SURUM = "1.88.5";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2198,7 +2198,7 @@ export function uygulamaKur(ay) {
     catch (e) { if (e.kullanici) return json(c, { error: e.message, code: e.kod, retryable: !!e.tekrar, ...(e.ek || {}) }, e.durum || 400, e.tekrar ? { "Retry-After": "60" } : {}); if (!e.gecici) console.error("PAY_FAILED", String(e.message || e).slice(0, 200)); return json(c, { error: e.gecici ? e.message : "This could not be done right now.", code: "temporarily_unavailable", retryable: true }, 503, { "Retry-After": "60" }); }
   };
   app.get("/pay", kasaUc((c, k) => ({ what: "Prepaid balance for AGIChainAI services, for agents without an x402 wallet. Pay once, then send one header.", options: k.secenekler(), start: { method: "POST", url: ay.publicUrl + "/pay/start", body: { network: "base", asset: "USDC", usd: 5 } }, anyToken: { what: "No USDC, USDT, ETH or cbBTC? Name another coin you hold on Base in payWith. We prepare the transactions: they swap it on Uniswap and pay the exact amount. You only sign.", body: { usd: 5, payWith: "EURC", from: "0xYourWallet" }, knownSymbols: Object.keys(COINLER), otherTokens: "give the token address" }, confirm: ay.publicUrl + "/pay/confirm", balance: ay.publicUrl + "/pay/balance", header: "AGI-KEY", notIncluded: ["/notarize", "/route/*", "/buy", "/verify-seller"], rules: "The balance is for these services only. It cannot be withdrawn or moved. Problem with a payment: " + (ay.contactEmail || "hello@agichainai.com") })));
-  app.post("/pay/start", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "yukleme", 20, 500); if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
+  app.post("/pay/start", kasaUc(async (c, k, g) => { const l = /^agichainai-live-check/.test(c.req.header("user-agent") || "") ? await denemeSinir(c, "yukleme-kontrol", 60, 400) : await denemeSinir(c, "yukleme-musteri", 20, 500); /* kendi denetimimiz müşterinin günlük hakkını yemesin */ if (!l.ok) throw Object.assign(new Error("too many payment requests today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.basla(g, c.req.header("AGI-KEY")); }));
   app.post("/pay/confirm", kasaUc(async (c, k, g) => { const l = await denemeSinir(c, "onay", 100, 3000); if (!l.ok) throw Object.assign(new Error("too many confirmations today"), { kullanici: true, kod: "rate_limited", durum: 429 }); return k.onayla(g, c.req.header("AGI-KEY")); }));
   app.get("/pay/balance", kasaUc((c, k) => k.bakiye(c.req.header("AGI-KEY"))));
   // ───────── Uzak MCP sunucusu ─────────
