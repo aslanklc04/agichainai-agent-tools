@@ -1,6 +1,18 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",H={"user-agent":"agichainai-live-check","content-type":"application/json"},W="https://www.agichainai.com/",al=async(u,b)=>{const r=await fetch(u,{headers:H,...(b?{method:"POST",body:JSON.stringify(b)}:{})}),t=await r.text();let j;try{j=JSON.parse(t)}catch{}return{s:r.status,t,j}};
-let r=await al(K+"/");console.log("#### surum",r.s,(r.t.match(/1\.8\d\.\d/)||[])[0]);r=await al(K+"/duel");console.log("#### duel",r.s,r.j?.stake,Object.keys(r.j?.games||{}).join(),r.j?.contract?.address,r.j?.rules.length);
-let kotu=0;for(let i=0;i<30;i++){r=await al(K+"/duel");if(r.s!==200)kotu++}console.log("#### 30 istekte hata",kotu);
-for(const g of ["routes","balance","seating"]){r=await al(K+"/duel/practice?game="+g);console.log("#### practice",g,r.s,r.j?.code||"")}
-r=await al(K+"/duel/do",{action:"challenge"});console.log("#### anahtarsiz",r.s,r.j?.code);
-for(const [y,x] of [["pages/duels.html","Fast or normal"],["pages/terms.html","payout address"],["llms.txt","balance, seating"]]){r=await al(W+y+"?x="+Date.now());console.log("####",y,r.s,r.t.includes(x))}
+// Yedek takas yolları: sağlayıcının ham cevabı (para yok).
+const U="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",A="0x940181a94A35A4569E4529A3CDfB74e38FD98631",W="0x4200000000000000000000000000000000000011",F="0x0F3A5d0f1977c2b3863a6903eD18568C55700426";
+const g=async(ad,u,i)=>{try{const r=await fetch(u,i);const t=await r.text();console.log("####",ad,r.status,t.replace(/0x[0-9a-f]{200,}/g,"0x…").slice(0,900));return JSON.parse(t)}catch(e){console.log("####",ad,"hata",e.message)}};
+for(const id of ["agichainai-guarded-swap",""]){const h=id?{"x-client-id":id}:{};const q=`tokenIn=${U}&tokenOut=${A}&amountIn=20000000`;
+const k=await g("kyber "+id,`https://aggregator-api.kyberswap.com/base/api/v1/routes?${q}`,{headers:h});
+const k2=await g("kyber ücretli "+id,`https://aggregator-api.kyberswap.com/base/api/v1/routes?${q}&feeAmount=50&chargeFeeBy=currency_out&isInBps=true&feeReceiver=${F}`,{headers:h});
+if(k2?.data?.routeSummary)await g("kyber build "+id,`https://aggregator-api.kyberswap.com/base/api/v1/route/build`,{method:"POST",headers:{...h,"content-type":"application/json"},body:JSON.stringify({routeSummary:k2.data.routeSummary,sender:W,recipient:W,slippageTolerance:100,source:id||undefined})});}
+await g("openocean",`https://open-api.openocean.finance/v4/base/swap?inTokenAddress=${U}&outTokenAddress=${A}&amountDecimals=20000000&gasPriceDecimals=10000000&slippage=1&account=${W}&referrer=${F}&referrerFee=0.5`,{});
+
+{let ok=0,n=0,ne={};for(let i=0;i<8;i++)for(const [sell,buy,amount] of [["ETH","AERO","0.01"],["ETH","BRETT","0.02"],["ETH","DEGEN","0.05"],["ETH","USDC","0.1"]]){r=await al("/swap",{sell,buy,amount,wallet:W});const t=r.j.transaction;if(!t){ne[(r.j.code||r.j.decision||r.s)+""]=(ne[(r.j.code||r.j.decision||r.s)+""]||0)+1;continue}n++;const g=await rpc("eth_call",[{from:W,to:t.to,data:t.data,value:"0x"+BigInt(t.value).toString(16)},"latest",{[W]:{balance:"0x56bc75e2d63100000"}}]);if(g.result!==undefined)ok++;else ne["geri "+buy]=(ne["geri "+buy]||0)+1}bak("Takas canlı tekrar",n>=28&&ok/n>=0.95,`${ok}/${n} geçti ${JSON.stringify(ne)}`)}
+r=await al("/duel");bak("Düello",r.s===200&&r.j.contract?.address==="0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2",JSON.stringify(r.j.now));
+r=await al("/duel/practice?game=routes");const q=r.j;r=await al("/duel/check",{game:"routes",answer:q.problem.stops.map(s=>[s[0]])});bak("Düello deneme ve ölçüm",r.s===200&&r.j.yourScore>0);
+r=await al("/contest");bak("Yarışma",r.s===200,JSON.stringify(r.j).slice(0,200));
+for(const y of ["/social","/social/feed","/social/skills","/social/signals","/social/emoji","/social/code","/llms.txt","/openapi.json","/.well-known/x402","/help","/shop","/lost-sol","/swap","/agi","/bot-seatbelt","/mcp-ready","/registry","/market","/home"]){r=await al(y);bak("GET "+y,r.s===200||r.s===402,String(r.s))}
+{const x=await fetch(K+"/mcp",{method:"POST",headers:{...UA,accept:"application/json, text/event-stream"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})});const t=await x.text();bak("MCP araç listesi",x.status===200,(t.match(/"name":/g)||[]).length+" araç")}
+{const m=await(await fetch("https://www.agichainai.com/sitemap.xml")).text(),L=[...m.matchAll(/<loc>([^<]+)/g)].map(x=>x[1]);let b=[];for(const u of L){const x=await fetch(u);if(x.status!==200)b.push(u+" "+x.status)}bak("Site haritasındaki "+L.length+" sayfa",!b.length,b.join())}
+for(const u of ["https://dev.to/aslanklc04/three-checks-to-put-in-front-of-a-trading-bot-with-code-5fim","https://clawhub.ai/aslanklc04/skills/agichainai-duels"]){const x=await fetch(u,{headers:{"user-agent":"Mozilla/5.0"}}).catch(()=>({status:0}));bak("Dış sayfa "+u.split("/")[2],x.status===200,String(x.status))}
+console.log("#### toplam kötü",kotu);process.exit(0);
