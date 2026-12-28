@@ -1,5 +1,3 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check","content-type":"application/json"};const A="0x77c444d787400be0DCE69626ef1234ce7E0CEE80";
-const y=async(p,b)=>{const r=await fetch(K+p,{headers:UA,...(b?{method:"POST",body:JSON.stringify(b)}:{})});console.log("####",p,r.status,(await r.text()).slice(0,3000))};
-await y("/agi");await y("/agi/join");await y("/swap");
-for(const u of ["10","100","1000"])await y("/swap/quote",{sell:"USDC",buy:"AGI",amount:u});
-const d=await(await fetch("https://api.dexscreener.com/latest/dex/tokens/"+A)).json();console.log("#### dex",JSON.stringify((d.pairs||[]).map(p=>({dex:p.dexId,liq:p.liquidity,price:p.priceUsd,vol:p.volume,tx:p.txns?.h24,fdv:p.fdv}))));
+const K="https://agichainai-notary.aslanklc04.workers.dev",UA={"user-agent":"agichainai-live-check","content-type":"application/json"};
+const q=async(sell,buy,amount)=>{const r=await fetch(K+"/swap",{method:"POST",headers:UA,body:JSON.stringify({sell,buy,amount:String(amount),acceptRisk:true})});const j=await r.json();return [r.status,j]};
+let ilk=0;for(const u of [1.6,10,50,100,250]){const [s,j]=await q("USDC","AGI",u);if(!ilk){ilk=1;console.log("####ham",s,JSON.stringify(j).slice(0,1800))}const al=Number(j.youGet?.amount??j.youReceive?.amount??j.expected?.amount??j.receive??j.youGet??0);let g=null;if(al>0){const [s2,k]=await q("AGI","USDC",Math.floor(al));g=s2+" "+JSON.stringify(k.youGet??k.youReceive??k.expected??k.receive??k.error??k).slice(0,300)}console.log("####",u,s,al,"geri:",g);}
