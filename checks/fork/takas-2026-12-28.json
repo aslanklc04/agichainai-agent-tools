@@ -1,10 +1,10 @@
 {
- "at": "2026-12-28T13:20:00.521Z",
+ "at": "2026-12-28T19:33:34.499Z",
  "testler": [
   {
    "ad": "güvenli tokende (AERO) 0,01 ETH'lik alım",
    "ok": false,
-   "hata": "reverted: 0x931730e1d4564ad0ff9596084b0ce397ba6627b9594343da0225b2315ea55627 gaz 134095 execution reverted: custom error 0xacfdb444 \"0xacfdb444\""
+   "hata": "reverted: 0xd42faed85c3da21b13f2f1fc98c585785418f046cd33d42ccfc4d0676e50344f gaz 376382 çağrı olarak geçti"
   },
   {
    "ad": "aynı tokenı geri satış (önce tam miktar onayı)",
@@ -24,22 +24,22 @@
   {
    "ad": "OpenOcean yolu: 0,01 ETH'lik alım (KyberSwap'a erişilemediğinde kullanılan sağlayıcı)",
    "ok": true,
-   "not": "38969515537089909885 AERO-wei geldi (asgari 38190125226348111687); ücret alıcısına 0.00004 ETH"
+   "not": "39776792122567521733 AERO-wei geldi (asgari 38981256280116171298); ücret alıcısına 0.00004 ETH"
   },
   {
    "ad": "Velora yolu: 0,01 ETH'lik alım ve geri satış (canlıda kullanılan sağlayıcı)",
-   "ok": true,
-   "not": "alım: 39115974171351880178 AERO-wei (ücret alıcısı ETH +0, AERO +167078281636427628); satış: 0.009891974180396429 ETH geri (ücret alıcısı ETH +0.000042252160158446, AERO toplam +167078281636427628)"
+   "ok": false,
+   "hata": "reverted: 0x649d82b1cc03ede9f5f2712e984967774e466a90d69c6f579a42126db9f73caa gaz 151728 execution reverted: custom error 0xacfdb444 \"0xacfdb444\""
   },
   {
    "ad": "Uniswap yedek yolu: ETH → USDC → AERO → ETH, ücretli ve ücretsiz",
    "ok": true,
-   "not": "50bps ETH→0x833 15.41$→15.30$ pay %0.500; 50bps 0x833→0x940 15.30$→15.25$ pay %0.500; 50bps 0x940→ETH 15.24$→15.15$ pay %0.500; 0bps ETH→0x833 15.41$→15.37$ pay %0.000; 0bps 0x833→0x940 15.37$→15.36$ pay %0.000; 0bps 0x940→ETH 15.36$→15.38$ pay %0.000"
+   "not": "50bps ETH→0x833 15.46$→15.39$ pay %0.500; 50bps 0x833→0x940 15.39$→15.26$ pay %0.500; 50bps 0x940→ETH 15.26$→15.13$ pay %0.500; 0bps ETH→0x833 15.46$→15.46$ pay %0.000; 0bps 0x833→0x940 15.46$→15.50$ pay %0.000; 0bps 0x940→ETH 15.50$→15.45$ pay %0.000"
   },
   {
    "ad": "USDC ile alım ve USDC karşılığında satış (Velora)",
    "ok": true,
-   "not": "10 USDC → 25433018328968968193 AERO-wei → 9.887769 USDC geri"
+   "not": "10 USDC → 25731236097862761734 AERO-wei → 9.892015 USDC geri"
   }
  ]
 }
