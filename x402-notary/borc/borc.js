@@ -38,13 +38,13 @@ export const PIYASALAR = {
     ag: "ethereum", chainId: 1, etiket: "Ethereum · cbBTC", teminatSembol: "cbBTC", ondalik: 8, varlik: "BTC", teminat: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
     marketId: "0x64d65c9a2d91c36d56fbc42d69e979335320169b3df63bf92789e2c8883fcc64", gaz: "a few dollars per step",
-    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
+    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org", "https://rpc.flashbots.net", "https://eth-mainnet.public.blastapi.io", "https://cloudflare-eth.com"], tarayici: "https://etherscan.io/tx/",
   },
   "eth-wbtc": {
     ag: "ethereum", chainId: 1, etiket: "Ethereum · WBTC", teminatSembol: "WBTC", ondalik: 8, varlik: "BTC", teminat: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599", usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", blueBundlesV1: "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
     marketId: "0x3a85e619751152991742810df6ec69ce473daef99e28a64ab2340d7b7ccfee49", gaz: "a few dollars per step",
-    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"], tarayici: "https://etherscan.io/tx/",
+    rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org", "https://rpc.flashbots.net", "https://eth-mainnet.public.blastapi.io", "https://cloudflare-eth.com"], tarayici: "https://etherscan.io/tx/",
   },
 };
 
