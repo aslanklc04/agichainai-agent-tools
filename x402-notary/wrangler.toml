@@ -97,6 +97,15 @@ class_name = "Aile"
 tag = "v8"
 new_sqlite_classes = ["Aile"]
 
+# Heavy requests (src/islemci.js): the same app with a longer CPU limit. Stores nothing.
+[[durable_objects.bindings]]
+name = "ISLEMCI"
+class_name = "Islemci"
+
+[[migrations]]
+tag = "v9"
+new_sqlite_classes = ["Islemci"]
+
 # Workers AI, free daily allowance only (src/zeka.js).
 [ai]
 binding = "AI"

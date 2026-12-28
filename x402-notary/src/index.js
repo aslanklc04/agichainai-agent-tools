@@ -14,7 +14,7 @@ export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
-import { depoKv } from "./depo.js";
+import { depoKv } from "./depo.js"; import { yonlendir } from "./islemci.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
 const ortam = (env) => (env.DEPO && env.WATCH_KV ? Object.create(env, { WATCH_KV: { value: depoKv(env.DEPO, env.WATCH_KV), enumerable: true } }) : env);
@@ -82,11 +82,20 @@ function kur(env, url) {
   return onbellek;
 }
 
+/** Ağır isteklerin çalıştığı nesne: aynı uygulama, daha uzun işlemci süresi. Veri saklamaz (src/islemci.js). */
+export class Islemci {
+  constructor(state, env) { this.state = state; this.env = ortam(env); }
+  async fetch(request) {
+    try { return await kur(this.env, request.url).app.fetch(request, this.env, { waitUntil: (p) => this.state.waitUntil(p), passThroughOnException() {} }); }
+    catch (e) { console.error("ISLEMCI_IC", String(e?.message || e).slice(0, 160)); return Response.json({ error: "temporarily unavailable", code: "temporarily_unavailable", retryable: true }, { status: 503 }); }
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     env = ortam(env);
     try {
-      return await kur(env, request.url).app.fetch(request, env, ctx);
+      return await yonlendir(request, env, (r) => kur(env, r.url).app.fetch(r, env, ctx));
     } catch (e) {
       return new Response(JSON.stringify({ error: "service not configured" }), { status: 503, headers: { "content-type": "application/json" } });
     }
