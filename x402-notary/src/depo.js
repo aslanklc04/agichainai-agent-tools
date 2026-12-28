@@ -1,13 +1,15 @@
 // Anahtar-değer deposu (24 Aralık 2026). Workers KV'nin ücretsiz planı günde yalnız 1.000 yazma verir; dolunca hizmetler 500 döndü.
 import { olcekle } from "./olcum.js";
 // Aynı KV arayüzü burada bir Durable Object (SQLite) üzerinde durur. Eski kayıtlar KV'den OKUNMAYA devam eder, yeni yazmalar buraya gelir.
-const AZAMI = 1_900_000, UZUN = 400 * 86400;
+const AZAMI = 1_900_000, UZUN = 400 * 86400, TEMIZ = "\u0001temizlik";
 export class Depo {
   constructor(durum) { this.sql = olcekle(durum.storage.sql); this.temiz = 0;
     this.sql.exec("CREATE TABLE IF NOT EXISTS d(k TEXT PRIMARY KEY, v TEXT, b INTEGER)"); }
   /** v = null: silindi işareti (KV'deki eski kopya yeniden görünmesin). */
   islem({ op, k, v, b }, simdi = Math.floor(Date.now() / 1000)) {
-    if (simdi - this.temiz > 3600) { this.temiz = simdi; this.sql.exec("DELETE FROM d WHERE b IS NOT NULL AND b <= ?", simdi); }
+    // Son temizlik zamanı depoda durur: nesne uyuyup uyandığında tablo baştan taranmasın (28 Aralık 2026; her uyanış ~1.200 satır okuyordu).
+    if (!this.temiz) this.temiz = Number([...this.sql.exec("SELECT v FROM d WHERE k=?", TEMIZ)][0]?.v) || 0;
+    if (simdi - this.temiz > 6 * 3600) { this.temiz = simdi; this.sql.exec("DELETE FROM d WHERE b IS NOT NULL AND b <= ?", simdi); this.sql.exec("INSERT INTO d VALUES(?,?,NULL) ON CONFLICT(k) DO UPDATE SET v=excluded.v", TEMIZ, String(simdi)); }
     if (op === "get") { const r = [...this.sql.exec("SELECT v, b FROM d WHERE k=?", k)][0]; if (!r) return { var: false }; return { var: true, v: r.b !== null && r.b <= simdi ? null : r.v }; }
     if (op === "put") { this.sql.exec("INSERT INTO d VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, b=excluded.b", k, v ?? null, b ?? null); return { ok: true }; }
     if (op === "list") return { L: [...this.sql.exec("SELECT k, v IS NULL s, b FROM d WHERE k >= ? AND k < ? ORDER BY k", k, k + "\uffff")].map((r) => [r.k, r.s || (r.b !== null && r.b <= simdi) ? 1 : 0, r.b]) };
