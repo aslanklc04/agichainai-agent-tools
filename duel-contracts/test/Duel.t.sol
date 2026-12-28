@@ -67,7 +67,7 @@ contract DuelTest is Test {
     function soru2() internal returns (Duel d) { d = kabul(1); vm.warp(T0); vm.prank(B); d.revealSecret(SB); vm.prank(A); d.revealSecret(SA); d.beacon(SIG); }
     function test_Yabancilar() public {
         Duel d = soru(1); vm.startPrank(C); vm.expectRevert(Duel.NotAllowed.selector); d.commitAnswer("x"); vm.expectRevert(Duel.NotAllowed.selector); d.revealSecret(SA); vm.expectRevert(Duel.NotAllowed.selector); d.revealAnswer("", ""); vm.expectRevert(Duel.NothingOwed.selector); d.withdraw(C); vm.expectRevert(Duel.NotAllowed.selector); d.open(C, address(0), 1, "x"); vm.expectRevert(Duel.NotAllowed.selector); d.accept(C, "x");
-        Duel I = F.implementation(); vm.expectRevert(Duel.NotAllowed.selector); I.open(C, address(0), 1, "x"); vm.expectRevert(Duel.TooEarly.selector); I.finish(); vm.expectRevert(DuelFactory.UnknownDuel.selector); F.accept{value: S}(address(I), "x"); vm.expectRevert(DuelFactory.BadToken.selector); (bool ok, ) = address(F).call{value: 1}(""); ok; vm.stopPrank();
+        Duel I = F.implementation(); vm.expectRevert(Duel.NotAllowed.selector); I.open(C, address(0), 1, "x"); vm.expectRevert(Duel.TooEarly.selector); I.finish(); vm.expectRevert(DuelFactory.UnknownDuel.selector); F.accept{value: S}(address(I), "x"); (bool ok, ) = address(F).call{value: 1}(""); assertFalse(ok, "factory takes no ETH"); vm.stopPrank();
         vm.startPrank(A); d.commitAnswer("x"); vm.expectRevert(Duel.AlreadyDone.selector); d.commitAnswer("y"); vm.expectRevert(Duel.WrongPhase.selector); d.revealSecret(SA); vm.stopPrank();
     }
     function test_SahteRastgeleSayi() public {
@@ -85,6 +85,12 @@ contract DuelTest is Test {
         Kapali k = new Kapali(); vm.deal(address(this), 1 ether); Duel d = ac(1); k.yap{value: S}(address(F), abi.encodeCall(F.accept, (address(d), hs(address(k), SB)))); vm.warp(d.deadline() + 1); d.finish(); assertEq(A.balance, 10 ether); assertEq(d.owed(address(k)), S); assertEq(address(d).balance, S); vm.expectRevert(Duel.NothingOwed.selector); vm.prank(A); d.withdraw(A); k.yap(address(d), abi.encodeCall(Duel.withdraw, (C))); assertEq(C.balance, 10 ether + S); assertEq(address(d).balance, 0); vm.expectRevert(bytes("yap")); k.yap(address(d), abi.encodeCall(Duel.withdraw, (C)));
     }
     function test_YenidenGirisYok() public { Sarmal k = new Sarmal(); vm.deal(address(this), 1 ether); Duel d = ac(1); k.yap{value: S}(address(F), abi.encodeCall(F.accept, (address(d), hs(address(k), SB)))); k.ayarla(address(d)); vm.warp(d.deadline() + 1); d.finish(); uint256 toplam = address(k).balance + d.owed(address(k)); assertEq(toplam, S); assertEq(A.balance, 10 ether); assertEq(address(d).balance, d.owed(address(k))); }
+
+    function test_KendiyleOynayamaz() public { Duel d = ac(1); vm.expectRevert(Duel.NotAllowed.selector); vm.prank(A); F.accept{value: S}(address(d), hs(A, SB)); }
+    function test_BekleyenParaBirKezCekilir() public {
+        Kapali k = new Kapali(); Kapali m = new Kapali(); vm.deal(address(this), 1 ether); Duel d = Duel(abi.decode(k.yap{value: S}(address(F), abi.encodeCall(F.open, (1, address(0), "x"))), (address))); m.yap{value: S}(address(F), abi.encodeCall(F.accept, (address(d), "y"))); vm.warp(d.deadline() + 1); d.finish();
+        assertEq(d.owed(address(k)), S); assertEq(d.owed(address(m)), S); k.yap(address(d), abi.encodeCall(Duel.withdraw, (C))); vm.expectRevert(bytes("yap")); k.yap(address(d), abi.encodeCall(Duel.withdraw, (C))); assertEq(address(d).balance, S); m.yap(address(d), abi.encodeCall(Duel.withdraw, (C))); assertEq(C.balance, 10 ether + 2 * S);
+    }
 
     /// Rastgele hamleler: para hiçbir sırada kaybolmaz, yabancıya gitmez, sonunda hep dağılır.
     function testFuzz_ParaKaybolmaz(uint256 r, uint8 g) public {

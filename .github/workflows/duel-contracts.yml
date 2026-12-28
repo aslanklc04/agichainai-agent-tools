@@ -21,4 +21,4 @@ jobs:
       - run: forge test --match-contract DuelTest --fuzz-runs 20000
       - run: |
           for u in https://mainnet.base.org https://base-rpc.publicnode.com https://base.drpc.org; do BASE_RPC=$u forge test --match-contract ForkTest -vv && exit 0; done; exit 1
-      - run: npm i --no-save @ethereumjs/evm @ethereumjs/util viem && node check/dene.mjs 2000
+      - run: mkdir -p /tmp/c && cp -r check out /tmp/c/ && cd /tmp/c && npm init -y >/dev/null && npm i @ethereumjs/evm @ethereumjs/util viem && node check/dene.mjs 2000
