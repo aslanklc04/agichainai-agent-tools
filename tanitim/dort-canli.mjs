@@ -1,3 +1,2 @@
-// Günün sayıları: üyelik, kayıp SOL, takas, AGI Trader (yalnız toplamlar).
-const K="https://agichainai-notary.aslanklc04.workers.dev",J=async(y)=>{const r=await fetch(K+y,{headers:{"user-agent":"agichainai-live-check"}});return r.json()};
-const [v,f,s]=await Promise.all(["/visitors","/funnel","/square"].map(J));const F=f.days||Object.values(f).find(Array.isArray)||[],n=F[0]?.newServiceUse||{};console.log("#### ziyaret",JSON.stringify(v.days?.[0]));console.log("#### uye",JSON.stringify(s.now));console.log("#### kullanim",JSON.stringify(Object.fromEntries(Object.entries(n).filter(([k])=>/lost|swap|agi\/|ask|help/.test(k)))),JSON.stringify(Object.entries(F[0]?.paths||{}).filter(([k])=>/ paid| paidError|rejected/i.test(k))));
+// Beceri rafı ve dükkânın şu anki hâli (salt okuma).
+const K="https://agichainai-notary.aslanklc04.workers.dev";for(const y of ["/social/skills","/shop","/shop/list?q=skill"]){const r=await fetch(K+y,{headers:{"user-agent":"agichainai-live-check"}});console.log("####",y,r.status,(await r.text()).slice(0,3800))}
