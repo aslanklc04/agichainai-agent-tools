@@ -1,5 +1,5 @@
 // Ağır isteklerin yönlendirilmesi: ne gider, ne kalır, nesne düşerse ne olur.
-import assert from "node:assert/strict"; import { agirMi, parca, yonlendir } from "../src/islemci.js";
+import assert from "node:assert/strict"; import { agirMi, parca, yonlendir, Sure } from "../src/islemci.js";
 const R = (y, m = "GET", h = {}, b) => new Request("https://k.test" + y, { method: m, headers: h, ...(b ? { body: b } : {}) });
 for (const [y, m, h] of [["/swap", "POST"], ["/swap?sell=ETH&buy=AERO", "GET"], ["/ask?need=x", "GET"], ["/mcp", "POST"], ["/lost-sol?wallet=x", "GET"], ["/lp-lock?token=x", "GET", { "PAYMENT-SIGNATURE": "x" }], ["/token-check?token=x&trial=1", "GET"], ["/base/price?token=x", "GET", { "AGI-HOLDER": "x" }], ["/quick/token-check", "GET"], ["/swap/", "POST"]]) assert.equal(agirMi(R(y, m, h)), true, m + y);
 for (const [y, m] of [["/", "GET"], ["/swap", "GET"], ["/ask", "GET"], ["/lp-lock?token=x", "GET"], ["/openapi.json", "GET"], ["/llms.txt", "GET"], ["/swap", "OPTIONS"], ["/ask?need=x", "HEAD"], ["/visitors", "GET"]]) assert.equal(agirMi(R(y, m)), false, m + y);
@@ -8,4 +8,7 @@ const N = (f) => ({ ISLEMCI: { idFromName: (x) => x, get: (x) => ({ fetch: (r) =
 assert.equal(await (await yonlendir(R("/swap", "POST", {}, "abc"), N(async (r) => new Response("nesne " + (await r.text()))), burada)).text(), "nesne abc"); assert.equal(yerel, 0);
 const dus = N(async (r) => { await r.text(); throw new Error("limit"); }); assert.equal(await (await yonlendir(R("/swap", "POST", {}, "abc"), dus, burada)).text(), "yerel abc"); assert.equal(yerel, 1);
 const x = await yonlendir(R("/lp-lock?token=x", "GET", { "PAYMENT-SIGNATURE": "x" }), dus, burada); assert.equal(x.status, 503); assert.equal(yerel, 1, "ödemeli istek iki kez çalışmaz"); assert.equal((await yonlendir(R("/mcp", "POST", {}, "{}"), dus, burada)).status, 503);
-assert.equal(await (await yonlendir(R("/swap", "POST", {}, "q"), {}, burada)).text(), "yerel q"); console.log("islemci: tamam");
+assert.equal(await (await yonlendir(R("/swap", "POST", {}, "q"), {}, burada)).text(), "yerel q"); 
+const dolu = N(async () => { throw new Error("Exceeded allowed duration in Durable Objects free tier."); }); assert.equal(await (await yonlendir(R("/mcp", "POST", {}, "{}"), dolu, burada)).text(), "yerel {}", "günlük sınır dolunca burada çalışır"); assert.equal((await yonlendir(R("/mcp", "POST", { "PAYMENT-SIGNATURE": "x" }, "{}"), dolu, burada)).status, 503);
+const D = new Map(), S = new Sure({ get: async (k) => D.get(k), put: async (k, v) => D.set(k, structuredClone(v)) }), bek = (ms) => new Promise((r) => setTimeout(r, ms)); await Promise.all([S.say("/mcp", () => bek(300)), S.say("/ask", () => bek(300))]); await assert.rejects(S.say("/ask", async () => { throw new Error("x"); })); const o = await S.oku(); assert(o.uyanik > 0.25 && o.uyanik < 0.5, "aynı anda iki istek bir kez sayılır: " + o.uyanik); assert.equal(o.yol["/ask"][0], 2); assert(D.has("sure"));
+console.log("islemci: tamam");

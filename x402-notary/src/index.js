@@ -15,7 +15,7 @@ export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
 export { Mac } from "./mac.js"; import { macYol } from "./mac.js";
-import { depoKv } from "./depo.js"; import { yonlendir } from "./islemci.js";
+import { depoKv } from "./depo.js"; import { yonlendir, Sure } from "./islemci.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
 const ortam = (env) => (env.DEPO && env.WATCH_KV ? Object.create(env, { WATCH_KV: { value: depoKv(env.DEPO, env.WATCH_KV), enumerable: true } }) : env);
@@ -86,8 +86,12 @@ function kur(env, url) {
 
 /** Ağır isteklerin çalıştığı nesne: aynı uygulama, daha uzun işlemci süresi. Veri saklamaz (src/islemci.js). */
 export class Islemci {
-  constructor(state, env) { this.state = state; this.env = ortam(env); }
+  constructor(state, env) { this.state = state; this.env = ortam(env); this.sure = new Sure(state.storage); }
   async fetch(request) {
+    const y = new URL(request.url).pathname; if (y === "/__sure") return Response.json(await this.sure.oku());
+    return this.sure.say(y.split("/").slice(0, 3).join("/").slice(0, 40), () => this.isle(request));
+  }
+  async isle(request) {
     try { return await kur(this.env, request.url).app.fetch(request, this.env, { waitUntil: (p) => this.state.waitUntil(p), passThroughOnException() {} }); }
     catch (e) { console.error("ISLEMCI_IC", String(e?.message || e).slice(0, 160)); return Response.json({ error: "temporarily unavailable", code: "temporarily_unavailable", retryable: true }, { status: 503 }); }
   }
