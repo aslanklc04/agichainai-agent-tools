@@ -1,8 +1,65 @@
 {
- "guncelleme": "2026-12-28T12:40:06.066Z",
+ "guncelleme": "2026-12-29T11:51:47.477Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-28",
+   "ad": "Ultron (Bridge)",
+   "tutarUsd": 333392,
+   "zincir": [
+    "Ethereum",
+    "BSC",
+    "Base",
+    "Avalanche",
+    "Polygon"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-28",
+   "ad": "Swerve",
+   "tutarUsd": 112837,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Incorrect Share Accounting",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-27",
+   "ad": "Palm Economy",
+   "tutarUsd": 8376,
+   "zincir": [
+    "Cardano"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-27",
+   "ad": "DeBank (DeBank Hi)",
+   "tutarUsd": 21128,
+   "zincir": [],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-27",
+   "ad": "Cashtab",
+   "tutarUsd": null,
+   "zincir": [
+    "eCash"
+   ],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Frontend Compromise",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-27",
    "ad": "MOOAR",
@@ -10,6 +67,17 @@
    "zincir": [],
    "sinif": "Frontend & Infrastructure",
    "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-26",
+   "ad": "Velo Finance",
+   "tutarUsd": 425451,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Key Compromise",
+   "teknik": "Private Key Compromised",
    "kaynak": ""
   },
   {
@@ -29,6 +97,17 @@
    "tutarUsd": 55000,
    "zincir": [
     "Ethereum"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "Vesta Finance",
+   "tutarUsd": 92355,
+   "zincir": [
+    "Arbitrum"
    ],
    "sinif": null,
    "teknik": null,
@@ -96,6 +175,64 @@
   },
   {
    "tarih": "2026-12-24",
+   "ad": "Wombat Exchange",
+   "tutarUsd": 8600,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "XimFlow (XMF)",
+   "tutarUsd": 20310.69,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Withdrawal Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "Magic Eden",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum",
+    "Base"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Token Approval Abuse",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "O2 Exchange",
+   "tutarUsd": 497000,
+   "zincir": [
+    "Fuel"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
+   "ad": "Pala NFT Marketplace",
+   "tutarUsd": 751,
+   "zincir": [
+    "Klaytn",
+    "Polygon",
+    "Ethereum"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-24",
    "ad": "Gno.land (wugnot)",
    "tutarUsd": 28800,
    "zincir": [
@@ -131,6 +268,31 @@
    ],
    "sinif": "Input Validation",
    "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-23",
+   "ad": "BitMart",
+   "tutarUsd": null,
+   "zincir": [
+    "Ethereum",
+    "BSC",
+    "Solana"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-22",
+   "ad": "CoinTool (MultiSender)",
+   "tutarUsd": 353000,
+   "zincir": [
+    "Ethereum",
+    "BSC"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Proxy Upgrade Hijack",
    "kaynak": ""
   },
   {
@@ -375,6 +537,17 @@
    ],
    "sinif": "Access Control",
    "teknik": "Improper Access Control",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-17",
+   "ad": "PlatON",
+   "tutarUsd": null,
+   "zincir": [
+    "PlatON"
+   ],
+   "sinif": "Token & Share Accounting",
+   "teknik": "Unbacked Mint",
    "kaynak": ""
   },
   {
@@ -1066,28 +1239,6 @@
    ],
    "sinif": "Protocol Logic",
    "teknik": "Reward Logic Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-14",
-   "ad": "Kava Lend",
-   "tutarUsd": 3700000,
-   "zincir": [
-    "Kava"
-   ],
-   "sinif": "Token & Share Accounting",
-   "teknik": "Arithmetic Error",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-14",
-   "ad": "Hyprearn Perps",
-   "tutarUsd": null,
-   "zincir": [
-    "Hyperliquid L1"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
    "kaynak": ""
   }
  ]
