@@ -107,6 +107,15 @@ class_name = "Islemci"
 tag = "v9"
 new_sqlite_classes = ["Islemci"]
 
+# Robot Arena live fights (src/mac.js): one object per fight room; nicknames only, deleted within 30 minutes.
+[[durable_objects.bindings]]
+name = "MAC"
+class_name = "Mac"
+
+[[migrations]]
+tag = "v10"
+new_sqlite_classes = ["Mac"]
+
 # Workers AI, free daily allowance only (src/zeka.js).
 [ai]
 binding = "AI"
