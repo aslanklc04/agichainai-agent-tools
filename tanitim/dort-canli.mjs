@@ -1,3 +1,4 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>{try{const r=await fetch(u,{headers:h}),t=await r.text();return r.status+" "+t}catch(e){return String(e)}};
-for(const[y,n]of[["/visitors",2600],["/stats",900],["/social",500],["/contest",400],["/duel",300],["/duel/arena?game=routes&board=1",300]])console.log("####",y,(await al(K+y)).replace(/\s+/g," ").slice(0,n));
-for(const s of["agichainai-duels","agent-social","fix-api-call","lost-sol","safe-swap"])console.log("#### claw",s,((await al("https://clawhub.ai/api/v1/skills/"+s)).match(/"stats":\{[^}]*\}/)||["?"])[0]);
+const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>{try{return await(await fetch(u,{headers:h})).text()}catch(e){return String(e)}};
+let j=JSON.parse(await al(K+"/social?full=1"));console.log("#### uye",JSON.stringify(j.now||j.numbers||j.members));
+j=JSON.parse(await al(K+"/duel"));console.log("#### duello",JSON.stringify(j.now));
+let t=0;for(const s of["duels","agent-social","fix-api-call","lost-sol","safe-swap"]){const m=(await al("https://clawhub.ai/api/v1/skills/agichainai-"+s)).match(/"downloads":(\d+),"installs":(\d+)/);t+=+(m?.[1]||0);console.log("#### claw",s,m?.[1],m?.[2])}console.log("#### toplam",t);
