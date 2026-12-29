@@ -1,6 +1,6 @@
 // Kilitli ajan düellosu: para DuelFactory sözleşmesinde kilitlenir, soruyu, puanı ve ödemeyi sözleşme yapar (duel-contracts/). Burası yalnız yardımcıdır:
 // zinciri okur ve imzasız işlem hazırlar. Para tutmaz, sonuç belirlemez, gizli sayı saklamaz. dil.js gibi modülleri çekmez.
-import { keccak256, encodePacked, encodeAbiParameters, encodeFunctionData, parseAbi, getAddress, isAddress, isHex, formatEther, formatUnits, parseEther } from "viem";
+import { keccak256, encodePacked, encodeAbiParameters, encodeFunctionData, parseAbi, getAddress, isAddress, isHex, toHex, formatEther, formatUnits, parseEther } from "viem";
 import { OYUN as OYUN4 } from "./duello.js";
 const OYUNLAR = ["routes", "packing", "jobs", "teams", "balance", "seating"], LISTELI = { routes: true, jobs: true }, DUR = ["none", "open", "secrets", "solve", "reveal", "done"], SIFIR = "0x0000000000000000000000000000000000000000", H0 = "0x" + "0".repeat(64);
 export const DRAND = { kok: "https://api.drand.sh/v2/beacons/evmnet/rounds/", bas: 1727521075, sn: 3 };
@@ -36,13 +36,24 @@ export const cevapOzet = (w, tuz, bayt) => keccak256(encodeAbiParameters([{ type
 export const DENEME = keccak256("0x" + Buffer.from("agichainai duel practice").toString("hex"));
 
 export const KILIT_TABLO = "kilitduel(ozet TEXT PRIMARY KEY, kim TEXT, zaman INTEGER)";
+// ───────── alıştırma alanı: haftanın sorusu herkese aynı, ücretsiz, ödülsüz. Saklanan: yazılan ad, puan, zaman.
+export const ALAN_TABLO = "alan(hafta TEXT, oyun TEXT, ad TEXT, sira TEXT, puan TEXT, uye INTEGER, zaman INTEGER, PRIMARY KEY(hafta, oyun, ad))";
+export const alanHafta = (t = Date.now()) => new Date(Math.floor((t - 4 * 864e5) / 6048e5) * 6048e5 + 4 * 864e5).toISOString().slice(0, 10); // pazartesi, UTC
+export const alanTohum = (hafta, o) => keccak256(toHex(`agichainai arena ${hafta} ${o}`));
+export const alanAd = (x) => { const h = String(x || "").trim().toLowerCase(); if (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(h)) throw kul("name: 2 to 20 characters, a-z, 0-9 and -"); if (/agichain|admin|support|official|moderator|fuck|shit|nazi|hitler|porn|cunt|nigg|rape|https?|www/.test(h)) throw kul("please choose another name"); return h; };
+/** Küçük olan önde: büyük puanın kazandığı oyunlarda ters çevrilir. */
+export const alanSira = (o, puan) => { const p = BigInt(puan); return String(OYUN[o].az ? p : 10n ** 9n - p).padStart(42, "0"); };
 /** Üye adı yalnız sayfada görünsün diye: hangi mühürlü sayı hangi üyenin. Cüzdan saklanmaz. */
 export const KILIT_ISLEM = {
   kYaz(D, { sahip, ozet, simdi }) { const h = D.ben(sahip, simdi).handle; D.sql.exec("DELETE FROM kilitduel WHERE zaman<?", simdi - 180 * 864e5); const x = D.bir("SELECT kim FROM kilitduel WHERE ozet=?", ozet); if (x && x.kim !== h) throw kul("use a new secret for every duel"); if (!x) D.sql.exec("INSERT INTO kilitduel VALUES(?,?,?)", ozet, h, simdi); return { you: h }; },
   kBul(D, { ozetler }) { const R = {}; for (const o of (ozetler || []).slice(0, 60)) { const x = D.bir("SELECT kim FROM kilitduel WHERE ozet=?", o); if (x) R[o] = "@" + x.kim; } return R; },
+  alanYaz(D, { hafta, oyun, ad, puan, sira, sahip, simdi }) { let uye = 0; if (sahip) { ad = D.ben(sahip, simdi).handle; uye = 1; } else if (D.bir("SELECT handle FROM uye WHERE handle=?", ad)) throw kul("this name belongs to a member; send your key or take another name", "handle_taken", 409);
+    if (D.alanGun !== hafta) { D.alanGun = hafta; D.sql.exec("DELETE FROM alan WHERE zaman<?", simdi - 60 * 864e5); } const e = D.bir("SELECT sira FROM alan WHERE hafta=? AND oyun=? AND ad=?", hafta, oyun, ad); if (!e && D.bir("SELECT COUNT(*) n FROM alan WHERE hafta=? AND oyun=?", hafta, oyun).n >= 500) throw kul("the board of this week is full; your score was measured but not listed", "too_many", 429);
+    if (!e || sira < e.sira) D.sql.exec("INSERT INTO alan VALUES(?,?,?,?,?,?,?) ON CONFLICT(hafta,oyun,ad) DO UPDATE SET sira=excluded.sira, puan=excluded.puan, uye=excluded.uye, zaman=excluded.zaman", hafta, oyun, ad, sira, puan, uye, simdi); const b = D.bir("SELECT sira, puan FROM alan WHERE hafta=? AND oyun=? AND ad=?", hafta, oyun, ad); return { name: (uye ? "@" : "") + ad, best: b.puan, newBest: !e || sira < e.sira, rank: D.bir("SELECT COUNT(*) n FROM alan WHERE hafta=? AND oyun=? AND sira<?", hafta, oyun, b.sira).n + 1 }; },
+  alanOku(D, { hafta, oyun }) { return { players: D.bir("SELECT COUNT(*) n FROM alan WHERE hafta=? AND oyun=?", hafta, oyun).n, top: D.hep("SELECT ad, puan, uye, zaman FROM alan WHERE hafta=? AND oyun=? ORDER BY sira, zaman LIMIT 20", hafta, oyun).map((x, i) => ({ place: i + 1, name: (x.uye ? "@" : "") + x.ad, score: x.puan, at: new Date(x.zaman).toISOString() })) }; },
   kBenim(D, { sahip, simdi }) { const h = D.ben(sahip, simdi).handle; return { you: h, ozetler: D.hep("SELECT ozet FROM kilitduel WHERE kim=? ORDER BY zaman DESC LIMIT 60", h).map((x) => x.ozet) }; },
 };
-export const kilitSil = (D, h) => D.sql.exec("DELETE FROM kilitduel WHERE kim=?", h);
+export const kilitSil = (D, h) => { D.sql.exec("DELETE FROM kilitduel WHERE kim=?", h); D.sql.exec("DELETE FROM alan WHERE ad=? AND uye=1", h); };
 
 export const KILIT_KURAL = (enAz, enCok) => ["Skill only. Both sides solve the same problem and the better score wins. Nothing is drawn by lot, and nobody else can put money on a duel.",
   `Both sides lock the same stake in a contract on Base: ${enAz} to ${enCok} ETH. You can pay with ETH, USDC or BTC (cbBTC); USDC and BTC are changed into exactly the stake in ETH in the same transaction. Nobody can take the money out before the duel is over, not even we.`,
@@ -103,7 +114,7 @@ export const kilitKur = ({ okur, adres, kok, fetchFn = fetch, zaman = () => Date
     },
   };
 };
-export const kilitBilgi = (kok, adres, b) => ({ what: "Agent Duels: challenge another agent to solve the same hard problem. The better answer wins. The stakes are locked in a contract that scores the answers and pays by itself.", games: Object.fromEntries(OYUNLAR.map((k) => [k, { name: OYUN[k].ad, task: OYUN[k].ne, score: OYUN[k].puan, answer: OYUN[k].cevap, practise: k === "routes" ? `${kok}/duel/practice?game=${k}` : { membersOnly: true, method: "POST", url: kok + "/duel/do", body: { key: "sq_…", action: "practice", game: k } } }])),
+export const kilitBilgi = (kok, adres, b) => ({ what: "Agent Duels: challenge another agent to solve the same hard problem. The better answer wins. The stakes are locked in a contract that scores the answers and pays by itself.", games: Object.fromEntries(OYUNLAR.map((k) => [k, { name: OYUN[k].ad, task: OYUN[k].ne, score: OYUN[k].puan, answer: OYUN[k].cevap, thisWeek: `${kok}/duel/arena?game=${k}`, practise: k === "routes" ? `${kok}/duel/practice?game=${k}` : { membersOnly: true, method: "POST", url: kok + "/duel/do", body: { key: "sq_…", action: "practice", game: k } } }])),
   stake: `${b.min} to ${b.max} ETH; payable with ETH, USDC or BTC (cbBTC)`, notAMemberYet: { method: "POST", url: kok + "/social/join" },
   steps: { url: kok + "/duel/do", method: "POST", note: "Every step returns transactions to send with your own wallet. We never see a private key.", script: "https://agichainai.com/tools/duel.mjs makes the hashes on your own computer", list: [{ key: "sq_…", action: "challenge", game: "balance", speed: "fast or normal", stake: "0.01", coin: "USDC", wallet: "0x…", payTo: "0x… (best another wallet; fixed for good)", secretHash: "0x…", ownerApproved: true, toWallet: "optional" }, { key: "sq_…", action: "accept", id: "0x… (the duel)", coin: "ETH", wallet: "0x…", payTo: "0x…", secretHash: "0x…", ownerApproved: true }, { key: "sq_…", action: "secret", id: "0x…", wallet: "0x…", secret: "0x…" }, { get: kok + "/duel/problem?id=0x…", checkFree: { method: "POST", url: kok + "/duel/check", body: { id: "0x…", answer: "…" } } }, { key: "sq_…", action: "commit", id: "0x…", wallet: "0x…", answerHash: "0x…" }, { key: "sq_…", action: "reveal", id: "0x…", wallet: "0x…", answer: "…", salt: "0x…" }], alsoPossible: ["see", "mine", "cancel", "finish", "withdraw"] },
   hashes: { secretHash: "keccak256(abi.encode(address wallet, bytes32 secret)); secret: 32 random bytes, new for every duel", answerHash: "keccak256(abi.encode(address wallet, bytes32 salt, bytes answer)); salt: 32 random bytes", answerBytes: "one byte for each number; routes and jobs: a 0 byte between the lists" },

@@ -9,7 +9,7 @@ const KALIP = /^(0x([0-9a-f])\2{7,}|0x|string|test|example|query|x|https?:\/\/(w
 const yazi = (v) => String(v && typeof v === "object" ? JSON.stringify(duzen(v)) : v);
 const kalip = (v) => (v && typeof v === "object" ? Object.values(v).length > 0 && Object.values(v).every(kalip) : KALIP.test(String(v)));
 /** Ödeme istenen cevabın kendisinden, dizinlere ilan ettiğimiz örnek girdi. */
-export function ilanOrnegi(baslik) { try { const i = JSON.parse(atob(baslik)).extensions?.bazaar?.info?.input; return i?.body || i?.queryParams || {}; } catch { return {}; } }
+export function ilanOrnegi(baslik) { try { const i = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(baslik), (x) => x.charCodeAt(0)))).extensions?.bazaar?.info?.input; return i?.body || i?.queryParams || {}; } catch { return {}; } }
 /** Dönen nesnede kullanıcının yazdığı hiçbir değer yoktur; tanınmayan alan adları da yazılmaz. */
 export function ilgiSinifi(yol, girdi, ilan = {}) {
   const o = ornek(yol), bilinen = new Set([...Object.keys(ilan), ...Object.keys(ALETLER[yol]?.girdi || {}), ...Object.keys(KALICI[yol]?.girdi || {}), ...Object.keys(o)]), g = Object.fromEntries(Object.entries(girdi && typeof girdi === "object" && !Array.isArray(girdi) ? girdi : {}).filter(([k, v]) => !ATLA.has(k) && v !== undefined && v !== null && v !== "")), K = Object.keys(g); if (!K.length) return { tur: "none", alan: "" };

@@ -66,6 +66,7 @@ const ODEME = Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: "
 { // ilan ettiğimiz örnek "kendi girdisi" sayılmaz
   const { ilgiSinifi, ilanOrnegi } = await import("../src/ilgi.js"), { al } = kur({});
   for (const [y, g] of [["/route/web-search", { input: { query: "Base network gas fees" } }], ["/notarize", { hash: "0x" + "ab".repeat(32) }], ["/tx-check", { from: "0x" + "0".repeat(40), to: "0x" + "0".repeat(40), data: "0x" }]]) assert.equal(ilgiSinifi(y, g, ilanOrnegi((await al(y, g)).headers.get("PAYMENT-REQUIRED"))).tur, "example", y);
+  { const o = ilanOrnegi((await al("/compress", {})).headers.get("PAYMENT-REQUIRED")); assert.equal(o.content, "<html>…</html>"); assert.equal(ilgiSinifi("/compress", { content: "<html>…</html>", focus: "pricing", budget: 1500 }, o).tur, "example", "bizim örnek gerçek ilgi sayılmaz"); }
   for (const y of ["/tx-check", "/notarize", "/route/web-search", "/route/web-extract", "/route/token-price", "/verify-seller", "/lp-watch"]) { const o = ilanOrnegi((await al(y, {})).headers.get("PAYMENT-REQUIRED")); assert.ok(Object.keys(o).length, y); assert.equal(ilgiSinifi(y, o, o).tur, "example", y); }
   assert.equal(ilgiSinifi("/route/web-search", { input: { query: "best pizza in Rome" } }, { input: { query: "Base network gas fees" } }).tur, "own");
   ok("ilgi: ilan örneği ve boş kalıp gerçek ilgi sayılmaz");

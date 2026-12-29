@@ -1,5 +1,5 @@
 import { PERMIT2_ADDRESS, permit2WitnessTypes, x402ExactPermit2ProxyAddress } from "@x402/evm";
-import { kilitKur, kilitBilgi, kSoru, kPuan, OYUN as KILIT_OYUN, oyunNo as kilitNo, DENEME as KILIT_DENEME } from "./kilit.js";
+import { alanHafta, alanTohum, alanAd, alanSira, kilitKur, kilitBilgi, kSoru, kPuan, OYUN as KILIT_OYUN, oyunNo as kilitNo, DENEME as KILIT_DENEME } from "./kilit.js";
 import { OYUN as DUELLO_OYUN, VARLIK as DUELLO_VARLIK, bahisOku, yaz as duelloYaz, ACIK_OYUN as DUELLO_ACIK, zincirde as duelloZincir, PAY as DUELLO_PAY, SAAT as DUELLO_SAAT, SAAT_AZAMI as DUELLO_SAAT_AZAMI, PAY_SURE as DUELLO_SURE, oyunBul, problem as duelloProblem, puanla, tutar as duelloTutar, duelloSay, duelloBilgi } from "./duello.js";
 import { YARISMALAR, KATILIM_USDC, KISI, ODUL, acikOlan, yarismaBilgi, yarismaVeri, yarismaSina, katilimBak, yarismaKapat } from "./yarisma.js";
 import { evcilSvg, TUR as EVCIL_TUR, EVRE as EVCIL_EVRE } from "./evcil.js";
@@ -93,7 +93,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.88.6";
+export const SURUM = "1.89.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -407,12 +407,12 @@ export function uygulamaKur(ay) {
       // On Workers: batched + sampled (huniTopla, flushed via waitUntil). Without an execution context (local tests): one write per event.
       if (ctx?.waitUntil) ctx.waitUntil(huniTopla(c.env?.WATCH_KV, olay).catch(() => {}));
       else await huniSay(c.env?.WATCH_KV, olay).catch(() => {});
-      const zb = c.env?.ZIYARET;
+      const zb = c.env?.ZIYARET; let kendi = null; // fiyat soranın girdisi kendisinin mi, bizim örneğimiz mi (29 Aralık: örnekler gerçek ilgi sayılıyordu)
       if (zb && olay.status === 402 && !olay.odemeli && UCRETLI.has(olay.path) && uaSinifi(olay.ua) !== "crawler" && !/agichainai-live-check/i.test(olay.ua || "")) { // ilgi özeti: içerik buradan çıkmaz, yalnız sınıfı gider
-        let g = c.req.query(); if (c.req.method === "POST") { try { g = { ...g, ...((await c.req.json()) || {}) }; } catch {} } const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgi", { method: "POST", body: JSON.stringify({ ip: c.req.header("CF-Connecting-IP"), s: uaSinifi(olay.ua), yol: olay.path, ...ilgiSinifi(olay.path, g, ilanOrnegi(c.res.headers.get("PAYMENT-REQUIRED"))) }) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y;
+        let g = c.req.query(); if (c.req.method === "POST") { try { g = { ...g, ...((await c.req.json()) || {}) }; } catch {} } const sinif = ilgiSinifi(olay.path, g, ilanOrnegi(c.res.headers.get("PAYMENT-REQUIRED"))); kendi = sinif.tur === "own"; const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ilgi", { method: "POST", body: JSON.stringify({ ip: c.req.header("CF-Connecting-IP"), s: uaSinifi(olay.ua), yol: olay.path, ...sinif }) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y;
       }
       if (zb && !c.req.header("x-ic")) {
-        const uz = Number(c.req.header("content-length")) || 0, z = ziyaretOlayi({ ip: c.req.header("CF-Connecting-IP"), ua: olay.ua, path: olay.path, method: olay.method, status: olay.status, odemeli: olay.odemeli, girdi: new URL(c.req.url).search.length > 1 || (olay.method === "POST" && uz > 2), kullanildi: c.get("mcpKullanim") === true, ucretli: UCRETLI.has(olay.path) });
+        const uz = Number(c.req.header("content-length")) || 0, z = ziyaretOlayi({ ip: c.req.header("CF-Connecting-IP"), ua: olay.ua, path: olay.path, method: olay.method, status: olay.status, odemeli: olay.odemeli, girdi: kendi !== null ? kendi : new URL(c.req.url).search.length > 1 || (olay.method === "POST" && uz > 2), kullanildi: c.get("mcpKullanim") === true, ucretli: UCRETLI.has(olay.path) });
         if (z) { const y = zb.get(zb.idFromName("hepsi")).fetch("https://z/ekle", { method: "POST", body: JSON.stringify(z) }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(y); else await y; }
       }
     } catch {}
@@ -2040,6 +2040,10 @@ export function uygulamaKur(ay) {
   const denemeUye = async (o, g, m) => { dOyun(o); if (o === DUELLO_ACIK) return; if (!/^sq_[0-9a-f]{48}$/.test(String(g.key || ""))) throw dKul(`practising ${o} is for members of Agent Social; ${DUELLO_ACIK} is open to everybody. Join: POST /social/join, then POST /duel/do {"key":"sq_…","action":"practice","game":"${o}"}`, "members_only", 401); await m("dBenim", { sahip: await lxOzet(String(g.key)) }); };
   const deneme = async (o, g, m) => { await denemeUye(o, g, m); const G = dOyun(o); return { game: o, task: G.ne, score: G.puan, answer: G.cevap, problem: kilit ? kSoru(o, KILIT_DENEME) : duelloProblem(o, "practice"), measure: { method: "POST", url: ay.publicUrl + "/duel/check", body: { ...(o === DUELLO_ACIK ? {} : { key: "sq_…" }), game: o, answer: "…" } } }; };
   app.get("/duel/practice", mdUc(async (c, g, m) => deneme(c.req.query("game") || DUELLO_ACIK, {}, m)));
+  // Alıştırma alanı: haftanın sorusu, herkese açık, para ve ödül yok.
+  const alanBitis = (h) => new Date(Date.parse(h) + 6048e5).toISOString();
+  app.get("/duel/arena", mdUc(async (c, g, m) => { const o = c.req.query("game") || DUELLO_ACIK; kilitNo(o); const h = alanHafta(), b = await m("alanOku", { hafta: h, oyun: o }); if (c.req.query("board")) return { game: o, week: h, ends: alanBitis(h), ...b }; const G = KILIT_OYUN[o]; return { what: "The problem of the week, the same for everybody. Free, no wallet, no prize: only your place on the board. Any solver is allowed.", game: o, week: h, ends: alanBitis(h), task: G.ne, score: G.puan, answer: G.cevap, problem: kSoru(o, alanTohum(h, o)), board: b, send: { method: "POST", url: ay.publicUrl + "/duel/arena", body: { game: o, answer: "…", name: "your-name", key: "optional: sq_… of a member; then your handle is shown with @" } }, stored: "the name you send, your best score and the time, for 60 days; not your answer" }; }));
+  app.post("/duel/arena", mdUc(async (c, g, m) => { const o = g.game || DUELLO_ACIK; kilitNo(o); const h = alanHafta(), puan = String(kPuan(o, alanTohum(h, o), g.answer)); if (g.name === undefined && !g.key) return { game: o, week: h, yourScore: puan, score: KILIT_OYUN[o].puan, listed: false, note: "send name to be on the board" }; if (g.key && !/^sq_[0-9a-f]{48}$/.test(String(g.key))) throw dKul("key: your Agent Social key, sq_…", "bad_key", 401); const ad = g.key ? "" : alanAd(g.name), l = await denemeSinir(c, "alan", 60, 5000); if (!l.ok) throw dKul("too many entries today; your score is " + puan, "rate_limited", 429); const r = await m("alanYaz", { hafta: h, oyun: o, ad, puan, sira: alanSira(o, puan), ...(g.key ? { sahip: await lxOzet(String(g.key)) } : {}) }); kullan(c, "duel arena " + o); return { game: o, week: h, yourScore: puan, score: KILIT_OYUN[o].puan, listed: true, ...r, board: await m("alanOku", { hafta: h, oyun: o }), next: "Beat somebody close to your score for a stake: " + ay.publicUrl + "/duel" }; }));
   app.get("/duel/problem", mdUc(async (c, g, m) => { if (kilit) return kilit.soru(c.req.query("id")); const x = await m("dSoru", { id: c.req.query("id") }), G = oyunBul(x.oyun); return { id: c.req.query("id"), game: x.oyun, task: G.ne, score: G.puan, answer: G.cevap, problem: duelloProblem(x.oyun, x.tohum) }; }));
   app.post("/duel/check", mdUc(async (c, g, m) => { if (!g.id) await denemeUye(g.game, g, m); if (kilit) return g.id ? kilit.olc(g.id, g.answer) : { valid: true, game: g.game, yourScore: kPuan(g.game, KILIT_DENEME, g.answer), score: dOyun(g.game).puan, stored: false }; const x = g.id ? await m("dSoru", { id: g.id }) : { oyun: g.game, tohum: "practice" }; return { valid: true, game: x.oyun, yourScore: puanla(x.oyun, x.tohum, g.answer), score: oyunBul(x.oyun).puan, stored: false }; }));
   app.post("/duel/do", mdUc(async (c, g, m) => {
