@@ -671,7 +671,7 @@ export function uygulamaKur(ay) {
       "",
       `- POST /swap {sell, buy, amount, wallet} -> scam check, best route, transaction to sign. Free quote, ${TAKAS_KURAL.ucretBps / 100}% inside the swap`,
       "- GET /trader-pass/plans -> passes, $15-$1000",
-      "- GET /ring -> Agent Arena: enter a fighter with your own fight plan against other owners' agents; no prize, no stake",
+      "- GET /ring -> Agent Arena: your fighter against other owners' agents",
       "- GET /duel -> skill duels, own stake",
       "- POST /bot-seatbelt -> loss limits for a bot. $5",
       `- GET /agi -> hold ${HOLD_MIN / 10n ** 18n} AGI: ${UYE_GUN} free small calls a day; swaps without our fee: /agi/trader`,
