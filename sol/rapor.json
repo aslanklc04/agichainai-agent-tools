@@ -1,5 +1,5 @@
 {
-  "guncellendi": "2026-12-29T12:50:25.521Z",
+  "guncellendi": "2026-12-30T12:01:59.661Z",
   "kural": "sol-1.20.0",
   "olcutler": "backtest/SOLANA-OLCUTLER.md",
   "kohortlar": {
@@ -46,44 +46,84 @@
       "olcutler": "yetersiz veri"
     },
     "2026-12-21": {
-      "n": 71,
-      "olculen": 69,
-      "belirsiz": 2,
+      "n": 135,
+      "olculen": 129,
+      "belirsiz": 6,
       "sayilar": {
-        "K1": 41,
-        "K2": 6,
-        "SAGLAM": 21,
+        "K1": 90,
+        "K2": 8,
+        "SAGLAM": 30,
         "BASARISIZ": 1
       },
       "yakalama": {
-        "oran": 0.5957446808510638,
+        "oran": 0.6938775510204082,
         "aralik": [
-          0.453,
-          0.724
+          0.597,
+          0.776
         ],
-        "k1": 0.6829268292682927
+        "k1": 0.7555555555555555
       },
       "yanlisDanger": {
         "oran": 0,
         "aralik": [
           0,
-          0.155
+          0.114
         ]
       },
       "ayrim": {
         "danger": {
-          "n": 28,
-          "kotu": 28
+          "n": 68,
+          "kotu": 68
         },
         "safe": {
-          "n": 14,
+          "n": 20,
           "kotu": 5
         },
-        "kat": 2.8
+        "kat": 4
       },
       "hepsiDangerTaban": {
         "yakalama": 1,
         "yanlisDanger": 1
+      },
+      "olcutler": {
+        "yakalama60": true,
+        "yanlis10": true,
+        "ayrim2x": true
+      }
+    },
+    "2026-12-28": {
+      "n": 0,
+      "olculen": 0,
+      "belirsiz": 0,
+      "sayilar": {
+        "K1": 0,
+        "K2": 0,
+        "SAGLAM": 0,
+        "BASARISIZ": 0
+      },
+      "yakalama": {
+        "oran": null,
+        "aralik": null,
+        "k1": null
+      },
+      "yanlisDanger": {
+        "oran": null,
+        "aralik": null
+      },
+      "ayrim": {
+        "danger": {
+          "n": 0,
+          "kotu": 0
+        },
+        "safe": {
+          "n": 0,
+          "kotu": 0
+        },
+        "kat": null
+      },
+      "hepsiDangerTaban": {
+        "yakalama": null,
+        "yanlisDanger": null
       },
       "olcutler": "yetersiz veri"
     }
