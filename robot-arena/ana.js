@@ -189,8 +189,11 @@ document.querySelectorAll("[data-m]").forEach((x) => { const v = S1[x.dataset.m]
 let davetId = null; { const h = location.hash.slice(1), e = oku("arena"); if (/^[a-z0-9]{12}$/.test(h)) { if (e?.id === h && e.key) { $("link").value = e.link || location.href; baglan(h, { key: e.key }); pano("bekle"); } else { davetId = h; pano("davet"); } } }
 if (location.hash === "#deneme") window.D = { gosteri, kayitOyna, M, F, adim, ciz, macBasla, planla, kam, bas, kaliteAyar, bilgi: () => [kademe, kal, R.info.render.calls, R.info.render.triangles], oyna, vurus, R, T, S }; else if (KLIP) {
   /* Versus Video: sayfa bu çerçeveyi kare kare ilerletir, görüntüyü ve sesi kendisi birleştirir. */
-  const hz = () => { R.setPixelRatio(1); R.setSize(innerWidth, innerHeight, false); };
+  let olcek = 1; const hz = () => { R.setPixelRatio(1); R.setSize(Math.round(innerWidth * olcek), Math.round(innerHeight * olcek), false); };
   window.KLIP = { tuval: R.domElement, hazirla(m) { zeminSec(!!m.sade); kaliteAyar(2); hz(); M.iz = []; M.yz = null; M.zaman = 0; kayitOyna({ ...m, alt: ["", ""], alt2: "" }); }, adim, ciz() { R.render(S, kam); },
     durum: () => ({ durum: M.durum, bek: M.bek, z: M.zaman, kalan: M.durum === "dovus" ? Math.max(0, Math.ceil(M.kalan ?? 30)) : null, F: F.map((f, k) => ({ ad: AD[k], renk: HEX[k], can: f.can, gor: f.gor })), yazi: M.yz && { ...M.yz, renk: M.yz.k < 0 ? "#fff" : HEX[M.yz.k] } }),
-    async ses(sure) { const A = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!A) return null; const c = new A(1, Math.ceil(sure * 48000), 48000), L = M.iz; M.iz = null; sesKur(c); for (const [t, n, g] of L) { c.anlik = t; ses(n, g); } const b = await c.startRendering(); sc = null; return b; } };
+    /** Çizim yükü: 2 tam, 1 gölgesiz ve 3/4 boy, 0 yarım boy. Cihaz yavaşsa sayfa düşürür. */
+    kalite(k) { olcek = [0.5, 0.75, 1][k]; kaliteAyar(k === 2 ? 2 : k); R.shadowMap.enabled = k === 2; hz(); },
+    vuruslar: () => (M.iz || []).filter((x) => x[1] === "vur" || x[1] === "nakavt").map((x) => [x[0], x[1] === "nakavt" ? 99 : x[2]]),
+    async ses(sure, esle = (t) => t) { const A = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!A) return null; const c = new A(1, Math.ceil(sure * 48000), 48000), L = M.iz; M.iz = null; sesKur(c); for (const [t0, n, g] of L) { const t = esle(t0); if (t === null) continue; c.anlik = t; ses(n, g); } const b = await c.startRendering(); sc = null; return b; } };
   parent.postMessage("klip-hazir", location.origin); } else requestAnimationFrame(kare); hud(); ekranCiz(0); ekranCiz(1);
