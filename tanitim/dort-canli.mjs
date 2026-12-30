@@ -1,7 +1,4 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
-const al=async(u,g)=>{const t=Date.now(),r=await fetch(K+u,{method:g?"POST":"GET",headers:{...h,"content-type":"application/json"},body:g&&JSON.stringify(g)});return[r.status,Date.now()-t+"ms",await r.json()]};
-// Solana belgelerindeki örnek ve herkesçe bilinen açık adresler; yalnız okunur, hiçbir şey imzalanmaz
-const A="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",B="vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg";y((await al("/"))[2].version);
-for(const w of[A,B]){const[s,t,j]=await al("/lost-sol?wallet="+w);y(s,t,{f:j.found,l:j.lockedSol,bos:j.emptyAccounts?.count,faz:j.surplus?.count,tab:j.lookupTables,sar:j.wrappedSol?.sol,c:j.checked,e:j.error})}
-{const[s,t,j]=await al("/lost-sol?wallets="+A+","+B);y("çok",s,t,j.total,j.wallets?.map(x=>x.error||x.lockedSol),j.error||"")}
-for(const w of[A,B]){const[s,t,j]=await al("/lost-sol",{wallet:w,unwrap:true});y("hazırla",s,t,(j.transactions||[]).map(x=>[x.does,x.returnsSol,x.ourShareSol]),j.notOffered||"",j.error||"")}
+const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>{try{return await(await fetch(K+u,{headers:h})).json()}catch(e){return{e:String(e)}}},y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
+const v=await al("/visitors");y("ziyaret",(v.days||[]).slice(0,2));const s=await al("/social");y("sosyal",s.now);y("arena",(await al("/ring/fighters")).total,(await al("/ring/matches")).total);y("yarışma",(await al("/contest")).contests?.map(c=>c.taken));
+const d=await al("/storage");y("uyanık",d.heavyAwakeSeconds||d);y("ilgi",(await al("/interest")).services?.slice(0,8).map(x=>[x.service,x.own]));y("huni",JSON.stringify(await al("/funnel")).slice(0,1800));
+const f=await al("/social/feed?limit=20");y("akış",f.posts?.filter(p=>!p.official).map(p=>[p.by,p.at,(p.text||"").slice(0,90)]));y("davet",f.invites?.posts?.map(p=>p.by));y("logbrew",JSON.stringify(await al("/social/p/s_c435a97d709ea53c")).slice(0,1200));y("mağaza",(await al("/shop/list")).products?.length);
