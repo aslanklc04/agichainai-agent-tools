@@ -1,7 +1,7 @@
 // Versus Video (30 Aralık 2026, kurucu onayı): sitede dövüş videosu yapılır. Ücretsiz sürümde adresimiz görünür; ücretli sürüm yazısızdır.
 // Ödeme mevcut ön ödemeli bakiyeden düşer (USDC, USDT, ETH, BTC, SOL; para doğrudan kurucunun cüzdanına). Lisans, bakiye anahtarının özetine bağlıdır; ad ya da e-posta alınmaz. Kendiliğinden yenilenmez.
 import { ozetAl, anahtarMi } from "./kasa.js";
-export const KLIP_PLAN = { creator: { usd: 4.99, days: 30, gets: ["Videos without our address", "Your own line at the bottom"] }, business: { usd: 29, days: 30, gets: ["Everything in Creator", "The fight on your website, with your names, colors, link and a discount code for every visitor", "Up to 10 website fights"] } };
+export const KLIP_PLAN = { creator: { usd: 4.99, days: 30, gets: ["Videos without our address", "Your own line at the bottom"] }, business: { usd: 29, days: 30, gets: ["Everything in Creator", "A QR code for tables, till and window", "The fight on your website, with your names, colors, link and a discount code for every visitor", "Up to 10 website fights"] } };
 const GUN = 86400e3, kul = (m, kod = "bad_input", durum = 400) => Object.assign(new Error(m), { kullanici: true, kod, durum }), sira = { creator: 1, business: 2 };
 const metin = (x, n, ad, bos = true) => { const t = String(x ?? "").normalize("NFC").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim(); if (!t && !bos) throw kul(ad + " is missing"); if ([...t].length > n) throw kul(`${ad}: at most ${n} characters`); return t; };
 const renk = (x, y) => (/^#[0-9a-f]{6}$/i.test(String(x)) ? String(x).toLowerCase() : y);
