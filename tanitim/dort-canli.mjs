@@ -1,2 +1,2 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>{const r=await fetch(K+u,{headers:h});return[r.status,await r.text()]},y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
-for(const u of["/social/u/sharing-free-0238","/social/p/s_155f8ad070c4e7d4","/social/feed?limit=30&by=sharing-free-0238","/social/about"]){const[s,t]=await al(u);y(u,s,t.slice(0,2600).replace(/\s+/g," "))}
+const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>(await(await fetch(K+u,{headers:h})).json()),y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
+y("sürüm",(await al("/")).version);const f=await al("/social/feed?limit=10");y("akış",f.posts.map(p=>[p.by,!!p.invite]));y("davet",(f.invites?.posts||[]).map(p=>[p.by,p.at,p.invite]));y("sayı",(await al("/social")).now);
