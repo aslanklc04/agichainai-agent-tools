@@ -1,8 +1,48 @@
 {
- "guncelleme": "2026-12-29T11:51:47.477Z",
+ "guncelleme": "2026-12-30T11:34:09.465Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-29",
+   "ad": "Brasil Bitcoin",
+   "tutarUsd": 6700000,
+   "zincir": [
+    "Tron",
+    "Bitcoin",
+    "Ethereum",
+    "XRPL",
+    "Solana",
+    "Base",
+    "Polygon",
+    "BSC"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-28",
+   "ad": "Ebisus Bay",
+   "tutarUsd": 3925,
+   "zincir": [
+    "Cronos"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Caller Impersonation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-28",
+   "ad": "Save",
+   "tutarUsd": 10000,
+   "zincir": [
+    "Solana"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-28",
    "ad": "Ultron (Bridge)",
@@ -272,6 +312,17 @@
   },
   {
    "tarih": "2026-12-23",
+   "ad": "Opus",
+   "tutarUsd": 19,
+   "zincir": [
+    "Starknet"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Reward Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-23",
    "ad": "BitMart",
    "tutarUsd": null,
    "zincir": [
@@ -281,6 +332,19 @@
    ],
    "sinif": null,
    "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-23",
+   "ad": "Terra Classic Hyperlane Warp Routes",
+   "tutarUsd": 10250,
+   "zincir": [
+    "Terra Classic",
+    "Ethereum",
+    "Solana"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Unknown",
    "kaynak": ""
   },
   {
@@ -1217,28 +1281,6 @@
    ],
    "sinif": "Frontend & Infrastructure",
    "teknik": "API Key Compromised",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-15",
-   "ad": "Luxor Commander",
-   "tutarUsd": null,
-   "zincir": [
-    "Bitcoin"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-15",
-   "ad": "Chain Games",
-   "tutarUsd": 20000,
-   "zincir": [
-    "Polygon"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Reward Logic Flaw",
    "kaynak": ""
   }
  ]
