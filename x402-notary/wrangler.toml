@@ -11,6 +11,8 @@ FACILITATOR_URL = "https://facilitator.payai.network"
 PRICE = "$0.02"
 # Public id of the GitHub sign-in application; its secret is a Cloudflare secret (GITHUB_LOGIN_SECRET).
 GITHUB_LOGIN_ID = "Ov23lihxN5KRoapHpMXa"
+# Same for the Google sign-in (secret: GOOGLE_LOGIN_SECRET).
+GOOGLE_LOGIN_ID = "977156696373-ol9pt38rf9rcuh3jg9ppflhrho0du7sk.apps.googleusercontent.com"
 # VerdictBond on Base (deployed 2026-12-07, block 67327941): paid verdicts point to the claim page.
 DUEL_FACTORY = "0x14C3c2ff6C8B96aa1EEed7e046CEeBcdC31a23a2" # DuelFactory v2 on Base (duel-contracts/), deployed 2026-12-28; no owner. v1 0x490deB2d13b680215F55E8E3bB694247EBCb9324 was never used.
 BOND_ADDRESS = "0x19fcb6079a1bce3dad685ed26a0ac71b09d40b37"
