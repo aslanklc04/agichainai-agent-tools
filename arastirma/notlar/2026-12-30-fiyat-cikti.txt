@@ -1,0 +1,41 @@
+
+== web arama: 107 satıcı, alıcılı 107, 30g ciro 856.18 $, tekil alıcı toplamı 1221
+  fiyat ortanca 0.0080 $, en ucuz çeyrek ≤0.0040 $
+  Spearman(fiyat, alıcı) alıcılılar arasında: -0.48 (n=107)
+  en ucuz çeyrek: 28 satıcı, alıcı payı 69%, ciro 712.80 $, alıcılı olan 100%, ≥86 $/ay olan 2
+  diğerleri: 79 satıcı, alıcılı olan 100%, ≥86 $/ay olan 0
+  ilk: stableenrich.dev                         fiyat 0.0020 $ alıcı 168 ciro 453.82 $
+  ilk: api.exa.ai                               fiyat 0.0010 $ alıcı 162 ciro 205.11 $
+  ilk: api.kadec0.xyz                           fiyat 0.0500 $ alıcı 25 ciro 52.15 $
+
+== sayfa okuma: 398 satıcı, alıcılı 397, 30g ciro 581.52 $, tekil alıcı toplamı 2962
+  fiyat ortanca 0.0050 $, en ucuz çeyrek ≤0.0020 $
+  Spearman(fiyat, alıcı) alıcılılar arasında: -0.42 (n=397)
+  en ucuz çeyrek: 143 satıcı, alıcı payı 68%, ciro 309.58 $, alıcılı olan 100%, ≥86 $/ay olan 2
+  diğerleri: 255 satıcı, alıcılı olan 100%, ≥86 $/ay olan 1
+  ilk: api.mrscraper.com                        fiyat 0.0010 $ alıcı 942 ciro 159.64 $
+  ilk: agi.apify.com                            fiyat 1.0000 $ alıcı 40 ciro 147.00 $
+  ilk: win.oneshotagent.com                     fiyat 0.0020 $ alıcı 23 ciro 121.11 $
+  BİZ: agichainai-notary.aslanklc04.workers.dev fiyat 0.0020 $ alıcı 5 çağrı 8 ciro 0.04 $
+
+== token fiyatı: 119 satıcı, alıcılı 118, 30g ciro 81.26 $, tekil alıcı toplamı 826
+  fiyat ortanca 0.0020 $, en ucuz çeyrek ≤0.0010 $
+  Spearman(fiyat, alıcı) alıcılılar arasında: -0.46 (n=118)
+  en ucuz çeyrek: 42 satıcı, alıcı payı 43%, ciro 9.96 $, alıcılı olan 100%, ≥86 $/ay olan 0
+  diğerleri: 77 satıcı, alıcılı olan 99%, ≥86 $/ay olan 0
+  ilk: api.kadec0.xyz                           fiyat 0.0200 $ alıcı 89 ciro 47.66 $
+  ilk: cloud.trycorpus.ai                       fiyat 0.0100 $ alıcı 48 ciro 11.38 $
+  ilk: x402-seller-pmlm.onrender.com            fiyat 0.0020 $ alıcı 13 ciro 5.51 $
+
+== gas/bakiye: 144 satıcı, alıcılı 144, 30g ciro 9.15 $, tekil alıcı toplamı 1142
+  fiyat ortanca 0.0020 $, en ucuz çeyrek ≤0.0010 $
+  Spearman(fiyat, alıcı) alıcılılar arasında: -0.45 (n=144)
+  en ucuz çeyrek: 56 satıcı, alıcı payı 70%, ciro 4.48 $, alıcılı olan 100%, ≥86 $/ay olan 0
+  diğerleri: 88 satıcı, alıcılı olan 100%, ≥86 $/ay olan 0
+  ilk: api.onesource.io                         fiyat 0.0010 $ alıcı 443 ciro 1.33 $
+  ilk: gas.apitoll.cloud                        fiyat 0.0010 $ alıcı 14 ciro 1.32 $
+  ilk: sift.srv1996466.hstgr.cloud              fiyat 0.0010 $ alıcı 7 ciro 0.95 $
+
+== sayfa okuma, satıcı fiyatı ≤0,001 $ olanlar (host bazında)
+  53 satıcı; ortanca alıcı 6, ortanca ciro 0.01 $/30g, en iyi 159.64 $, ≥86 $ olan 1 (%1.9)
+  86 $/ay için 0,001 $ fiyatta gereken çağrı: 86,000/ay
