@@ -13,6 +13,8 @@ const SINIR = /exceeded allowed duration|durable objects free tier/i;
 export class Sure {
   constructor(depo) { this.d = depo; this.acik = 0; this.n = 0; this.v = null; }
   async oku() { const g = new Date().toISOString().slice(0, 10); this.v ||= (await this.d.get("sure")) || null; if (this.v?.gun !== g) this.v = { gun: g, uyanik: 0, yol: {}, dun: this.v ? { gun: this.v.gun, uyanik: Math.round(this.v.uyanik), yol: this.v.yol } : null }; return this.v; }
+  /** Okunmadan kalmış ve bırakılmış dış cevap sayısı. */
+  async birak(n) { const v = await this.oku(); v.birakilan = (v.birakilan || 0) + n; }
   async say(yol, is) { const t = Date.now(); if (this.acik++ === 0) this.bas = t; try { return await is(); } finally { const s = Date.now(), v = await this.oku(); const y = (v.yol[yol] ||= [0, 0]); y[0]++; y[1] = Math.round((y[1] + (s - t) / 1000) * 10) / 10; if (--this.acik === 0) v.uyanik += (s - this.bas) / 1000; if (++this.n % 25 === 1) await this.d.put("sure", v); } }
 }
 /** Büyük satıcı dizini bellekte bir kez kurulsun diye arama istekleri hep aynı nesneye gider. */

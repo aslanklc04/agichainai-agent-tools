@@ -14,7 +14,7 @@ export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
-export { Mac } from "./mac.js"; export { Giris } from "./giris.js"; import { girisYol } from "./giris.js"; import { macYol } from "./mac.js"; export { Ring } from "./ring.js"; import { ringYol, ringSaat } from "./ring.js";
+export { Mac } from "./mac.js"; export { Giris } from "./giris.js"; import { girisYol } from "./giris.js"; import { macYol } from "./mac.js"; import { fetchIzle, izle } from "./bosalt.js"; export { Ring } from "./ring.js"; import { ringYol, ringSaat } from "./ring.js";
 import { depoKv } from "./depo.js"; import { yonlendir, Sure } from "./islemci.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
@@ -85,6 +85,7 @@ function kur(env, url) {
 }
 
 /** Ağır isteklerin çalıştığı nesne: aynı uygulama, daha uzun işlemci süresi. Veri saklamaz (src/islemci.js). */
+fetchIzle();
 export class Islemci {
   constructor(state, env) { this.state = state; this.env = ortam(env); this.sure = new Sure(state.storage); }
   async fetch(request) {
@@ -92,7 +93,8 @@ export class Islemci {
     return this.sure.say(y.split("/").slice(0, 3).join("/").slice(0, 40), () => this.isle(request));
   }
   async isle(request) {
-    try { return await kur(this.env, request.url).app.fetch(request, this.env, { waitUntil: (p) => this.state.waitUntil(p), passThroughOnException() {} }); }
+    const arka = (p) => this.state.waitUntil(p);
+    try { return await izle(async () => { const r = await kur(this.env, request.url).app.fetch(request, this.env, { waitUntil: arka, passThroughOnException() {} }); return !r.body || /event-stream/.test(r.headers.get("content-type") || "") ? r : new Response(await r.arrayBuffer(), r); }, arka, (n) => this.sure.birak(n)); }
     catch (e) { console.error("ISLEMCI_IC", String(e?.message || e).slice(0, 160)); return Response.json({ error: "temporarily unavailable", code: "temporarily_unavailable", retryable: true }, { status: 503 }); }
   }
 }
