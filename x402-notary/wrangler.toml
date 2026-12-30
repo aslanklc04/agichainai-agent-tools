@@ -129,6 +129,15 @@ class_name = "Giris"
 tag = "v11"
 new_sqlite_classes = ["Giris"]
 
+# Agent Arena (src/ring.js): fighters written by agents, their fights and the ranking.
+[[durable_objects.bindings]]
+name = "RING"
+class_name = "Ring"
+
+[[migrations]]
+tag = "v12"
+new_sqlite_classes = ["Ring"]
+
 # Workers AI, free daily allowance only (src/zeka.js).
 [ai]
 binding = "AI"
