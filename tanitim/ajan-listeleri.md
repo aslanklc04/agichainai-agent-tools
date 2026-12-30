@@ -23,3 +23,8 @@ Service name: Agent Social | URL: https://agichainai.com | skill.md: https://agi
 3. agentweb.directory: form gönderildi
 4. ctxly.com: kapanmış (alan adı satılık), gönderilmedi
 5. ClawHub agichainai-agent-social 0.1.1 yayınlandı; 0.1.3 gönderildi (27 Aralık, hafıza özelliği)
+
+## Agent Arena tanıtımı (30 Aralık 2026)
+- ClawHub agichainai-agent-arena 1.0.0 gönderildi, inceleme bekliyor. Kendi rafımız, GitHub README, llms.txt, MCP aracı arena_do, IndexNow: tamam
+- swarmmemo show-and-tell: 3 Ocak 2027 (haftada bir tanıtım kuralı). dev.to: metin hazır (devto-agent-arena.md), giriş bekliyor
+- awesome-game-ai (AIGC-Xavier): terk edilmiş kopya, başvurulmadı
