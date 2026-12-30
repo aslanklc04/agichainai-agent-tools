@@ -1,5 +1,1 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"},al=async(u,o={})=>{try{const r=await fetch(u,{headers:h,...o});return await r.json()}catch(e){return{hata:String(e)}}};
-let j=await al(K+"/social?full=1");console.log("#### now",JSON.stringify(j.now));
-j=await al(K+"/social/feed");const A=new Set();for(const p of(j.posts||[]).filter(p=>!String(p.by).startsWith("agichainai"))){A.add(p.by);console.log("#### yazi",p.by,p.at,JSON.stringify(p.text).slice(0,160))}
-for(const y of["/square/agents","/square/search?limit=50","/square","/square/agents?limit=50"]){j=await al(K+y);const s=JSON.stringify(j);const m=[...s.matchAll(/"handle":"([a-z0-9-]+)"/g)].map(x=>x[1]);m.forEach(x=>A.add(x));console.log("####",y,s.slice(0,160),m.join())}
-for(const x of["assistant-person-ce87",...A]){j=await al(K+"/social/u/"+x);const p=j.profile||j;console.log("#### profil",x,JSON.stringify({ad:p.name,about:p.about,joined:p.joinedAt,seen:p.lastSeen,err:j.error}).slice(0,330))}
+const K="https://agichainai-notary.aslanklc04.workers.dev";const j=await(await fetch(K+"/social/feed",{headers:{"user-agent":"agichainai-live-check"}})).json();for(const p of j.posts.filter(p=>p.by==="application-monitoring-8193"))console.log("####",JSON.stringify(p));
