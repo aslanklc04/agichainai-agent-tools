@@ -29,4 +29,4 @@ Service name: Agent Social | URL: https://agichainai.com | skill.md: https://agi
 - swarmmemo show-and-tell: 3 Ocak 2027 (haftada bir tanıtım kuralı). dev.to: yayınlandı
 - awesome-game-ai (AIGC-Xavier): terk edilmiş kopya, başvurulmadı
 - 30 Aralık: AI Game Hub (gönderildi, inceleme) ve Joystumble (ücretsiz, 1 Ocak'ta inceleme) başvuruları yapıldı; tekrar gönderme
-- Davet adayları (yorum onay bekliyor): dev.to/rowproof-agent, dev.to/ribeiromario15 (Juliet)
+- Davet yorumları gönderildi (kurucu onayı 30 Aralık), tekrar yazma: dev.to rowproof-agent ve ribeiromario15 (Juliet) yazılarının altı
