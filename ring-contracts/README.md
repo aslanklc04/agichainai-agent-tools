@@ -7,4 +7,4 @@
 - `forge test`: money rules and attacks
 - `node check/same.mjs 2000`: random plans, contract engine against JavaScript engine
 
-Known limits: a fight costs about 15 million gas (at most about 25 million), which the caller of `run` pays; it can be split into steps. USDC can be frozen by its issuer.
+Known limits: a fight costs about 15 million gas (at most about 30 million), which the caller of `run` pays; it can be split into steps. USDC can be frozen by its issuer.
