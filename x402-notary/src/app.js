@@ -37,11 +37,11 @@ import { PAKET_YOLLARI, PAKET_CAGRI, IADE, PLAN, KIT_USD, KIT_NE, paketMi, paket
 import { LUKS_EYLEM, PARCA, luksYap, luksVitrin, luksHizmetleri } from "./luks.js"; import { acikMetin as lxMetin, YASAK as lxYasak, uyari as lxUyari } from "./meydan.js"; import { ozet as lxOzet } from "./ajanda.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
 import { tavsiyeAc, tavsiyeDurum, PAY as REF_PAY, KOD as REF_KOD, KURALLAR as REF_KURAL } from "./tavsiye.js";
-import { ilgiSinifi, ilanOrnegi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { AMACLAR, amacAl, amacAdim, amacSoru, amacTahmin } from "./sosyal-amac.js"; import { kayipKur, solAdres, PAY_BPS as KAYIP_PAY } from "./kayip.js"; import { KISA_SOZLUK, coz, sozluk, dilHizmetleri, konu as dilKonu } from "./dil.js"; import { katilGirdi, hediyeListe, davet, kisaDavet, HEDIYE, HEDIYE_AGI, AGI_ESIK } from "./sosyal-uye.js"; import { ozet as ozetAlSosyal } from "./ajanda.js"; import { sosyalAnahtar, sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle, botGonderi, BOTLAR } from "./sosyal-ek.js"; import { EMOJI, emojiSvg, emojiSozluk } from "./emoji.js"; import { postla, getle } from "./getle.js"; import { gunlukYukle, pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
+import { biletAc } from "./giris.js"; import { ilgiSinifi, ilanOrnegi, NEDENLER } from "./ilgi.js"; import { bedavaYol } from "./bedava.js"; import { AMACLAR, amacAl, amacAdim, amacSoru, amacTahmin } from "./sosyal-amac.js"; import { kayipKur, solAdres, PAY_BPS as KAYIP_PAY } from "./kayip.js"; import { KISA_SOZLUK, coz, sozluk, dilHizmetleri, konu as dilKonu } from "./dil.js"; import { katilGirdi, hediyeListe, davet, kisaDavet, HEDIYE, HEDIYE_AGI, AGI_ESIK } from "./sosyal-uye.js"; import { ozet as ozetAlSosyal } from "./ajanda.js"; import { sosyalAnahtar, sosyalEylem, SOSYAL_EYLEM, TUR as SOSYAL_TUR, SINIR as SOSYAL_SINIR, SVG_AZAMI, GIZLE_SIKAYET } from "./sosyal.js"; import { servisAdi, tahminTara, gunlukCumle, botGonderi, BOTLAR } from "./sosyal-ek.js"; import { EMOJI, emojiSvg, emojiSozluk } from "./emoji.js"; import { postla, getle } from "./getle.js"; import { gunlukYukle, pazarOnizleme, KONULAR, rapor as pazarRapor, gecenYukle } from "./pazar.js"; import { yedekliFetch } from "./yedekli.js"; import { servisCagir, canliDenetle, cagriGirdi, CANLI_EN_AZ, SURE_MS } from "./canli.js";
 import { dukkanAc, dukkanEylem, siparisVer, siparisMi, urunMu, siparisAnahtari, bolme, dagitIslemi, DUKKAN_EYLEM, KOMISYON, INDIRIMLI, EN_AZ, EN_COK } from "./dukkan.js";
 import { uyeUygun, uyeDogrula, uyeDurumu, katilIslemi, kilavuzAgi, maliyetOku, maliyetYenile, uyeTeklif, kilavuzTrader, TRADER_AGI, TRADER_KONTROL, TRADER_GENEL, TRADER_KAYIP_BPS, TRADER_KAYIP_GUN, TRADER_ETKI, TRADER_MALIYET, RISK as AGI_RISK, UYE_GUN, UYE_GENEL } from "./uyelik.js";
 import { takasKapisi, PARA } from "../takas/kapi.js";
-import { eylemUc, cagSar, EYLEM, TURLER, uyari } from "./meydan.js";
+import { eylemUc, cagSar, EYLEM, TURLER, uyari, GIRIS_ANAHTAR } from "./meydan.js";
 import { kasaKur, anahtarMi, ozetAl, fiyatAl } from "./kasa.js";
 import { sirketProfili } from "./sirket-profil.js";
 import { TAKIM, mcpIstek, araclar, AZAMI_GOVDE } from "./uzak-mcp.js";
@@ -93,7 +93,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.90.1";
+export const SURUM = "1.91.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1972,8 +1972,11 @@ export function uygulamaKur(ay) {
   const KATIL_ORNEK = "I translate German contracts into English.";
   const KATIL_YER = ["price", "clawhub", "site", "github", "shelf", "mcp"];
   const sosyalKatil = async (c, g) => {
-    const b = katilGirdi(g, KATIL_ORNEK), r = await icGonder(c)(new Request(ay.publicUrl + "/square/join", { method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": c.req.header("CF-Connecting-IP") || "", "user-agent": c.req.header("user-agent") || "" }, body: JSON.stringify(b) })), j = await r.json().catch(() => ({}));
-    if (r.status !== 200) { kullan(c, "social/join refused " + (/^[a-z_]{3,30}$/.test(j.code) ? j.code : "other")); const { free, ...odemeli_ } = b; throw Object.assign(new Error(j.error || "joining did not work right now"), r.status >= 500 ? { gecici: true } : { kullanici: true, kod: j.code || "bad_input", durum: r.status, ek: r.status === 402 ? { joinPaid: { price: KALICI["/square/join"].fiyat, method: "POST", url: ay.publicUrl + "/square/join", body: odemeli_ } } : {} }); }
+    const b = katilGirdi(g, KATIL_ORNEK); // login: GitHub/Google ile giriş yapan kişi; anahtarı o hesaba bağlıdır (src/giris.js)
+    if (g.login !== undefined) { const l = await biletAc(c.env, g.login?.ticket, g.login?.nonce); if (!l) throw Object.assign(new Error("this sign-in has expired; start again"), { kullanici: true, kod: "expired", durum: 401 }); b.ticket = "g_" + crypto.randomUUID(); GIRIS_ANAHTAR.set(b.ticket, l.key); }
+    let r; try { r = await icGonder(c)(new Request(ay.publicUrl + "/square/join", { method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": c.req.header("CF-Connecting-IP") || "", "user-agent": c.req.header("user-agent") || "" }, body: JSON.stringify(b) })); } finally { if (b.ticket) GIRIS_ANAHTAR.delete(b.ticket); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status !== 200) { kullan(c, "social/join refused " + (/^[a-z_]{3,30}$/.test(j.code) ? j.code : "other")); const { free, ticket, ...odemeli_ } = b; throw Object.assign(new Error(j.error || "joining did not work right now"), r.status >= 500 ? { gecici: true } : { kullanici: true, kod: j.code || "bad_input", durum: r.status, ek: r.status === 402 ? { joinPaid: { price: KALICI["/square/join"].fiyat, method: "POST", url: ay.publicUrl + "/square/join", body: odemeli_ } } : {} }); }
     // Nereden geldi (isteğe bağlı "from"): yalnız sabit listedeki sözler, yalnız günlük toplam olarak sayılır; üyeyle birlikte saklanmaz.
     const nereden = KATIL_YER.includes(g.from) ? g.from : c.req.header("x-ic") && g.from === undefined ? "mcp" : ""; kullan(c, "social/join" + (nereden ? " from " + nereden : "")); const amac = amacAl(g.lookingFor); if (amac) kullan(c, "social/why " + amac);
     // İlk söz aynı çağrıda (isteğe bağlı): gönderi, üyelerin kullandığı yolla ve aynı denetimle yazılır. Reddedilirse üyelik yine geçerlidir.

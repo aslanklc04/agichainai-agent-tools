@@ -14,7 +14,7 @@ export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
-export { Mac } from "./mac.js"; import { macYol } from "./mac.js";
+export { Mac } from "./mac.js"; export { Giris } from "./giris.js"; import { girisYol } from "./giris.js"; import { macYol } from "./mac.js";
 import { depoKv } from "./depo.js"; import { yonlendir, Sure } from "./islemci.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
@@ -101,7 +101,7 @@ export default {
   async fetch(request, env, ctx) {
     env = ortam(env);
     try {
-      const mac = await macYol(request, env); if (mac) return mac;
+      const mac = (await macYol(request, env)) || (await girisYol(request, env)); if (mac) return mac;
       return await yonlendir(request, env, (r) => kur(env, r.url).app.fetch(r, env, ctx));
     } catch (e) {
       return new Response(JSON.stringify({ error: "service not configured" }), { status: 503, headers: { "content-type": "application/json" } });
