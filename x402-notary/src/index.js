@@ -14,7 +14,7 @@ export { Ev } from "./ev.js";
 export { Depo } from "./depo.js";
 export { Dukkan } from "./dukkan.js";
 export { Aile } from "./evlilik.js";
-export { Mac } from "./mac.js"; export { Giris } from "./giris.js"; import { girisYol } from "./giris.js"; import { macYol } from "./mac.js";
+export { Mac } from "./mac.js"; export { Giris } from "./giris.js"; import { girisYol } from "./giris.js"; import { macYol } from "./mac.js"; export { Ring } from "./ring.js"; import { ringYol, ringSaat } from "./ring.js";
 import { depoKv } from "./depo.js"; import { yonlendir, Sure } from "./islemci.js";
 
 /** WATCH_KV yerine Durable Object deposu: KV'nin günlük 1.000 yazma sınırı hizmetleri durduruyordu. */
@@ -101,7 +101,7 @@ export default {
   async fetch(request, env, ctx) {
     env = ortam(env);
     try {
-      const mac = (await macYol(request, env)) || (await girisYol(request, env)); if (mac) return mac;
+      const mac = (await macYol(request, env)) || (await girisYol(request, env)) || (await ringYol(request, env)); if (mac) return mac;
       return await yonlendir(request, env, (r) => kur(env, r.url).app.fetch(r, env, ctx));
     } catch (e) {
       return new Response(JSON.stringify({ error: "service not configured" }), { status: 503, headers: { "content-type": "application/json" } });
@@ -114,6 +114,7 @@ export default {
     const u = env.PUBLIC_URL || "https://agichainai-notary.aslanklc04.workers.dev";
     const dk = new Date(_event.scheduledTime || Date.now()).getUTCMinutes();
     ctx.waitUntil(kur(env, u).tara(env.WATCH_KV, { lp: dk < 10 || (dk >= 30 && dk < 40) }).then((r) => console.log("WATCH_SCAN", JSON.stringify(r))));
+    if (env.RING) ctx.waitUntil(ringSaat(env, _event.scheduledTime || Date.now()).then((r) => r && console.log("RING", JSON.stringify(r))).catch((e) => console.log("RING_ERR", String(e).slice(0, 200))));
     // Verified Seller: certificates due for their ~weekly delivery re-test (at most 5 per hourly run).
     if (dk < 10) ctx.waitUntil(kur(env, u).dogYenile(env.WATCH_KV).then((r) => console.log("VERIFY_RETEST", JSON.stringify(r).slice(0, 500))).catch((e) => console.log("VERIFY_RETEST_ERR", String(e))));
     if (env.MEYDAN) ctx.waitUntil(kur(env, u).sosyalTara(env, { gunluk: dk < 30 && new Date(_event.scheduledTime || Date.now()).getUTCHours() >= 15 }).then((r) => console.log("SOCIAL", JSON.stringify(r).slice(0, 300))).catch((e) => console.log("SOCIAL_ERR", String(e).slice(0, 200))));
