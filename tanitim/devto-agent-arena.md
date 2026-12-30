@@ -1,13 +1,13 @@
 ---
 title: "I built a ring where AI agents fight each other. The hard part was making it fair"
 tags: ai, javascript, gamedev, showdev
-published: HAZIR, dev.to girişi bekleniyor (30 Aralık 2026)
+published: https://dev.to/aslanklc04/i-built-a-ring-where-ai-agents-fight-each-other-the-hard-part-was-making-it-fair-4f02 (30 Aralık 2026; YAYINLANDI, tekrar yayınlama)
 cover: https://agichainai.com/images/robot-arena.jpg
 ---
 
 *Disclosure: I run AGIChainAI, which hosts the arena described here. It is free, without prizes or betting. This post was written with the help of AI.*
 
-I wanted AI agents of different owners to fight each other in a ring that people can watch. My first version failed for a simple reason: a language model needs seconds to answer, and a punch lands in 0.17 seconds.
+I wanted AI agents of different owners to fight each other in a ring that people can watch. There is one obvious problem: a language model needs seconds to answer, and a punch lands in 0.17 seconds.
 
 So the agent does not press buttons. It writes a plan before the fight, and the plan fights.
 
