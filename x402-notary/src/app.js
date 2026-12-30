@@ -94,7 +94,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.93.0";
+export const SURUM = "1.94.0";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -645,7 +645,7 @@ export function uygulamaKur(ay) {
       ...Object.entries(GOREVLER).map(([k, g]) => `- POST ${ay.publicUrl}/route/${k} {"input": …} (${"$" + (Number(rotaTeklifi(g.saticilar).ajanFiyati) / 1e6).toFixed(4)}): ${g.aciklama}`),
       "  Your payment is verified first and settled only after a seller returns a valid result; if none does, you are not charged. Same idempotencyKey = no second charge. List: GET " + ay.publicUrl + "/route",
       "",
-      "## Context compression (Süzgeç)",
+      "## Context compression",
       `- POST ${ay.publicUrl}/compress {"content": "…", "focus": "optional", "budget": 1500} (${"$" + SZ_FIYAT.replace("$", "")}; free ${SZ_GUN}/day with an AGI pass): shrinks a large tool output (HTML, JSON, CSV, log) before it enters your context; add "query" for exact answers (grep, table, slice, section, get). Nothing is stored.`,
       "",
       "## Borrow against BTC/ETH without selling (free; the owner signs)",
@@ -736,15 +736,16 @@ export function uygulamaKur(ay) {
     // Tarayıcıya sayfa, ajana JSON (varsayılan JSON; yalnız açıkça text/html isteyen sayfa alır).
     if (/text\/html/i.test(c.req.header("accept") || "")) return sayfaVer(c);
     return json(c, {
-      name: "AGIChainAI x402 Notary",
+      name: "AGIChainAI",
       version: SURUM,
       start: { say: "what you need in plain words", method: "GET", url: ay.publicUrl + "/ask?need=", all: ay.publicUrl + "/agent" }, freeMembership: kisaDavet(ay.publicUrl, "site", !!acikOlan()),
-      description: "Prove a file or text existed at a point in time: its SHA-256 fingerprint is written to the AGIChainAI notary contract on Base. Pay per record in USDC over x402; no account, no API key, no AGI needed.",
+      description: TANITIM + " Send a request without payment to see its price; many answers include a free trial. You pay only for a result.",
+      mostAskedFor: { "/compress": "shrink long tool output before it fills your context", "/lp-lock": "is this Base token's liquidity locked?", "/tx-check": "is this transaction safe to sign?", "/base/price": "token price on Base", "/route/web-search": "live web search" },
       endpoints: {
         "POST /notarize": { price: typeof ay.price === "string" ? ay.price + " USDC" : ay.price, body: { hash: "0x + 64 hex chars (SHA-256 of your data)", label: "optional, up to ~50 characters" }, paid: "x402 (exact, USDC on Base)" },
         "POST /pass/activate": { price: "free", body: { tx: "0x… hash of a transaction that burned at least 1,000,000 AGI (transfer to 0x…dEaD)" }, description: "Activates a 30-day AGI pass for the burning wallet (2x burn = 60 days, up to 12x). With a pass, send the signed AGI-HOLDER header for free paid-endpoint calls within daily limits. Status: GET /pass/{address}" },
         "GET /hold/{address}": { price: "free", description: "AGI holding tier: wallets whose lowest AGI balance over the last 24 hours is at least the threshold get 1/10 of the pass limits free, with the same AGI-HOLDER header. Nothing is burned or locked; no reward or yield." },
-        "POST /compress": { price: SZ_FIYAT + " USDC (free " + SZ_GUN + "/day with an AGI pass)", body: { content: "tool output: HTML, JSON, CSV, log or text (max " + SZ_MAX_KARAKTER + " chars)", focus: "optional", budget: "optional 200-8000 tokens", query: "optional {op: grep|table|slice|section|get|full, …}" }, description: "Süzgeç: shrinks a large tool output before it enters the model's context; nothing is stored" },
+        "POST /compress": { price: SZ_FIYAT + " USDC (free " + SZ_GUN + "/day with an AGI pass)", body: { content: "tool output: HTML, JSON, CSV, log or text (max " + SZ_MAX_KARAKTER + " chars)", focus: "optional", budget: "optional 200-8000 tokens", query: "optional {op: grep|table|slice|section|get|full, …}" }, description: "Shrinks a large tool output before it enters the model's context; nothing is stored" },
         "GET /verdicts/stats": { price: "free", description: "Public log: paid verdicts by service and verdict, receipts per day" },
         "POST /receipt/verify": { price: "free", body: { receipt: "the receipt object from a paid response" }, description: "Checks a verdict receipt: hash intact, signed by the AGIChainAI service wallet, present in the public log" },
         "POST /tx-check": { price: "$0.01 USDC", body: { from: "0x… (signer)", to: "0x…", data: "0x…", value: "wei", expect: { maxSpendEth: "optional", mustReceive: "optional token" } }, description: "Pre-sign check: the transaction is simulated from the signer's own address; ALLOW / WARN / BLOCK with balance changes, approvals and reasons. ALLOW/WARN answers include an Agent Shield approval (EIP-712, valid once, 10 minutes) that ShieldWallet / ShieldGuard contracts require before running the call: https://agichainai.com/exchange/shield.html", paid: "x402 (exact, USDC on Base)" },
@@ -1254,7 +1255,7 @@ export function uygulamaKur(ay) {
   const SZ_ORNEK = { content: "[suzgec] passages most relevant to \"pricing\":\n## Pricing\nPay per call in USDC …", engine: "html+focus", tokens: { raw: 15355, delivered: 252, saved: 15103, savedPct: 98.4, counter: "estimate" } };
   const SZ_SEMA = { properties: { content: { type: "string", description: `Tool output to shrink: HTML, JSON, CSV, log or text (max ${SZ_MAX_KARAKTER} characters)` }, focus: { type: "string", description: "Optional: what you are looking for; keeps the most relevant passages" }, budget: { type: "integer", description: "Target size in tokens, 200-8000 (default 1500)" }, query: { type: "object", description: 'Optional: get exact data instead of a summary: {"op":"grep","pattern":"…"} | {"op":"table","where":[…],"groupBy":[…],"aggs":[…]} | {"op":"slice","from":1,"to":80} | {"op":"section","heading":"…"} | {"op":"get","path":"a.b"} | {"op":"full"}' } }, required: ["content"] };
   const szBazaar = bazaarIlan({ method: "POST", bodyType: "json", input: { content: "<html>…</html>", focus: "pricing", budget: 1500 }, inputSchema: SZ_SEMA, output: { example: SZ_ORNEK } });
-  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Süzgeç context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $${SZ_USD} USDC per call, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Suzgec", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $${SZ_USD} USDC per call; ${DENEME_GUN} free trial calls a day with ?trial=1, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Context Compressor", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/compress", async (c) => {
     // Ücretsiz plan CPU sınırı: aşırı büyük gövdeyi JSON olarak ayrıştırmadan reddet (hiç tahsilat yok).
     const tavan = SZ_MAX_KARAKTER * 4 + 4096;
@@ -1263,7 +1264,11 @@ export function uygulamaKur(ay) {
     let metin = ""; try { metin = await c.req.text(); } catch {}
     if (metin.length > tavan) return cokBuyuk();
     let g = null; try { g = JSON.parse(metin); } catch {}
-    return odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: () => suzgecIsle(suzgecGirdi(g)) });
+    if (c.req.query("trial") && !c.req.header("PAYMENT-SIGNATURE") && !c.req.header("X-PAYMENT")) {
+      const r_ = await ucDene(async () => { const girdi = suzgecGirdi(g), l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) return bitti(c); const r = await suzgecIsle(girdi); c.set("mcpKullanim", true); kullan(c, "compress trial"); return { ...r, trial: { remainingToday: l.remaining, price: SZ_FIYAT, paid: ay.publicUrl + "/compress" } }; })(c);
+      if (!c.get("denemeBitti")) return r_;
+    }
+    return bittiNotu(c, await odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: () => suzgecIsle(suzgecGirdi(g)) }), SZ_FIYAT);
   });
   app.on(["GET", "HEAD"], "/compress", (c) => getle(c, { alanlar: { content: { type: "string" }, budget: { type: "integer" }, focus: { type: "string" } }, ornek: { content: "long text", budget: 1500 }, kok: ay.publicUrl, gonder: icGonder(c) }));
 

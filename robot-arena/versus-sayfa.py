@@ -70,6 +70,7 @@ fieldset{{border:0;padding:0;margin:0 0 20px;min-width:0}}legend,label{{font-wei
 <h2>{t['iy']}</h2><ul class="r">{li(t['il'])}</ul>
 </main>
 {ft}
+<script>(function(){{var q=new URLSearchParams(location.hash.slice(1)),a=(q.get("a")||"").trim().slice(0,14),b=(q.get("b")||"").trim().slice(0,14),e=function(i){{return document.getElementById(i)}};if(!a||!b)return;e("ad0").value=a;e("ad1").value=b;e("baslik").value=(document.documentElement.lang==="tr"?a+" vs "+b:a+" or "+b+"?").slice(0,40)}})();</script>
 <script type="module" src="/assets/versus.js"></script>
 </body>
 </html>

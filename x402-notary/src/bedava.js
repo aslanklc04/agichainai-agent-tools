@@ -4,6 +4,7 @@ const HAFIF = { "/tx-check": ["POST", "/tx-check/lite", ["from", "to", "data", "
 export const DENEMELI = { "/base/price": ["token"], "/lp-lock": ["token"] };
 const kisa = (g, alan) => { const o = {}; for (const a of alan) if (g?.[a] !== undefined && g[a] !== "" && String(typeof g[a] === "object" ? JSON.stringify(g[a]) : g[a]).length <= 1500) o[a] = g[a]; return o; };
 export function bedavaYol(yol, g, kok) {
+  if (yol === "/compress") { const var_ = typeof g?.content === "string" && g.content.length > 0; return { request: { method: "POST", url: kok + "/compress?trial=1", body: var_ ? "the same JSON body you just sent" : { content: "<your long HTML, JSON, CSV, log or text>", focus: "pricing", budget: 1500 } }, youGet: "The real, complete result. 3 free calls a day in total for these tools.", input: var_ ? "yours" : "an example; replace it with your own", payment: "none" }; } // uzun metin geri yollanmaz
   const h = HAFIF[yol], a = Object.hasOwn(ALETLER, yol) ? ALETLER[yol] : null, k = Object.hasOwn(KALICI, yol) && KALICI[yol].deneme ? KALICI[yol] : null, d = DENEMELI[yol]; if (!h && !a && !k && !d) return null;
   if (d) { const x = tokenOku(g || {}); g = /^0x[0-9a-fA-F]{40}$/.test(x) ? { ...g, token: x } : { ...g, token: undefined }; }
   const ornek = a?.ornek || k?.ornek || ORNEKLER[yol] || {}, alan = h?.[2] || d || Object.keys((a || k).girdi), ger = a?.gerekli || k?.gerekli || d || h[2].slice(0, 1); let s = kisa(g, alan); const kendi = ger.every((x) => s[x] !== undefined) && Object.keys(s).length > 0; if (!kendi) s = kisa(ornek, alan);
