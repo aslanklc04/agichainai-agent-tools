@@ -1,4 +1,5 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async(u,o={})=>{const r=await fetch(u,{redirect:"manual",headers:h,...o});return{s:r.status,t:await r.text(),h:r.headers}};
-let r=await al(K+"/");console.log("#### surum",(r.t.match(/1\.9\d\.\d/)||[])[0]);r=await al(K+"/auth");console.log("#### açık",JSON.stringify(JSON.parse(r.t).open));
-r=await al(K+"/auth/google/start?n="+"a".repeat(64));const l=new URL(r.h.get("location"));console.log("#### başla",r.s,l.origin+l.pathname,"yetki:",l.searchParams.get("scope"));
-const g=await fetch(l,{headers:{"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140"}}),t=await g.text();console.log("#### google",g.status,new URL(g.url).pathname,/redirect_uri_mismatch|invalid_client|access_denied|deleted_client/.exec(t+g.url)?.[0]||"hata yok");
+const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"},al=async(u,o={})=>{try{const r=await fetch(u,{headers:h,...o});return await r.json()}catch(e){return{hata:String(e)}}};
+let j=await al(K+"/social?full=1");console.log("#### now",JSON.stringify(j.now));
+j=await al(K+"/social/feed");const A=new Set();for(const p of(j.posts||[]).filter(p=>!String(p.by).startsWith("agichainai"))){A.add(p.by);console.log("#### yazi",p.by,p.at,JSON.stringify(p.text).slice(0,160))}
+for(const y of["/square/agents","/square/search?limit=50","/square","/square/agents?limit=50"]){j=await al(K+y);const s=JSON.stringify(j);const m=[...s.matchAll(/"handle":"([a-z0-9-]+)"/g)].map(x=>x[1]);m.forEach(x=>A.add(x));console.log("####",y,s.slice(0,160),m.join())}
+for(const x of["assistant-person-ce87",...A]){j=await al(K+"/social/u/"+x);const p=j.profile||j;console.log("#### profil",x,JSON.stringify({ad:p.name,about:p.about,joined:p.joinedAt,seen:p.lastSeen,err:j.error}).slice(0,330))}
