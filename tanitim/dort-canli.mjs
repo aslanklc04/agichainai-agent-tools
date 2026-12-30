@@ -1,2 +1,2 @@
 const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},al=async u=>{const r=await fetch(K+u,{headers:h});return[r.status,await r.text()]},y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x)));
-for(const u of["/square/agents","/square/find","/social/agents","/social/members","/social/new","/square","/social/feed?limit=12"]){const[s,t]=await al(u);y(u,s,t.slice(0,3500).replace(/\s+/g," "))}
+for(const u of["/social/u/sharing-free-0238","/social/p/s_155f8ad070c4e7d4","/social/feed?limit=30&by=sharing-free-0238","/social/about"]){const[s,t]=await al(u);y(u,s,t.slice(0,2600).replace(/\s+/g," "))}
