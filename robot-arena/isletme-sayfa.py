@@ -1,7 +1,6 @@
 # Versus Video işletme sayfası (canlı örnekli), İngilizce ve Türkçe. Site klasöründen çalıştırılır.
 import re
-a=open('pages/arena.html').read();tra=open('pages/tr.html').read()
-cek=lambda t:(re.sub(r' aria-current="page"','',t[t.index('<header>'):t.index('</header>')+9]),t[t.index('<footer>'):t.index('</footer>')+9])
+hd='<header></header>';ft='<footer></footer>'  # site/kabuk.py doldurur
 T={'en':dict(f='versus-business',d='versus-isletme',dil='Türkçe',v='versus',t='A 3D fight between your products, with your discount code | Versus Video',ds='Customers pick a side, watch a 3D robot fight and get your discount code. For your website, or as a QR code on tables. $29 for 30 days.',
 h='Let your products fight for the customer',l='Customers pick a side, watch a short 3D fight and get your discount code. Everybody gets the code, whoever wins.',
 b='Try it with your own products',n1='First product',n2='Second product',x1='Latte',x2='Americano',s='Question',sv='Latte or Americano?',m='Message after the fight',mv='Show this at the till.',k='Discount code',kv='COFFEE10',g='Show my fight',fr='Example fight',
@@ -15,7 +14,7 @@ w='Nerede kullanırsın?',wl=['<b>Dükkânında.</b> QR kodu bastır, masaya, ka
 p='Fiyatı',pf='30 gün 29 dolar',pl=['Kendi isim, renk, mesaj ve bağlantınla 10 dövüşe kadar','Her dövüş için QR kod','Adımız yazmayan videolar','Kendiliğinden yenilenmez. Süre bitince dövüşler durur.'],buy='İşletme paketini al',
 o='Bilmen gerekenler',ol=['Müşterinden isim ya da e-posta istemeyiz.','Kod herkes için aynıdır. Kullanım sınırını kendi kasanda ya da mağaza sisteminde belirle.','Şansa bağlı ödül ve çekiliş yoktur. Kimse oynamak için para ödemez.','Ödeme USDC, ETH ya da SOL iledir. Kartla ödeme henüz yok, gerekiyorsa bize yaz: <a href="mailto:hello@agichainai.com?subject=Versus%20Video%20isletme">hello@agichainai.com</a>.','Dövüşün altında küçük bir Versus Video bağlantısı kalır.'])}
 for L,t in T.items():
-    hd,ft=cek(tra if L=='tr' else a); li=lambda x:''.join(f'<li>{i}</li>' for i in x)
+    li=lambda x:''.join(f'<li>{i}</li>' for i in x)
     alan=lambda i,e,v,n:f'<label>{e}<input id="{i}" maxlength="{n}" value="{v}" autocomplete="off"></label>'
     open(f'pages/{t["f"]}.html','w').write(f'''<!DOCTYPE html>
 <html lang="{L}">
@@ -26,12 +25,12 @@ for L,t in T.items():
 <meta name="robots" content="index, follow"><link rel="canonical" href="https://agichainai.com/pages/{t["f"]}.html">
 <link rel="alternate" hreflang="en" href="https://agichainai.com/pages/versus-business.html"><link rel="alternate" hreflang="tr" href="https://agichainai.com/pages/versus-isletme.html">
 <meta property="og:type" content="website"><meta property="og:url" content="https://agichainai.com/pages/{t["f"]}.html"><meta property="og:title" content="{t["h"]}"><meta property="og:description" content="{t["ds"]}"><meta property="og:image" content="https://agichainai.com/images/robot-arena.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#05070d">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="/assets/site.css">
 <style>
 .dn{{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;margin-top:32px;align-items:start}}.dn iframe{{width:100%;aspect-ratio:9/16;border:1px solid var(--bd);border-radius:10px;background:#05060c;display:block}}
 .dn h2{{margin-top:0}}.dn label{{display:block;margin-top:14px;font-size:15px;color:var(--mut)}}.dn input{{display:block;width:100%;margin-top:4px;padding:12px 14px;font:inherit;color:var(--fg);background:var(--soft);border:1px solid #3a4560;border-radius:8px}}
-.bt{{font:inherit;font-weight:600;background:var(--ac);color:#05070d;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;display:inline-block;text-decoration:none;margin-top:20px}}.fy{{font-size:30px;font-weight:700;margin:0}}
+.bt{{font:inherit;font-weight:600;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;display:inline-block;text-decoration:none;margin-top:20px}}.fy{{font-size:30px;font-weight:700;margin:0}}
 @media(max-width:760px){{.dn{{grid-template-columns:minmax(0,1fr)}}.dn iframe{{max-width:340px;margin:auto}}}}
 </style>
 </head>
