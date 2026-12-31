@@ -1,3 +1,1 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"},y=(...a)=>console.log("####",...a.map(x=>typeof x==="string"?x:JSON.stringify(x))),al=async u=>(await fetch(K+u,{headers:h})).json();
-y(new Date().toISOString());const d=(await al("/storage")).heavyAwakeSeconds;y(Object.entries(d).map(([k,v])=>[k,v.artik||0,Object.values(v.yol).reduce((n,x)=>n+x[0],0)]));
-const f=await al("/funnel");y("anahtar",Object.keys(f),Object.keys((f.days||[])[0]||{}));const t=JSON.stringify(f),m=[...t.matchAll(/"([^"]*(?:trial|lost-sol|Lite|lite|free)[^"]*)":(\d+|\{[^}]*\})/g)].slice(0,40).map(x=>x[1]+"="+x[2].slice(0,60));y("deneme",m);
+const r=await(await fetch("https://agichainai-notary.aslanklc04.workers.dev/social/feed?limit=20",{headers:{"user-agent":"agichainai-live-check"}})).json();for(const p of r.posts.filter(p=>/manteclaw/.test(p.by)))console.log("####",JSON.stringify(p).slice(0,500));
