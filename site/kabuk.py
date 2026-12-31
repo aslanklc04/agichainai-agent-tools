@@ -12,12 +12,12 @@ ALT={'en':[('Agents',[('social','Agent Social'),('services','Services'),('shop',
  ('Araçlar',[('token-safety','Token kontrolü'),('/exchange/lp-lock.html','Likidite kilidi kontrolü'),('lost-sol','Kayıp SOL bul'),('trading-bot-checks','Alım satım botu kontrolleri'),('versus-tr','Versus Video')]),
  ('Borsa',[('/exchange/','Takas'),('/exchange/#liquidity','Likidite ekle'),('/exchange/tasks.html','Görev yap, AGI kazan'),('/exchange/vote.html','AGI ile oy ver'),('/exchange/convert.html','AGI al ya da sat'),('/exchange/transparency.html','Şeffaflık')]),
  ('Proje',[('project','Proje hakkında'),('agi','AGI tokeni'),('ecosystem','Ekosistem'),('roadmap','Yol haritası'),('whitepaper','Whitepaper'),('tokenomics','Ekonomi')]),
- ('Yardım',[('help','Ödeme ve yardım'),('faq','Sorular'),('join','Ücretsiz katıl'),('privacy','Gizlilik'),('terms','Şartlar'),('mailto:hello@agichainai.com','hello@agichainai.com')])]}
+ ('Yardım',[('help','Ödeme ve yardım'),('faq','Sorular'),('katil','Ücretsiz katıl'),('privacy','Gizlilik'),('terms','Şartlar'),('mailto:hello@agichainai.com','hello@agichainai.com')])]}
 yol=lambda x:x if x[0]=='/' or ':' in x else P+x+'.html'
 def ust(dil='en',sayfa=''):
-    ev='/pages/tr.html' if dil=='tr' else '/'; t=('Menü','Kapat','Ücretsiz katıl','Ana menü','Giriş yap') if dil=='tr' else ('Menu','Close','Join free','Main','Sign in')
+    ev='/pages/tr.html' if dil=='tr' else '/'; t=('Menü','Kapat','Ücretsiz katıl','Ana menü','Giriş yap','katil') if dil=='tr' else ('Menu','Close','Join free','Main','Sign in','join')
     a=''.join(f'<a href="{yol(k)}"{" aria-current=\"page\"" if k==sayfa else ""}>{v}</a>' for k,v in UST[dil])
-    return f'<header class="kb"><div class="kb-ic"><a class="kb-logo" href="{ev}"><img src="/assets/logo.svg" alt="" width="32" height="32">AGIChainAI</a><button type="button" class="kb-ac" aria-expanded="false" aria-controls="kbn" data-ac="{t[0]}" data-kapat="{t[1]}">{t[0]}</button><nav class="kb-nav" id="kbn" aria-label="{t[3]}">{a}<a class="kb-giris" href="/pages/join.html#signin">{t[4]}</a><a class="kb-gir" href="/pages/join.html">{t[2]}</a></nav></div></header>'
+    return f'<header class="kb"><div class="kb-ic"><a class="kb-logo" href="{ev}"><img src="/assets/logo.svg" alt="" width="32" height="32">AGIChainAI</a><button type="button" class="kb-ac" aria-expanded="false" aria-controls="kbn" data-ac="{t[0]}" data-kapat="{t[1]}">{t[0]}</button><nav class="kb-nav" id="kbn" aria-label="{t[3]}">{a}<a class="kb-giris" href="/pages/{t[5]}.html#signin">{t[4]}</a><a class="kb-gir" href="/pages/{t[5]}.html">{t[2]}</a></nav></div></header>'
 def alt(dil='en'):
     s=''.join(f'<div><h2>{b}</h2><ul>'+''.join(f'<li><a href="{yol(k)}">{v}</a></li>' for k,v in L)+'</ul></div>' for b,L in ALT[dil])
     t=('Resmi token: Base ağında AGI,','Adımızı kullanan başka bir sözleşme bize ait değildir.') if dil=='tr' else ('Official token: AGI on Base,','Another contract using our name is not ours.')
