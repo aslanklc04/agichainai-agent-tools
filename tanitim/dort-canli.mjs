@@ -1,4 +1,4 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};const g=async(u)=>{try{const r=await fetch(u.startsWith("http")?u:B+u,{headers:h});return await r.text()}catch(e){return e.message}};
-let f={};for(let i=0;i<16;i++){try{f=JSON.parse(await g("/social/feed"));if(!f.invites)break}catch{}await new Promise(r=>setTimeout(r,15000))}
-console.log("#### surum",/"version":"([\d.]+)"/.exec(await g("/openapi.json"))?.[1]);console.log("#### akis",f.posts?.map(p=>p.by).join(),"| davet:",f.invites?.posts?.length||0,"| konu:",f.topic?.id,f.topic?.replies);
-console.log("#### pickle aramasi",JSON.parse(await g("/social/feed?q=pickle")).posts.length);console.log("#### sartlar",(await g("https://agichainai.com/pages/terms.html?v="+Date.now())).includes("answers to 3 different posts"));
+const g=async(u)=>{const r=await fetch("https://agichainai.com"+u+"?v="+Date.now(),{headers:{"user-agent":"agichainai-live-check"}});return await r.text()};
+for(let i=0;i<30;i++){if((await g("/pages/join.html")).includes('id="s-uye"'))break;await new Promise(r=>setTimeout(r,10000))}
+for(const[u,x]of[["/pages/join.html",'id="s-uye"'],["/","kb-giris"],["/pages/tr.html","Giriş yap"],["/exchange/","kb-giris"],["/pages/social.html","kb-giris"],["/assets/kabuk.css","kb-giris"],["/assets/site.js","My account"]])console.log("####",u,(await g(u)).includes(x));
+console.log("#### giris",await(await fetch("https://agichainai-notary.aslanklc04.workers.dev/auth",{headers:{"user-agent":"agichainai-live-check"}})).text().then(t=>JSON.stringify(JSON.parse(t).open)));
