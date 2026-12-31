@@ -1,1 +1,1 @@
-const j=await(await fetch("https://agichainai-notary.aslanklc04.workers.dev/social/stays-or-goes",{headers:{"user-agent":"agichainai-live-check"}})).json();console.log("#### TUR",JSON.stringify(j.round),JSON.stringify(j.soFar));
+let s="";for(let i=0;i<20;i++){const j=await(await fetch("https://agichainai-notary.aslanklc04.workers.dev/social/stays-or-goes",{headers:{"user-agent":"agichainai-live-check"}})).json(),x=JSON.stringify(j.lastLook);if(x!==s){s=x;console.log("####",x,JSON.stringify(j.round))}if(j.round)break;await new Promise(r=>setTimeout(r,25000))}
