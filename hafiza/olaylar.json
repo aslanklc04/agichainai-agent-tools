@@ -1,8 +1,28 @@
 {
- "guncelleme": "2026-12-30T11:34:09.465Z",
+ "guncelleme": "2026-12-31T11:45:51.549Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-30",
+   "ad": "Pumper Launchpad",
+   "tutarUsd": null,
+   "zincir": [],
+   "sinif": "Frontend & Infrastructure",
+   "teknik": "Key Leaked via Infrastructure",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-30",
+   "ad": "Bittensor",
+   "tutarUsd": 12360000,
+   "zincir": [
+    "Bittensor"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Signature Verification Flaw",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-29",
    "ad": "Brasil Bitcoin",
@@ -19,6 +39,28 @@
    ],
    "sinif": null,
    "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-28",
+   "ad": "Nexion (LP Rewards)",
+   "tutarUsd": 840,
+   "zincir": [
+    "PulseChain"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Unknown",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-28",
+   "ad": "Parallel Lending",
+   "tutarUsd": 10679,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Withdrawal Logic Flaw",
    "kaynak": ""
   },
   {
@@ -140,6 +182,20 @@
    ],
    "sinif": null,
    "teknik": null,
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-25",
+   "ad": "Tizi",
+   "tutarUsd": 224894,
+   "zincir": [
+    "Base",
+    "Ethereum",
+    "Sei",
+    "Plume"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Proxy Upgrade Hijack",
    "kaynak": ""
   },
   {
@@ -1244,43 +1300,6 @@
    ],
    "sinif": "Protocol Logic",
    "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-16",
-   "ad": "Optimizely (OPTIMJACK)",
-   "tutarUsd": 2260,
-   "zincir": [
-    "Bitcoin",
-    "Litecoin",
-    "TRON",
-    "Ethereum",
-    "BSC"
-   ],
-   "sinif": "Frontend & Infrastructure",
-   "teknik": "Supply Chain Attack",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-16",
-   "ad": "MORE Markets",
-   "tutarUsd": 308000,
-   "zincir": [
-    "Flow"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-16",
-   "ad": "Lighter user Key Compromise",
-   "tutarUsd": 10393057,
-   "zincir": [
-    "zkLighter"
-   ],
-   "sinif": "Frontend & Infrastructure",
-   "teknik": "API Key Compromised",
    "kaynak": ""
   }
  ]
