@@ -1,1 +1,1 @@
-{"tarih":"2026-12-30T14:45:21.131Z","yeni":[{"host":"api.jobsproperty-api.workers.dev","usd":0.002},{"host":"royal-ruby-x402.fly.dev","usd":0.005},{"host":"x402.nz1labs.com","usd":0.006}],"fiyat":[{"host":"402scrape.app","yol":"/api/v1/crypto-price","eski":0.001,"usd":0.005}],"durum":{"bakilan":40,"cevap":40,"ortancaMs":836,"kapali":[]}}
+{"tarih":"2026-12-31T14:56:55.911Z","yeni":[{"host":"gateway.nanotab.dev","usd":0.01},{"host":"txguard.app","usd":0.01},{"host":"swaprail.txguard.app","usd":0.005}],"fiyat":[],"durum":{"bakilan":40,"cevap":40,"ortancaMs":1152,"kapali":[]}}
