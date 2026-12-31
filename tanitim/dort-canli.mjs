@@ -1,1 +1,1 @@
-import { execSync } from "node:child_process"; execSync("mkdir -p /tmp/k && cd /tmp/k && npm init -y && npm i viem --ignore-scripts && cp -r node_modules "+process.cwd()+"/", { stdio: "ignore" }); await import("../arastirma/v4-hook-olcum.mjs");
+import { execSync } from "node:child_process"; execSync("mkdir -p /tmp/k && cd /tmp/k && npm init -y && npm i viem --ignore-scripts && cp -r node_modules "+process.cwd()+"/", { stdio: "ignore" }); await import("../arastirma/v4-hook-yakin.mjs");
