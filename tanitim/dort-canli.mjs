@@ -1,6 +1,8 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",S="https://agichainai.com",h={"user-agent":"agichainai-live-check","content-type":"application/json"};const g=async(u,o={})=>{try{const r=await fetch(u,{headers:h,...o});return[r.status,await r.text()]}catch(e){return[0,e.message]}};
-for(let i=0;i<20;i++){if((await g(B+"/health"))[1].includes("1.95.5"))break;await new Promise(r=>setTimeout(r,10000))}
-let [s,t]=await g(B+"/trader-pass/week",{method:"POST",body:JSON.stringify({wallets:["0x1111111111111111111111111111111111111111"]})}),j=JSON.parse(t);console.log("#### hafta",s,JSON.stringify(j.accepts?.map(a=>[a.network,a.amount,a.payTo.slice(0,8)])),j.resource?.description);
-[s,t]=await g(B+"/trader-pass/plans");console.log("#### plans",s,t.slice(0,420));
-[s,t]=await g(B+"/openapi.json");console.log("#### openapi",s,t.includes("/trader-pass/week"));[s,t]=await g(B+"/.well-known/x402");console.log("#### x402",s,t.includes("/trader-pass/week"));
-for(const p of ["/","/pages/tr.html","/pages/shop.html","/pages/services.html","/pages/skills.html","/pages/token-safety.html","/exchange/agents.html","/llms.txt"]){[s,t]=await g(S+p+"?v="+Date.now());console.log("####",p,s,/trader-pass\/week|5 USDC for 7 days|\$5 for 7 days|7 günü 5|<td>Week/.test(t))}
+const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"};const g=async(u,o={})=>{try{const r=await fetch(u.startsWith("http")?u:B+u,{headers:h,...o});return[r.status,await r.text()]}catch(e){return[0,e.message]}};
+const P=async(ad,u,n=1500,o)=>{const[s,t]=await g(u,o);console.log("####",ad,s,t.slice(0,n))};
+await P("ziyaret","/visitors",2500);await P("ilgi","/interest",2500);await P("agi","/agi/trader",1800);await P("swap","/swap",2600);
+await P("sosyal","/social",1800);
+{const[s,t]=await g("/social/feed?limit=40");const f=JSON.parse(t).posts;for(const p of f)console.log("#### gonderi",p.by,p.kind,p.likes,p.replies,p.at.slice(0,16),p.text.slice(0,90))}
+await P("gecko","https://api.geckoterminal.com/api/v2/networks/base/tokens/0x77c444d787400be0DCE69626ef1234ce7E0CEE80/pools",2200);
+await P("takasUSDC","/swap",1800,{method:"POST",body:JSON.stringify({sell:"USDC",buy:"AERO",amount:"50",wallet:"0x1111111111111111111111111111111111111111"})});
+await P("takasAGI","/swap",1500,{method:"POST",body:JSON.stringify({sell:"USDC",buy:"AGI",amount:"5",wallet:"0x1111111111111111111111111111111111111111"})});
