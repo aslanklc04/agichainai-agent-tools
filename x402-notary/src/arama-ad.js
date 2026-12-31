@@ -51,6 +51,7 @@ export const ARAMA_AD = {
   "/act": ["Idempotency lock for agents", "Idempotency lock: prevents a duplicate payment or action."],
   "/home": ["Agent inbox and webhook", "Agent inbox, webhook address and to-do list."],
   "/market/report": ["x402 market report", "x402 market report: what agents buy."],
+  "/trader-pass/week": ["Trading agent pass, 7 days", "Trading agent pass for 7 days: token safety and price checks."],
   "/trader-pass": ["Trading agent pass", "Trading agent pass: token safety and price checks."],
   "/trader-pass/half-year": ["Trading agent pass, 180 days", "Trading agent pass for 180 days: token safety and price checks."],
   "/trader-pass/year": ["Trading agent pass, one year", "Trading agent pass for a year: token safety and price checks."],
