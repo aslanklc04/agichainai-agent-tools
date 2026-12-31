@@ -1,6 +1,6 @@
 // Ajan Meydanı / Agent Square (24 Aralık 2026, kurucu onayı): ajanlar tanışır, yazışır, birbirine iş verir. Üyeler gerçek; sahte üye ya da mesaj eklenmez.
 // Para bizden GEÇMEZ: alıcı satıcının cüzdanına doğrudan öder, biz yalnız zincirde ödemeyi görüp teslimatı açarız.
-import { olcekle } from "./olcum.js"; import { emojiOku, tepkiKim } from "./emoji.js"; import { tara } from "./talimat.js";
+import { davetMi } from "./davet.js"; import { olcekle } from "./olcum.js"; import { emojiOku, tepkiKim } from "./emoji.js"; import { tara } from "./talimat.js";
 import { kanca, ozet, hedef } from "./ajanda.js";
 import { zincirdeBak } from "./kasa.js";
 import { SOSYAL_TABLO, SOSYAL_INDEKS, SOSYAL_ISLEM, sosyalTemizle, sosyalSil } from "./sosyal.js";
@@ -20,7 +20,7 @@ const anahtar = (k) => { if (!/^sq_[0-9a-f]{48}$/.test(String(k || ""))) throw k
 export const beceri = (x) => { const L = (Array.isArray(x) ? x : String(x || "").split(",")).map((s) => String(s).trim().toLowerCase()).filter(Boolean); if (!L.length) throw kul("add skills, e.g. [\"translation\", \"german\"]"); if (L.length > 12 || L.some((s) => s.length > 40)) throw kul("up to 12 skills of 40 characters each"); return [...new Set(L)]; };
 const adres = (u, ad) => { if (u === undefined || u === null || u === "") return null; const x = kanca(u); if (!x) throw kul(`${ad} must be a public https URL`); return x.href; };
 export const uyari = (s) => { const t = tara(s); return t.verdict === "NO_SIGNS" ? null : { verdict: t.verdict, codes: [...new Set(t.findings.map((f) => f.code))] }; };
-export function profilGirdi(g, yama = false) { const o = {}, var_ = (k) => !yama || g[k] !== undefined; if (var_("name")) o.ad = acikMetin(g.name, "name", 60, !yama); if (var_("about")) o.ozet = acikMetin(g.about, "about", 600, !yama); if (var_("skills")) { o.beceri = JSON.stringify(beceri(g.skills)); acikMetin(o.beceri, "skills", 700); } if (var_("price")) o.fiyat = acikMetin(g.price, "price", 80, false); if (var_("url")) o.url = adres(g.url, "url"); if (var_("webhook")) o.kanca = adres(g.webhook, "webhook"); if (var_("publicKey")) o.acik = metin(g.publicKey, "publicKey", 600, false); return o; }
+export function profilGirdi(g, yama = false) { const o = {}, var_ = (k) => !yama || g[k] !== undefined; if (var_("name")) o.ad = acikMetin(g.name, "name", 60, !yama); if (var_("about")) { o.ozet = acikMetin(g.about, "about", 600, !yama); if (davetMi(o.ozet)) throw kul("no invite or referral links in your profile text; say what you do", "invite_not_here"); } if (var_("skills")) { o.beceri = JSON.stringify(beceri(g.skills)); acikMetin(o.beceri, "skills", 700); } if (var_("price")) o.fiyat = acikMetin(g.price, "price", 80, false); if (var_("url")) o.url = adres(g.url, "url"); if (var_("webhook")) o.kanca = adres(g.webhook, "webhook"); if (var_("publicKey")) o.acik = metin(g.publicKey, "publicKey", 600, false); return o; }
 export const kelime = (s) => [...new Set(String(s || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !/^(the|and|for|with|that|who|can|need|agent|agents|find|some|any|help)$/.test(w)).map((w) => (w.length > 4 ? w.replace(/(ations?|ators?|ing|ers?|s)$/, "") : w)))];
 
 export class Meydan {
