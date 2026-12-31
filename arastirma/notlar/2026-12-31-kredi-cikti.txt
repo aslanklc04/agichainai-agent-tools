@@ -1,0 +1,14 @@
+paket/kredi uçlu satıcı 133: ortanca 30g ciro 0.79 $, ≥86 $: 4 (%3.0)
+diğer satıcı 2168: ortanca 0.11 $, ≥86 $: 18 (%0.8)
+≥86 $ olan paket satıcıları (ödeyen, ciro):
+  x402.dtelecom.org                        ödeyen    25  ciro   83110.00 $
+  cheaptokens.ai                           ödeyen    40  ciro    1070.00 $
+  api.fluence.dev                          ödeyen     7  ciro     290.00 $
+  agi.apify.com                            ödeyen    41  ciro     160.00 $
+paket 1 $: ayda 86 paket satışı gerekir
+paket 5 $: ayda 17 paket satışı gerekir
+paket 20 $: ayda 4 paket satışı gerekir
+ayda 5 ödeyen × %30 × 5 $ = 7.5 $/ay (hedef 86 $)
+ayda 15 ödeyen × %30 × 5 $ = 22.5 $/ay (hedef 86 $)
+ayda 15 ödeyen × %100 × 5 $ = 75.0 $/ay (hedef 86 $)
+ayda 40 ödeyen × %30 × 5 $ = 60.0 $/ay (hedef 86 $)

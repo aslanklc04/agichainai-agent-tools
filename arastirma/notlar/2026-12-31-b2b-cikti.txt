@@ -1,0 +1,30 @@
+== is_ilani: satıcı 112, uç 159, toplam 30g ciro 157.11 $, ortanca 0.058 $
+   ciro>0: 112, ≥10$: 2, ≥86$: 0, ≥2000$ (≈500$/hf): 0
+   stableenrich.dev                         uç   1 ödeyen(u30 toplam)     25 ciro     83.72 $
+   x402.orthogonal.com                      uç   2 ödeyen(u30 toplam)     12 ciro     23.56 $
+   stabletube.dev                           uç   1 ödeyen(u30 toplam)      5 ciro      7.00 $
+   deploy.acu.run                           uç   1 ödeyen(u30 toplam)     11 ciro      6.64 $
+   seenly-pitch-kit.vercel.app              uç   1 ödeyen(u30 toplam)      1 ciro      4.00 $
+   asiaref.dev                              uç   8 ödeyen(u30 toplam)      8 ciro      3.50 $
+   build.agent-layer.tech                   uç   1 ödeyen(u30 toplam)      2 ciro      3.20 $
+   agentres.dev                             uç   1 ödeyen(u30 toplam)      1 ciro      3.00 $
+== sirket_veri: satıcı 320, uç 625, toplam 30g ciro 700.73 $, ortanca 0.050 $
+   ciro>0: 319, ≥10$: 7, ≥86$: 3, ≥2000$ (≈500$/hf): 0
+   x402.orthogonal.com                      uç   3 ödeyen(u30 toplam)      5 ciro    189.73 $
+   win.oneshotagent.com                     uç   3 ödeyen(u30 toplam)     15 ciro    179.01 $
+   stableenrich.dev                         uç   4 ödeyen(u30 toplam)     58 ciro    161.21 $
+   x402.orthogonal.com                      uç   6 ödeyen(u30 toplam)     22 ciro     23.97 $
+   itchinsync.com                           uç   4 ödeyen(u30 toplam)      8 ciro     20.06 $
+   api.linkedpanda.com                      uç   1 ödeyen(u30 toplam)      2 ciro     17.10 $
+   blockrun.ai                              uç   2 ödeyen(u30 toplam)     55 ciro     13.19 $
+   api.arkm.com                             uç   2 ödeyen(u30 toplam)      2 ciro      8.80 $
+== kisi_lead: satıcı 217, uç 326, toplam 30g ciro 759.75 $, ortanca 0.050 $
+   ciro>0: 217, ≥10$: 8, ≥86$: 3, ≥2000$ (≈500$/hf): 0
+   win.oneshotagent.com                     uç   8 ödeyen(u30 toplam)     36 ciro    223.07 $
+   x402.orthogonal.com                      uç   3 ödeyen(u30 toplam)      5 ciro    189.73 $
+   stableenrich.dev                         uç   3 ödeyen(u30 toplam)     56 ciro    160.37 $
+   x402.apidirect.io                        uç   5 ödeyen(u30 toplam)     15 ciro     52.61 $
+   x402.orthogonal.com                      uç   7 ödeyen(u30 toplam)     26 ciro     24.18 $
+   api.linkedpanda.com                      uç   6 ödeyen(u30 toplam)     11 ciro     22.33 $
+   agents.requestahuman.com                 uç   3 ödeyen(u30 toplam)      3 ciro     14.00 $
+   blockrun.ai                              uç   1 ödeyen(u30 toplam)     35 ciro     13.07 $
