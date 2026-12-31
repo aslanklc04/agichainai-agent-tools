@@ -113,7 +113,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
     if (sim.transferOk === false) ekle("caution", "TRANSFER_BLOCKED", "Wallet-to-wallet transfer failed in the simulation.");
   } else ekle("info", "NOT_SIMULATED", sim.reason);
   // İnce havuz (31 Ara 2026): kendi tokenımız 32 $'lık havuzla "SAFE 100" alıyordu. Denemenin geçmesi, gerçek miktarda satılabileceği anlamına gelmez.
-  const derinlik = await derinSozu.then((x) => x.usdToMovePrice2Pct, () => null); if (typeof derinlik === "number" && derinlik < 5) ekle("caution", "VERY_THIN_POOL", `About $${derinlik < 0.01 ? "0.01" : derinlik} of trading moves the price by 2%. The test trade passed because it was tiny; a normal amount can hardly be sold near this price.`);
+  const pazar = await derinSozu.then((x) => (x.source?.pool ? { dex: x.source.dex, pool: x.source.pool, priceUsd: x.priceUsd, liquidityUsd: x.source.liquidityUsd, usdToMovePrice2Pct: x.usdToMovePrice2Pct } : null), () => null), derinlik = pazar ? pazar.usdToMovePrice2Pct : null; if (typeof derinlik === "number" && derinlik < 5) ekle("caution", "VERY_THIN_POOL", `About $${derinlik < 0.01 ? "0.01" : derinlik} of trading moves the price by 2%. The test trade passed because it was tiny; a normal amount can hardly be sold near this price.`);
   // Yaş ve V4 (B2 ölçümü, 18 Ara): kilitsiz likidite yeni tokenda rug işaretidir, eski tokenda değildir;
   // V2/V3 havuzu olmayan tokenın likiditesi çoğunlukla Uniswap V4'tedir ve "likidite yok" sayılmamalıdır.
   // Yaş ve V4 araması geçmiş blok okur: varsa arşiv destekli istemci kullanılır (blok numarası aynı zincirden)
@@ -176,6 +176,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   return {
     token: lp.token,
     verdict, score,
+    ...(pazar ? { market: pazar } : {}),
     summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? karsiPara ? "Buy, transfer and sell simulate cleanly. A widely used coin; its issuer keeps the powers listed under risks." : riskler.some((r) => /^LIQUIDITY_NOT/.test(r.code)) ? "Buy, transfer and sell simulate cleanly and no major owner powers were found. Liquidity is not proven to be locked; see risks." : "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: the main pool could not be simulated; see the liquidity details.",
     risks: riskler,
     simulation: sim,

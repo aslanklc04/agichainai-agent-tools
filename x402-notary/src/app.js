@@ -94,7 +94,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.99.12";
+export const SURUM = "1.99.13";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1074,7 +1074,7 @@ export function uygulamaKur(ay) {
     if (!s.ok) return json(c, { error: `free lite limit of ${LITE_GUN} per day reached; use /token-check ($${TC_USD}) or hold AGI for free access` }, 429);
     try {
       const a = await tokenKontrol(okur, ay.lp, token, undefined, await hafizaYukle(), { arsiv: arsivOkur, yasBellek: YASLAR });
-      return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, age: a.age, v4Pools: (a.v4Pools || []).map((p) => ({ quote: p.quote, hooks: p.hooks })), scamMemory: a.scamMemory ? { updatedAt: a.scamMemory.updatedAt, sameBytecodeRugs: a.scamMemory.sameBytecodeRugs } : null, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
+      return json(c, { token: a.token, verdict: a.verdict, score: a.score, risks: a.risks.map((r) => r.code), honeypot: a.simulation.simulated ? !a.simulation.sellOk : null, sellTaxPct: a.simulation.sellTaxPct ?? null, rugRisk: a.liquidity.rugRisk, ...(a.market ? { mainPool: { dex: a.market.dex, usdToMovePrice2Pct: a.market.usdToMovePrice2Pct } } : {}), age: a.age, v4Pools: (a.v4Pools || []).map((p) => ({ quote: p.quote, hooks: p.hooks })), scamMemory: a.scamMemory ? { updatedAt: a.scamMemory.updatedAt, sameBytecodeRugs: a.scamMemory.sameBytecodeRugs } : null, full: ay.publicUrl + "/token-check?token=" + (a.token?.address || a.token), fullPrice: "$" + TC_USD, holderAccess: `free full checks (${H_GUN}/day) with a ${GECIS_GUN}-day AGI pass: burn ${H_MIN / 10n ** 18n} AGI and POST the tx to /pass/activate`, remainingToday: s.remaining });
     } catch (e) {
       if (e.kullanici) return json(c, { error: e.message }, 400);
       return json(c, { error: "Could not read the chain right now." }, 503);
