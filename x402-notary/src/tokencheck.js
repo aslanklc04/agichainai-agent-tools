@@ -138,7 +138,7 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
       const sinif = hookSinifi(enIyi.hooks, hookIst);
       const ayrinti = `Main pool is Uniswap V4 (${enIyi.quote}, hook ${enIyi.hooks}).`;
       if (sinif.sinif === "LAUNCHPAD") ekle("info", "V4_LAUNCHPAD_POOL", `${ayrinti} This hook belongs to a launchpad that keeps the liquidity in its contract; in our records ${sinif.rug} of ${sinif.havuz} such pools had liquidity pulled. Buy/sell is not simulated for V4.`);
-      else if (yeni !== false) ekle("danger", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} ${sinif.sinif === "NO_HOOK" ? "A plain pool: whoever added the liquidity can withdraw it." : "Unknown hook: not a launchpad we can verify, so the liquidity may be withdrawable."} Token is ${yas ? yas.yasGun : "?"} days old.`);
+      else if (yeni !== false) ekle("danger", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} ${sinif.sinif === "NO_HOOK" ? "A plain pool: whoever added the liquidity can withdraw it." : sinif.sinif === "WITHDRAWN_BEFORE" ? `In our records the opening liquidity was withdrawn in ${sinif.rug} of ${sinif.havuz} pools with this hook.` : "Unknown hook: not a launchpad we can verify, so the liquidity may be withdrawable."} Token is ${yas ? yas.yasGun : "?"} days old.`);
       else ekle("caution", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} Not a verified launchpad hook.`);
     }
   }

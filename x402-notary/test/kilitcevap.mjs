@@ -7,4 +7,6 @@ const T = "0x" + "11".repeat(20), W = DERIN.karsi[0][1], X = "0x" + "22".repeat(
 assert.equal((await not(o("0x60"), "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")).code, "solana_mint"); assert.equal(await not(o("0x60"), T), null); assert.equal(await not(o("hata"), T), null, "zincir okunamazsa engellemez"); assert.equal(await not(o("0x"), ""), null);
 let r = await not(o("0x"), T, ["Ethereum"]); assert.equal(r.code, "not_on_base"); assert.match(r.error, /Ethereum/); r = await not(o("0x"), T); assert.match(r.error, /no token contract/);
 r = await not(o("0x60", W, X), T); assert.equal(r.code, "pool_address"); assert.deepEqual(r.tryInstead, ["https://x/lp-lock?token=" + X]);
-for (const s of DERIN.slip) assert.ok(YOL[s.dex], s.dex + " icin alim-satim yolu var"); console.log("ok: lock answer, address notes, every pool type has a trade route");
+for (const s of DERIN.slip) assert.ok(YOL[s.dex], s.dex + " icin alim-satim yolu var"); const { hookSinifi } = await import("../src/yas-v4.js"); const hs = (x, i) => hookSinifi(x, i).sinif;
+assert.equal(hs("0x5e320ea6278107968c119942e57d876c5f922acc"), "LAUNCHPAD"); assert.equal(hs("0x72A610db01ce73a8a88dda24338370a3752de8cc"), "WITHDRAWN_BEFORE"); assert.equal(hs("0x0"), "UNKNOWN"); assert.equal(hs(null), "NO_HOOK"); assert.equal(hs("0x5e320ea6278107968c119942e57d876c5f922acc", { "0x5e320ea6278107968c119942e57d876c5f922acc": { havuz: 200, rug: 40 } }), "WITHDRAWN_BEFORE", "büyük örneklem kazanır");
+console.log("ok: lock answer, address notes, every pool type has a trade route");

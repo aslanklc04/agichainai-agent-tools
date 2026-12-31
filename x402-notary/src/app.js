@@ -94,7 +94,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.99.4";
+export const SURUM = "1.99.5";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -907,7 +907,7 @@ export function uygulamaKur(ay) {
   const lpBazaar = bazaarIlan({ method: "GET", input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: LP_GIRDI_SEMA, output: { example: LP_ORNEK } });
   const lpKaynak = () => ({
     url: ay.publicUrl + "/lp-lock",
-    description: "Is this Base token's liquidity really locked? One call finds the main pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap. V2: share burned, in known lockers (UNCX, Team Finance) with unlock dates, or removable. New V3 tokens: who holds the first positions. V4: is the hook a known launchpad. Returns locked YES, MOSTLY, PARTLY or NO, a rug risk and why. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged when we cannot tell.",
+    description: "Is this Base token's liquidity really locked? One call finds the main pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap. V2: share burned, in known lockers (UNCX, Team Finance) with unlock dates, or removable. New V3 tokens: who holds the first positions. V4: how often liquidity was withdrawn from pools with the same hook (measured). Returns locked YES, MOSTLY, PARTLY or NO, a rug risk and why. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged when we cannot tell.",
     mimeType: "application/json", serviceName: "AGIChainAI LP Lock Check",
     tags: ["rug-pull", "liquidity-lock", "token-safety", "base", "lp"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",

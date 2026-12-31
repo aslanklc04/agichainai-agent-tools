@@ -23,15 +23,24 @@ const GERI_GUN = 30n;
 // b1v4 (10 Ara). Günlük hafıza (ozet.json "hooklar") bu listeyi verisiyle genişletir.
 export const LAUNCHPAD_TOHUM = {
   "0xbdf938149ac6a781f94faa0ed45e6a0e984c6544": { havuz: 91, rug: 0 },
-  "0x0469a4bd3724dc86c9542f4694c976da13c450c0": { havuz: 33, rug: 0 },
+  // 31 Ara 2026 ölçümü (arastirma/v4-hook-olcum.mjs): son 27 günde açılan 44.781 havuzdan tür başına ≤81 havuz, en az 5 gün izlendi.
+  // rug = açılışta konan likiditenin en az %80'i sonradan çekilmiş.
+  "0x0469a4bd3724dc86c9542f4694c976da13c450c0": { havuz: 80, rug: 0 }, "0x5e320ea6278107968c119942e57d876c5f922acc": { havuz: 81, rug: 0 }, "0xf8df392d399af9c1235b02e5df8c56fedb7978cc": { havuz: 80, rug: 0 },
+  "0xbb7784a4d481184283ed89619a3e3ed143e1adc0": { havuz: 80, rug: 0 }, "0x9c7155d7216454d9d894f792c8b5c564f2c66acc": { havuz: 80, rug: 0 }, "0x0d9ddcc907658e3c61318d0f979f978e600aa880": { havuz: 80, rug: 0 },
+  "0x6dcba8ce3b567224b59bf08024d23814fd828044": { havuz: 80, rug: 0 }, "0x767d7f16d48a88caaca3f7db981043268d7c4088": { havuz: 36, rug: 0 },
+  // Likiditesi çekilenler
+  "0x72a610db01ce73a8a88dda24338370a3752de8cc": { havuz: 81, rug: 81 }, "0x26c51717320c4ceca144bb0b8d93458235e6a8cc": { havuz: 64, rug: 64 }, "0xc5ce39c7e24e7e8a66314e9f7beac9f1ddc74088": { havuz: 80, rug: 22 }, "0x0c6a2ca2962226de6ff7db1e122c35b5add668cc": { havuz: 80, rug: 11 },
 };
+/** Hook'suz sıradan havuzlar, aynı ölçüm. */
+export const DUZ_HAVUZ = { havuz: 81, rug: 71 };
 
 /** Hook sınıfı: LAUNCHPAD (likidite kilitli tasarım, kanıtlı), NO_HOOK (sıradan havuz: sağlayıcı çekebilir), UNKNOWN. */
 export function hookSinifi(hook, istatistik = null) {
   const h = String(hook || SIFIR).toLowerCase();
   if (h === SIFIR) return { sinif: "NO_HOOK" };
-  const s = (istatistik && istatistik[h]) || LAUNCHPAD_TOHUM[h];
+  const a = istatistik && istatistik[h], b = LAUNCHPAD_TOHUM[h], s = a && b ? (b.havuz >= a.havuz ? b : a) : a || b;
   if (s && s.havuz >= 30 && s.rug / s.havuz <= 0.02) return { sinif: "LAUNCHPAD", havuz: s.havuz, rug: s.rug };
+  if (s && s.havuz >= 30 && s.rug / s.havuz >= 0.1) return { sinif: "WITHDRAWN_BEFORE", havuz: s.havuz, rug: s.rug };
   return { sinif: "UNKNOWN", havuz: s ? s.havuz : 0, rug: s ? s.rug : 0 };
 }
 
