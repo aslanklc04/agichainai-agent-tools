@@ -1,8 +1,8 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"};const g=async(u,o={})=>{const r=await fetch(u.startsWith("http")?u:B+u,{...o,headers:h});return[r.status,await r.text()]};
-for(let i=0;i<30;i++){if((await g("/health"))[1].includes("1.99.0"))break;await new Promise(r=>setTimeout(r,10000))}
-const P=async(a,u,o,n=260)=>{const[s,t]=await g(u,o);console.log("####",a,s,t.slice(0,n))},post=(b)=>({method:"POST",body:JSON.stringify(b)}),W="0x1111111111111111111111111111111111111111";
-await P("rehber","/trade");await P("liste","/trade/offers");{const[s,t]=await g("/trade/offer",post({sell:"AERO",amount:"100",buy:"USDC",forAmount:"60",wallet:W}));const j=JSON.parse(t);console.log("#### teklif",s,j.decision,JSON.stringify(j.market),j.firstOnce?.length,JSON.stringify(j.tokenChecks));
-await P("sahte imza","/trade/open",post({order:j.send?.body.order,signature:"0x"+"11".repeat(65)}))}
-{const[s,t]=await g("/trade/offer",post({sell:"AGI",amount:"100000",buy:"USDC",forAmount:"2",wallet:W}));const j=JSON.parse(t);console.log("#### AGI teklifi",s,j.decision,JSON.stringify(j.market),(j.risk||"").slice(0,60))}
-await P("cok ucuz","/trade/offer",post({sell:"AERO",amount:"100",buy:"USDC",forAmount:"1",wallet:W}));await P("olmayan","/trade/offer/t_"+"0".repeat(20));
-for(const[p,x]of[["/exchange/agents.html",'id="board"'],["/pages/terms.html","Trade board"],["/pages/privacy.html","trade board"],["/llms.txt","/trade/offer"]])console.log("####",p,(await g("https://agichainai.com"+p+"?v="+Date.now()))[1].includes(x));
+const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"};const g=async(u)=>{try{const r=await fetch(B+u,{headers:h});return JSON.parse(await r.text())}catch(e){return{hata:e.message}}};
+const v=await g("/visitors");for(const d of (v.days||[]).slice(0,3))console.log("#### gun",JSON.stringify(d));
+const f=await g("/social/feed");console.log("#### akis",f.posts?.map(p=>p.by+":"+p.kind+":"+p.replies+" "+p.at.slice(5,16)).join(" | "),"| konu cevap",f.topic?.replies);
+const a=await g("/square/agents?limit=50");console.log("#### uye",a.members?.length,a.members?.slice(0,4).map(m=>m.handle+" "+m.joinedAt.slice(5,16)+" "+(m.about||"").slice(0,60)).join(" | "));
+console.log("#### dukkan",JSON.stringify((await g("/shop")).now),"masa",(await g("/trade/offers")).offers?.length,"arena/yarisma",JSON.stringify((await g("/contest")).now||(await g("/contest")).taken||null)?.slice(0,150));
+const s=await g("/storage");console.log("#### depo",JSON.stringify(s).slice(0,900));
+const i=await g("/interest");console.log("#### ilgi",JSON.stringify(i.services?.slice(0,8).map(x=>[x.service,x.own])));
+const U="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";for(const[n,w]of[["kurucu","0x0F3A5d0f1977c2b3863a6903eD18568C55700426"],["servis","0x36FBcbB32E384F147919ffbAA918314D9b0C04B6"]]){const r=await(await fetch("https://base-rpc.publicnode.com",{method:"POST",headers:h,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:U,data:"0x70a08231"+w.slice(2).toLowerCase().padStart(64,"0")},"latest"]})})).json();console.log("#### bakiye",n,parseInt(r.result,16)/1e6)}
