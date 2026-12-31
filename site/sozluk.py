@@ -17,6 +17,8 @@ K={
 'V4_POOL_NO_BUYERS_YET':('A pool is open, but nobody has bought yet. You could not sell into it now.','Havuz açılmış ama henüz alan olmamış. Şu an satış yapılamaz.'),
 'V4_LAUNCHPAD_POOL':('A launchpad holds the liquidity in its own contract.','Likidite, tokenı çıkaran platformun sözleşmesinde duruyor.'),
 'LIQUIDITY_PULLED_AFTER_BUYS':('Tokens with the same code lost their liquidity after people bought.','Aynı koda sahip tokenlarda, insanlar aldıktan sonra likidite çekilmiş.'),
+'B20_ISSUER_CONTROLS':('The company behind it may be able to pause it, block wallets, take tokens back or create more. We cannot read those settings.','Arkasındaki şirket onu durdurabilir, cüzdan engelleyebilir, tokenları geri alabilir ya da yenisini üretebilir. Bu ayarları okuyamıyoruz.'),
+'KNOWN_RUG_TEMPLATE':('Other tokens with exactly the same code lost their liquidity after people bought.','Tam olarak aynı kodu kullanan başka tokenlarda, insanlar aldıktan sonra likidite çekilmiş.'),
 'ONE_POOL_WAS_PULLED':('Liquidity was pulled from one of its pools before.','Havuzlarından birinden daha önce likidite çekilmiş.'),
 'ONE_WALLET_HOLDS_MUCH':('One wallet holds a large share of all tokens.','Tek bir cüzdan tokenların büyük bir payını tutuyor.'),
 'OWNER_CAN_MINT':('The owner can create more tokens.','Sahibi yeni token üretebilir.'),

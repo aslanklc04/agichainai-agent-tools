@@ -158,7 +158,9 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   }
   if (vekil?.degisir) ekle(yetkiSeviye, "UPGRADEABLE_PROXY", `${vekil.ne[0].toUpperCase() + vekil.ne.slice(1)}: the logic (${proxy}) can be replaced by its admin.`);
   // Dolandırıcılık hafızası: yalnız risk ekler (aynı şablondan önceki rug'lar, rug çekmiş sahip, kara liste)
-  const hf = hafizaDegerlendir(hafiza, kod, { owner: sahip, token });
+  const b20 = /^0xb20{18}[0-9a-f]{20}$/i.test(token); // B20: Base'in yerleşik standardı (Beryl). Hepsinin kodu aynıdır, bu yüzden "bilinen dolandırıcı kodu" eşleşmesi anlamsızdır (31 Ara 2026: AMZNc, NVDAc yanlış işaretleniyordu).
+  if (b20) ekle("caution", "B20_ISSUER_CONTROLS", "This is a B20 token, Base's built-in standard. Depending on its settings the issuer can pause it, block wallets, take tokens back or create more. This check cannot read those settings; ask the issuer or read the token's roles.");
+  const hf = hafizaDegerlendir(hafiza, b20 ? "0x" : kod, { owner: sahip, token });
   // Havuzların karşı parası (USDC, WETH…) ya da derin havuzu olan eski token, bir başkasının havuzu boşaltıldı diye dolandırıcı sayılmaz (26 Ara: USDC "DANGER" çıkıyordu).
   const yerlesik = karsiPara || (yas?.eski && (lp.liquidityUsd?.v2Style || 0) + (lp.liquidityUsd?.v3 || 0) >= 250_000);
   for (const r of hf.risks) if (yerlesik && r.code === "LIQUIDITY_PULLED_AFTER_BUYS") { if (!karsiPara) ekle("info", "ONE_POOL_WAS_PULLED", "One of this token's pools was emptied once after outside buys. The token still has deep liquidity elsewhere, so this is not counted as a scam sign."); } else ekle(r.level, r.code, r.detail);
