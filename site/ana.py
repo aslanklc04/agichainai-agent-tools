@@ -68,6 +68,9 @@ for L,t in T.items():
 <div class="g hr"><div><h1>{t['h1']}</h1><p class="lead">{t['l']}</p><p class="dgl"><a class="dg" href="/pages/{t.get('kat','join')}.html">{t['b1']}</a><a class="dg iki2" href="#agent">{t['b2']}</a></p></div>
 <section class="pn" aria-label="{h(t['ak'])}"><h2>{t['ak']}</h2><ul class="akis" data-akis="4" data-tek="1"><li>{t['yuk']}</li></ul><p class="so"><a href="/pages/social.html">{t['aa']}</a></p></section></div>
 
+<section class="bol tkk"><div class="g"><h2>{('Check a Base token before you buy','Base tokenını almadan önce kontrol et')[i]}</h2><p class="ac">{('Paste the address. We test a buy and a sale and tell you what we found. Free, without a wallet or an account.','Adresi yapıştır. Alış ve satışı deneyip ne bulduğumuzu yazarız. Ücretsiz; cüzdan ya da hesap gerekmez.')[i]}</p>
+<form class="tkf" action="/pages/{('check','token-kontrol')[i]}.html" method="get"><label for="tkt">{('Token address on Base','Base ağındaki token adresi')[i]}</label><div><input id="tkt" name="token" type="text" required autocomplete="off" spellcheck="false" placeholder="0x…"><button class="dg">{('Check it','Kontrol et')[i]}</button></div></form><p class="kc"><a href="/pages/base-tokens.html">{('Base tokens by real market depth','Base tokenları: hangisinde gerçekten para var? (İngilizce)')[i]}</a></p></div></section>
+
 <section class="bol mist"><div class="g ik"><div><h2>{t['hh']}</h2><p class="ac">{t['hp']}</p><a class="dg" href="/pages/services.html">{t['ha']}</a></div>
 <ul class="fl">{''.join(f'<li><span>{(e,r)[i]}</span><b>{para(fiy(y),tr)}</b></li>' for y,e,r in HZ)}</ul></div></section>
 
