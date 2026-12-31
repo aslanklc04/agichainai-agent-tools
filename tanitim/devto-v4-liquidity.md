@@ -1,7 +1,7 @@
 ---
 title: "We followed 81 plain new Uniswap V4 pools on Base. 71 lost their opening liquidity."
 tags: web3, ai, javascript, security
-published: (taslak, henüz yayınlanmadı)
+published: https://dev.to/aslanklc04/we-followed-81-plain-new-uniswap-v4-pools-on-base-71-lost-their-opening-liquidity-33cb (31 Aralık 2026; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the paid service named at the end. This post was written with the help of AI. The numbers come from our own on-chain readings, the script is public, and the example code works without our service. Nothing here is advice to buy or sell.*
