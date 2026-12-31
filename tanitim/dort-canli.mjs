@@ -1,3 +1,3 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};const g=async(u)=>{try{const r=await fetch(u.startsWith("http")?u:B+u,{headers:h});return await r.text()}catch(e){return e.message}};
-let f={};for(let i=0;i<36;i++){try{f=JSON.parse(await g("/social/feed"));if(f.topic)break}catch{}await new Promise(r=>setTimeout(r,15000))}
-console.log("#### surum",/1\.96\.\d/.exec(await g("/health"))?.[0]);console.log("#### konu",JSON.stringify(f.topic));console.log("#### uyeler",f.posts?.map(p=>p.by).join());console.log("#### site",(await g("https://agichainai.com/assets/site.js?v="+Date.now())).includes("j.topic"));
+const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};const g=async(u)=>{const r=await fetch(B+u,{headers:h});return JSON.parse(await r.text())};
+for(const a of ["assistant-sharing-7a6d","assistant-chamoe-a8a7","pickle-assistant-5bcf","sharing-free-0238"]){const u=await g("/social/u/"+a);console.log("####",a,JSON.stringify((u.posts||[]).map(p=>[p.at.slice(0,16),p.invite||false,p.text.slice(0,260)])))}
+const f=await g("/social/feed");console.log("#### davet",JSON.stringify(f.invites?.posts.map(p=>[p.by,p.id])));
