@@ -165,12 +165,13 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   const danger = riskler.filter((r) => r.level === "danger").length;
   const caution = riskler.filter((r) => r.level === "caution").length;
   const verdict = danger ? "DANGER" : caution ? "CAUTION" : sim.simulated && !inceHavuz ? "SAFE" : "UNVERIFIED";
-  const score = Math.max(0, 100 - danger * 45 - caution * 12 - (riskler.some((r) => r.code === "LIQUIDITY_NOT_ASSESSED" && r.level === "info") ? 10 : 0));
+  const puan = Math.max(0, 100 - danger * 45 - caution * 12 - (riskler.some((r) => r.code === "LIQUIDITY_NOT_ASSESSED" && r.level === "info") ? 10 : 0)); // Doğrulanamayan token yüksek puan almaz.
+  const score = verdict === "UNVERIFIED" ? Math.min(50, puan) : puan;
 
   return {
     token: lp.token,
     verdict, score,
-    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: the main pool could not be simulated; see the liquidity details.",
+    summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? karsiPara ? "Buy, transfer and sell simulate cleanly. A widely used coin; its issuer keeps the powers listed under risks." : riskler.some((r) => /^LIQUIDITY_NOT/.test(r.code)) ? "Buy, transfer and sell simulate cleanly and no major owner powers were found. Liquidity is not proven to be locked; see risks." : "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: the main pool could not be simulated; see the liquidity details.",
     risks: riskler,
     simulation: sim,
     owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy, ...(vekil ? { proxyType: vekil.ne } : {}), ...(buyuk?.length ? { bigWallets: buyuk } : {}) },
