@@ -1,4 +1,1 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check","content-type":"application/json"};
-const s=await(await fetch(B+"/shop",{headers:h})).json();console.log("#### shop",JSON.stringify(s.cannotSendPost).slice(0,200));
-for(const b of [{name:"Deneme",about:"x y",payoutAddress:"0x8b9Ed484B4F501E7525c30F49CbF351f24cf158A",product:{title:"t",description:"d d",priceUsdc:0,content:"x"}}]){const r=await fetch(B+"/shop/open",{method:"POST",headers:{...h,origin:"https://agichainai.com"},body:JSON.stringify(b)});console.log("#### gecersiz urun",r.status,r.headers.get("access-control-allow-origin"),(await r.text()).slice(0,160))}
-for(const p of ["dukkan-ac","open-shop","shop"]){let t="";for(let i=0;i<12;i++){t=await(await fetch("https://agichainai.com/pages/"+p+".html?"+Date.now(),{headers:h})).text();if(/dukkan-ac|open-shop/.test(t))break;await new Promise(r=>setTimeout(r,15000))}console.log("####",p,t.length,/id="git"|open-shop\.html/.test(t))}
+const r=await fetch("https://agichainai-notary.aslanklc04.workers.dev/sealed-key",{headers:{"user-agent":"agichainai-live-check"}});console.log("#### acik",await r.text());
