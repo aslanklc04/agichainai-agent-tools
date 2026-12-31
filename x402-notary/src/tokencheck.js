@@ -5,7 +5,7 @@ import { encodeFunctionData, decodeFunctionResult, toFunctionSelector, getAddres
 import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
 import { lpKilitAnalizi, agHatasi } from "./lplock.js";
 import { hafizaDegerlendir } from "./hafiza.js";
-import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN, derinFiyat } from "./derin.js";
+import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN, derinFiyat, v4Var } from "./derin.js";
 import { vekilBul, buyukSahip } from "./vekil.js";
 import * as yasModul from "./yas-v4.js";
 
@@ -133,7 +133,9 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
     // Launchpad havuzu varsa ana havuz odur (likidite launchpad sözleşmesinde); yoksa en likit havuz
     const sirali = v4 && v4.length ? [...v4].sort((a, b) => (BigInt(b.liquidity) > BigInt(a.liquidity) ? 1 : -1)) : [];
     const enIyi = sirali.find((h) => hookSinifi(h.hooks, hookIst).sinif === "LAUNCHPAD") || sirali[0] || null;
-    if (!enIyi) ekle("info", "NO_POOL_FOUND", "No WETH/USDC pool on Uniswap V2/V3 or Aerodrome, and no ETH/WETH Uniswap V4 pool opened with the token was found. Liquidity may be elsewhere; this check could not verify it.");
+    const bekleyen = enIyi ? null : (await v4Var(okur, token).catch(() => [])).map((x) => ({ ...x, s: hookSinifi(x.hook, hookIst) })).find((x) => ["LAUNCHPAD", "WITHDRAWN_BEFORE"].includes(x.s.sinif));
+    if (bekleyen) ekle(bekleyen.s.sinif === "LAUNCHPAD" ? "info" : "danger", bekleyen.s.sinif === "LAUNCHPAD" ? "V4_POOL_NO_BUYERS_YET" : "V4_LIQUIDITY_REMOVABLE", `A Uniswap V4 pool against ${bekleyen.quote} is open but has no liquidity at the current price: usually nobody has bought yet, and you could not sell into it right now. In our records the opening liquidity was withdrawn in ${bekleyen.s.rug} of ${bekleyen.s.havuz} pools with this hook.`);
+    else if (!enIyi) ekle("info", "NO_POOL_FOUND", "No WETH/USDC pool on Uniswap V2/V3 or Aerodrome, and no ETH/WETH Uniswap V4 pool opened with the token was found. Liquidity may be elsewhere; this check could not verify it.");
     else {
       const sinif = hookSinifi(enIyi.hooks, hookIst);
       const ayrinti = `Main pool is Uniswap V4 (${enIyi.quote}, hook ${enIyi.hooks}).`;
