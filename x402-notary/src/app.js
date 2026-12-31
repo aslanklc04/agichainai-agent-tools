@@ -94,7 +94,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.99.9";
+export const SURUM = "1.99.10";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -2218,6 +2218,7 @@ export function uygulamaKur(ay) {
     const k = await d("kasa", { slug: c.req.param("s") }), Y = [[k.adres, KOMISYON], ...(k.adres2 ? [[k.adres2, INDIRIMLI]] : [])], [tutar, ...L] = await Promise.all([k.adres2 ? agiTutar(c, k.satici) : false, ...Y.map(async ([adres, pay]) => { const [kod, b] = await Promise.all([okur.getCode({ address: adres }), okur.readContract({ address: A.usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [adres] })]).catch(() => { throw Object.assign(new Error("Base could not be read right now."), { gecici: true }); }); return { contract: adres, split: { seller: 100 - pay + "%", commission: pay + "%" }, waitingUsdc: Number(b) / 1e6, ...(b > 100n ? { transaction: dagitIslemi({ satici: k.satici, biz: gelir, slug: k.slug, adres, kurulu: !!kod && kod !== "0x", oran: 100 - pay }) } : {}) }; })]), dolu = L.filter((x) => x.transaction);
     return { shop: k.slug, waitingUsdc: Number(L.reduce((t, x) => t + x.waitingUsdc, 0).toFixed(6)), commissionNow: (tutar ? INDIRIMLI : KOMISYON) + "%", contracts: L, how: dolu.length ? "Send each transaction listed here from any wallet on Base; it needs a little ETH for gas. Whoever sends it, the money goes only to the seller and to us." : "Nothing is waiting. Come back after a sale." };
   }));
+  app.get("/shop/item/:id", dkUc(async (c, g, d) => { const id = c.req.param("id"); if (!urunMu(id)) throw Object.assign(new Error("no such product; search at /shop/list"), { kullanici: true, kod: "no_match", durum: 404 }); const u = await d("urunGor", { id, kok: ay.publicUrl }), v = await d("vitrin", { slug: u.shop, kok: ay.publicUrl }); return { ...u, seller: { shop: v.shop, name: v.name, about: v.about, since: v.since, ...v.reputation }, page: "https://agichainai.com/pages/product.html?id=" + id, note: DVERI }; }));
   app.get("/shop/buy/:id", async (c) => {
     const id = c.req.param("id"), sip = siparisMi(id); if (!sip && !urunMu(id)) return json(c, { error: "no such product; search at /shop/list", code: "no_match", charged: false, retryable: false }, 404); let u, kilitli = false;
     const dene = await ucDene(async () => { await dkSinir(c, "dukkan", 3000, 100000); u = await dkCag(c.env)("satisBak", sip ? { anahtar: id } : { id }); return u.bitti || { ok: true }; })(c); if (!u || u.bitti) return dene;
