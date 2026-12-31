@@ -47,6 +47,7 @@ export function kilitliMi(r) {
   if (v === "MAIN_LIQUIDITY_IN_V4") return ["NO", "Nothing in this pool stops a provider from withdrawing."];
   if (v === "MAIN_LIQUIDITY_IN_V3" && k === "LOW") return ["YES", "The positions were sent to a burn address."];
   if (v === "MAIN_LIQUIDITY_IN_V3" && k === "HIGH") return ["NO", "A normal wallet holds a large share of the positions and can withdraw it at any time."];
+  if (r.stakedForRewardsPct >= 50) return ["NO", `${r.stakedForRewardsPct}% of the liquidity at the current price is staked for rewards. Its owners can unstake and withdraw it at any time.`];
   if (r.sharePct?.heldByContracts >= 80 || r.openedDirectlyBy) return ["HELD_BY_CONTRACT", "A contract holds the liquidity. It may be a locker; read that contract to see who can withdraw."];
   return ["UNKNOWN", "We could not establish who holds the liquidity."];
 }
