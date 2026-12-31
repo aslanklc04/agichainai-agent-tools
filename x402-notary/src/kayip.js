@@ -1,6 +1,6 @@
 // Kayıp Para Bulucu (28 Aralık 2026, kurucu kararı: pay %20). Solana'da boş token hesaplarında kalan depozito ve kira indiriminden sonra hesaplarda kalan fazlalık.
 // Anahtar istenmez, imza atılmaz: yalnız okunur, imzasız işlem hazırlanır ve ağda denenir (simulateTransaction). Pay aynı işlemin içindedir; para dönmezse pay da yoktur.
-export const PAY_BPS = 2000, AZAMI_ISLEM = 8, FAZLA_ALT = 100_000n;
+export const PAY_BPS = 500, AZAMI_ISLEM = 8, FAZLA_ALT = 100_000n;
 export const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", TOKEN22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", SISTEM = "11111111111111111111111111111111", TABLO = "AddressLookupTab1e1111111111111111111111111", AZAMI_CUZDAN = 20;
 const A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", kul = (m, kod = "bad_input") => Object.assign(new Error(m), { kullanici: true, kod });
 export function b58coz(s) { let n = 0n; for (const c of String(s)) { const i = A.indexOf(c); if (i < 0) return null; n = n * 58n + BigInt(i); } const b = []; while (n) { b.unshift(Number(n & 255n)); n >>= 8n; } for (const c of s) { if (c !== "1") break; b.unshift(0); } return Uint8Array.from(b); }

@@ -5,8 +5,8 @@ import { ornekBakiye, holderBaslikCoz, HOLDER_MESAJ } from "./holder.js";
 import { USDC, WETH, ROUTER, QUOTER } from "./cevir.js";
 export const UYE_GUN = 100, UYE_GENEL = 20_000, UYE_AZAMI_USD = 0.005;
 const kul = (m, kod = "bad_input", durum = 400, ek) => Object.assign(new Error(m), { kullanici: true, kod, durum, ...(ek ? { ek } : {}) }), usd = (f) => Number(String(f).replace("$", ""));
-// AGI Trader (28 Aralık 2026, kurucu onayı): 1.000.000 AGI tutan cüzdan takas ücreti ödemez, günde 200 al/sat kontrolü yapar, Kayıp SOL payı %10 olur.
-export const TRADER_AGI = 1_000_000n * 10n ** 18n, TRADER_KONTROL = 200, TRADER_GENEL = 10_000, TRADER_KAYIP_BPS = 1000, TRADER_KAYIP_GUN = 10, TRADER_ETKI = 1500n, TRADER_MALIYET = "uye:maliyet:trader";
+// AGI Trader (28 Aralık 2026, kurucu onayı): 1.000.000 AGI tutan cüzdan takas ücreti ödemez, günde 200 al/sat kontrolü yapar, Kayıp SOL payı %2 olur (31 Aralık 2026).
+export const TRADER_AGI = 1_000_000n * 10n ** 18n, TRADER_KONTROL = 200, TRADER_GENEL = 10_000, TRADER_KAYIP_BPS = 200, TRADER_KAYIP_GUN = 10, TRADER_ETKI = 1500n, TRADER_MALIYET = "uye:maliyet:trader";
 export const uyeUygun = (fiyat) => usd(fiyat) > 0 && usd(fiyat) <= UYE_AZAMI_USD;
 
 /** 1 saat saklanır; ağ okunamazsa hak verilmez, hata döner. */
