@@ -1,4 +1,5 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};
-const T={AERO:"0x940181a94A35A4569E4529A3CDfB74e38FD98631",BRETT:"0x532f27101965dd16442E59d40670FaF5eBB142E4",DEGEN:"0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed",VIRTUAL:"0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",CLANKER:"0x1bc0c42215582d5A085795f4baDbaC3ff36d1Bcb",USDC:"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",ETHPEPE:"0x6982508145454Ce325dDbE47a25d4ec3d2311933",BSC_CAKE:"0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"};
-for(const [k,t] of Object.entries(T)){const s=Date.now(),r=await fetch(B+"/token-check/lite?token="+t,{headers:h}),x=await r.text();console.log("####",k,r.status,Date.now()-s,"ms",x.slice(0,900))}
-const r=await fetch(B+"/token-check?trial=1&token="+T.VIRTUAL,{headers:h});console.log("#### TAM",r.status,(await r.text()).slice(0,3500));
+const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};const g=async(u)=>{const s=Date.now();try{const r=await fetch(B+u,{headers:h});return [r.status,Date.now()-s,await r.text()]}catch(e){return[0,0,e.message]}};
+for(let i=0;i<20;i++){if((await g("/health"))[2].includes("1.95.4"))break;await new Promise(r=>setTimeout(r,10000))}
+for(const t of ["0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42","0x6982508145454Ce325dDbE47a25d4ec3d2311933","0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"]){const [s,ms,x]=await g("/token-check/lite?token="+t);console.log("####",s,ms,x.slice(0,480))}
+for(const a of ["0x0F3A5d0f1977c2b3863a6903eD18568C55700426","0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"]){const [s,ms,x]=await g("/agent-check/lite?address="+a);console.log("#### cuzdan",s,ms,x.slice(0,1100))}
+console.log("#### pass",(await g("/trader-pass"))[2].slice(0,700));
