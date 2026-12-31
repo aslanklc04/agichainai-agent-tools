@@ -83,11 +83,16 @@ function fitBudget(text, budget) {
 function focusSelect(text, focus, budget) {
   const stem = (w) => (w.length > 5 && /(ing|ed)$/.test(w) ? w.replace(/(ing|ed)$/, "") : w.length > 4 && /es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w);
   const STOP = new Set(["the", "and", "for", "how", "what", "which", "with", "about", "from", "that", "this", "much", "many", "does", "are", "was", "per"]);
-  const terms = [...new Set((String(focus).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter((w) => !STOP.has(w)).map(stem))];
+  const terms = [...new Set((String(focus).toLowerCase().match(/[\u3040-\u9fff]{2,}|[\p{L}\p{N}]{3,}|\p{L}\p{N}|\p{N}\p{L}/gu) || []).filter((w) => !STOP.has(w)).map(stem))];
   if (!terms.length) return null;
   // blocks = single lines, with a heading kept together with the line after it
   const blocks = [];
   for (const l of text.split("\n")) { if (!l.trim()) continue; const prev = blocks.at(-1); if (prev !== undefined && /^#{1,6} /.test(prev) && !prev.includes("\n")) blocks[blocks.length - 1] = prev + "\n" + l; else blocks.push(l); }
+  // A long paragraph is judged sentence by sentence (31 Dec 2026): one-line prose used to count as a single block, so the
+  // focus was silently ignored. Repeated sentences are kept once.
+  const parca = [], gorulen = new Set();
+  for (const b of blocks) for (const p of countTokens(b) <= Math.min(80, budget / 3) || /^#{1,6} /.test(b) ? [b] : b.match(/[^.!?\u3002\uFF01\uFF1F]+(?:[.!?\u3002\uFF01\uFF1F]+(?=\s|$|[\u3040-\u9fff])|[.!?](?=\S)|$)[^\S\n]*/gu)?.reduce((L, x) => { const o = L.at(-1); if (o !== undefined && !/[.!?\u3002\uFF01\uFF1F]\s+$|[\u3002\uFF01\uFF1F]$/.test(o)) L[L.length - 1] = o + x; else L.push(x); return L; }, []) ?? [b]) { const k = p.trim(); if (!k || gorulen.has(k)) continue; gorulen.add(k); parca.push(k); }
+  blocks.length = 0; blocks.push(...parca);
   const df = new Map(terms.map((t) => [t, blocks.filter((b) => b.toLowerCase().includes(t)).length]));
   const scored = blocks.map((b, i) => {
     const l = b.toLowerCase();
@@ -99,6 +104,9 @@ function focusSelect(text, focus, budget) {
   for (const x of scored) { const n = countTokens(x.b); if (used + n > budget) continue; pick.push(x); used += n; }
   return pick.length ? pick.sort((a, b) => a.i - b.i).map((x) => x.b).join("\n") : null;
 }
+
+// Room for our own notes, so that the delivered text stays inside the budget that was asked for.
+const pay = (b) => Math.min(100, Math.floor(b * 0.45));
 
 export function createSuzgec({ store, defaults = {} } = {}) {
   const cfg = { ...DEFAULTS, ...defaults };
@@ -178,12 +186,13 @@ export function createSuzgec({ store, defaults = {} } = {}) {
         } else { engine = resourceKey ? "file" : "text"; content = raw; }
 
         if (focus && engine !== "json-table" && engine !== "csv-table") {
-          const f = focusSelect(content, focus, B);
+          const f = focusSelect(content, focus, B - pay(B));
+          if (!f && rawTokens > B) notes.push(`no passage mentions "${String(focus).slice(0, 60)}"`);
           if (f) { notes.push(`focused on "${String(focus).slice(0, 60)}"`); content = `[suzgec] passages most relevant to "${String(focus).slice(0, 60)}":\n${f}`; engine += "+focus"; }
         }
         // A first read of a file is delivered whole (lossless) up to fileReadBudget: coding agents need the exact text,
         // and the saving on files comes from repeated reads (note / diff), not from cutting the first one.
-        const fit = engine === "file" ? fitBudget(content, Math.max(B, cfg.fileReadBudget)) : engine.startsWith("log") || engine.startsWith("text") ? fitBudgetMiddle(content, B) : fitBudget(content, B);
+        const fit = engine === "file" ? fitBudget(content, Math.max(B, cfg.fileReadBudget)) : engine.startsWith("log") || engine.startsWith("text") ? fitBudgetMiddle(content, countTokens(content) <= B ? B : B - pay(B)) : fitBudget(content, countTokens(content) <= B ? B : B - pay(B));
         if (fit.cut || (engine !== "passthrough" && engine !== "file" && !handle)) {
           handle ||= await saveHandle(tenant, { kind: "text", text: engine.startsWith("html") ? content : raw, raw: engine.startsWith("html") ? raw : undefined, source: resourceKey || tool });
         }

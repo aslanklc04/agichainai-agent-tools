@@ -47,7 +47,16 @@ export async function suzgecIsle(girdi) {
     } catch (e) { throw kullaniciHatasi("query failed: " + (e.message || e)); } // every query error comes from the caller's query; never charged
   }
   const o = await z.observe({ tenant: "hosted", output: girdi.content, focus: girdi.focus, budget: girdi.budget });
-  return sonuc(durumsuz(o.content), o.engine, o.rawTokens);
+  const r = sonuc(durumsuz(o.content), o.engine, o.rawTokens); if (o.notes?.some((n) => /^no passage/.test(n))) r.note = `Nothing in it mentions your focus; you get the start and the end.`;
+  return r;
+}
+
+/** Kısaltacak bir şey yoksa para alınmaz. */
+export const degmez = (r) => !String(r.engine).startsWith("query") && r.tokens.savedPct < 15;
+/** Fiyat cevabında: bu metin için alım değer mi? Üst sınır hesabı; hiçbir şey saklanmaz. usdM: girdi jetonunun milyonu kaç dolar. */
+export function degerMi(g, fiyatUsd, usdM = 3) {
+  if (g?.query) return null; const c = typeof g?.content === "string" ? g.content : null; if (!c || c.length > SZ_MAX_KARAKTER) return null; const raw = countTokens(c), b = Number.isInteger(g.budget) ? g.budget : 1500, az = Math.max(0, raw - b); if (raw < 300 || az < raw * 0.15) return { yourTokens: raw, worthBuying: false, why: "It is already short, or your budget is close to its size. Use it as it is; nothing would be charged." };
+  const kez = (az * usdM) / 1e6, n = Math.ceil(fiyatUsd / kez); return { yourTokens: raw, atMostAfter: b, savesAboutUsd: { eachTimeAModelReadsIt: Number(kez.toFixed(5)), assuming: `$${usdM} per million input tokens` }, paysOffAfter: n === 1 ? "one read" : `${n} reads (an agent sends its context again at every step)`, worthBuying: n <= 5 };
 }
 
 function sonuc(content, engine, raw) {
@@ -56,6 +65,6 @@ function sonuc(content, engine, raw) {
     content, engine,
     tokens: { raw, delivered, saved: Math.max(0, raw - delivered), savedPct: raw ? +(100 * Math.max(0, raw - delivered) / raw).toFixed(1) : 0, counter: "estimate (calibrated at 1.1x-1.5x of o200k, never below)" },
     more: 'Need more? Send the same content with "query": {"op":"grep","pattern":"…"} | {"op":"table","where":…,"groupBy":…} | {"op":"slice","from":1,"to":80} | {"op":"section","heading":"…"} | {"op":"get","path":"a.b.0"} | {"op":"full"}.',
-    privacy: "Processed in memory for this request only; nothing you send is stored.",
+    privacy: "Your text is processed in memory and not stored. After a paid call a locked copy of the answer stays for 15 minutes; only your own request can open it.",
   };
 }

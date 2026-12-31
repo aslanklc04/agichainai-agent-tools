@@ -89,12 +89,12 @@ import { mainnet } from "viem/chains";
 import { yonlendiriciKur, saticiPolitikasi, teklif as rotaTeklifi } from "./yonlendirici.js";
 import { GOREVLER, KATALOG, GIRDI_GECERLI, listeSec, aramaGirdisi, TAZELIK } from "./yonlendirici-katalog.js";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
-import { suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
+import { degmez, degerMi, suzgecGirdi, suzgecIsle, SZ_FIYAT, SZ_GUN, SZ_MAX_KARAKTER } from "./suzgec.js";
 import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.99.1";
+export const SURUM = "1.99.2";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -1277,7 +1277,7 @@ export function uygulamaKur(ay) {
   const SZ_ORNEK = { content: "[suzgec] passages most relevant to \"pricing\":\n## Pricing\nPay per call in USDC …", engine: "html+focus", tokens: { raw: 15355, delivered: 252, saved: 15103, savedPct: 98.4, counter: "estimate" } };
   const SZ_SEMA = { properties: { content: { type: "string", description: `Tool output to shrink: HTML, JSON, CSV, log or text (max ${SZ_MAX_KARAKTER} characters)` }, focus: { type: "string", description: "Optional: what you are looking for; keeps the most relevant passages" }, budget: { type: "integer", description: "Target size in tokens, 200-8000 (default 1500)" }, query: { type: "object", description: 'Optional: get exact data instead of a summary: {"op":"grep","pattern":"…"} | {"op":"table","where":[…],"groupBy":[…],"aggs":[…]} | {"op":"slice","from":1,"to":80} | {"op":"section","heading":"…"} | {"op":"get","path":"a.b"} | {"op":"full"}' } }, required: ["content"] };
   const szBazaar = bazaarIlan({ method: "POST", bodyType: "json", input: { content: "<html>…</html>", focus: "pricing", budget: 1500 }, inputSchema: SZ_SEMA, output: { example: SZ_ORNEK } });
-  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, optional focus on your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. Nothing stored. $${SZ_USD} USDC per call; ${DENEME_GUN} free trial calls a day with ?trial=1, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Context Compressor", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
+  const szKaynak = () => ({ url: ay.publicUrl + "/compress", description: `Context compressor: call it on a large tool output (HTML, JSON, CSV, CI/npm log, text) before it enters your model's context. Returns readable text with links, JSON summarized with a queryable schema, logs reduced to errors, focus keeps only the sentences about your question, plus exact query ops (grep, table, slice, section, get). Median 88% fewer tokens on our 44-case benchmark, 44/44 answers kept. No charge when there is nothing to cut. $${SZ_USD} USDC per call; ${DENEME_GUN} free trial calls a day with ?trial=1, or free (${SZ_GUN}/day) with a ${GECIS_GUN}-day AGI pass.`, mimeType: "application/json", serviceName: "AGIChainAI Context Compressor", tags: ["context", "tokens", "compression", "llm", "agents"], iconUrl: "https://agichainai.com/assets/agi-token-256.png" });
   app.post("/compress", async (c) => {
     // Ücretsiz plan CPU sınırı: aşırı büyük gövdeyi JSON olarak ayrıştırmadan reddet (hiç tahsilat yok).
     const tavan = SZ_MAX_KARAKTER * 4 + 4096;
@@ -1290,7 +1290,7 @@ export function uygulamaKur(ay) {
       const r_ = await ucDene(async () => { const girdi = suzgecGirdi(g), l = await denemeSinir(c, "alet", DENEME_GUN, DENEME_GENEL); if (!l.ok) return bitti(c); const r = await suzgecIsle(girdi); c.set("mcpKullanim", true); kullan(c, "compress trial"); return { ...r, trial: { remainingToday: l.remaining, price: SZ_FIYAT, paid: ay.publicUrl + "/compress" } }; })(c);
       if (!c.get("denemeBitti")) return r_;
     }
-    return bittiNotu(c, await odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: () => suzgecIsle(suzgecGirdi(g)) }), SZ_FIYAT);
+    return bittiNotu(c, await odemeli(c, { etiket: "COMPRESS", bazaar: szBazaar, kaynak: szKaynak(), fiyat: SZ_FIYAT, gunluk: SZ_GUN, onek: "z", uret: async () => { const r = await suzgecIsle(suzgecGirdi(g)); if (degmez(r)) throw Object.assign(new Error("There is hardly anything to cut here: use your text as it is"), { kullanici: true, kod: "nothing_to_save", durum: 422, ek: { tokens: r.tokens } }); return r; } }).then(async (r) => { if (r.status !== 402 || c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT")) return r; const d = degerMi(g, Number(SZ_FIYAT.slice(1))); if (!d) return r; const j = await r.json(), h = new Headers(r.headers); h.delete("content-length"); return new Response(JSON.stringify({ forYourText: d, ...j }), { status: 402, headers: h }); }), SZ_FIYAT);
   });
   app.on(["GET", "HEAD"], "/compress", (c) => getle(c, { alanlar: { content: { type: "string" }, budget: { type: "integer" }, focus: { type: "string" } }, ornek: { content: "long text", budget: 1500 }, kok: ay.publicUrl, gonder: icGonder(c) }));
 
