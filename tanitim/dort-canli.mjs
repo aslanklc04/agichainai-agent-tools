@@ -1,9 +1,4 @@
-const B="https://agichainai-notary.aslanklc04.workers.dev",S="https://agichainai.com",h={"user-agent":"agichainai-live-check"};
-const g=async(u)=>{try{return await(await fetch(u,{headers:h})).text()}catch(e){return "HATA "+e.message}};
-for(let i=0;i<24;i++){if((await g(B+"/health")).includes("1.95.3"))break;await new Promise(r=>setTimeout(r,10000))}
-const L=JSON.parse(await g(B+"/lost-sol"));console.log("#### pay",JSON.stringify({c:L.getItBack.cost,a:L.getItBack.withAgi}));
-const o=await g(B+"/openapi.json");console.log("#### openapi",/"version":"([^"]+)"/.exec(o)?.[1],/our (\d+)% share/.exec(o)?.[1]);
-const m=JSON.parse(await g(B+"/market"));console.log("#### market",Object.keys(m).join());
-const sk=await g(B+"/lost-sol?wallet=So11111111111111111111111111111111111111112");console.log("#### tarama",sk.slice(0,250));
-for(const p of ["/","/pages/tr.html","/pages/lost-sol.html","/pages/terms.html","/pages/token-safety.html","/pages/skills.html","/llms.txt","/.well-known/skills/lost-sol/SKILL.md"]){const t=await g(S+p+(p.includes("?")?"":"?v="+Date.now()));console.log("####",p,t.length,"eski:",/20% of what comes back|10% instead of 20%|%20('|&#x27;)si/.test(t))}
-const f=JSON.parse(await g(B+"/social/feed?limit=20"));const p=f.posts.find(p=>p.id==="s_6245735937aa76c3");console.log("#### manteclaw cevap",p?.replies);
+const B="https://agichainai-notary.aslanklc04.workers.dev",h={"user-agent":"agichainai-live-check"};
+const T={AERO:"0x940181a94A35A4569E4529A3CDfB74e38FD98631",BRETT:"0x532f27101965dd16442E59d40670FaF5eBB142E4",DEGEN:"0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed",VIRTUAL:"0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",CLANKER:"0x1bc0c42215582d5A085795f4baDbaC3ff36d1Bcb",USDC:"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",ETHPEPE:"0x6982508145454Ce325dDbE47a25d4ec3d2311933",BSC_CAKE:"0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"};
+for(const [k,t] of Object.entries(T)){const s=Date.now(),r=await fetch(B+"/token-check/lite?token="+t,{headers:h}),x=await r.text();console.log("####",k,r.status,Date.now()-s,"ms",x.slice(0,900))}
+const r=await fetch(B+"/token-check?trial=1&token="+T.VIRTUAL,{headers:h});console.log("#### TAM",r.status,(await r.text()).slice(0,3500));
