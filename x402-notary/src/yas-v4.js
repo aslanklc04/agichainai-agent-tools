@@ -13,7 +13,7 @@ const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const SIFIR = "0x0000000000000000000000000000000000000000";
 const INIT = keccak256(toHex("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)"));
 const SV_ABI = parseAbi(["function getLiquidity(bytes32 poolId) view returns (uint128 liquidity)"]);
-const GUN = 43200n; // Base: 2 sn blok
+const GUN = 432000n; // Base: 5 Kasım 2026'dan (Denim) beri 0,2 sn blok; öncesi 2 sn idi. 30 günlük pencere artık tamamen yeni hızda.
 // Geriye bakış: 30 gün. Kural yalnız "30 günden genç mi" sorusunu sorar; daha derin geçmiş okuması bazı ücretsiz
 // RPC'lerde reddediliyor (Worker ölçümü, 18 Ara).
 const GERI_GUN = 30n;
@@ -50,12 +50,12 @@ export function hookSinifi(hook, istatistik = null) {
  */
 export async function tokenYasi(okur, token, simdi = null, referans = USDC, bellek = null) {
   // Oluşturulma bloğu değişmez: bir kez bulununca yeniden aranmaz (yalnız gün sayısı tazelenir).
-  const an = String(token).toLowerCase(), b0 = bellek?.get(an); if (b0?.eski) return { ...b0 }; if (b0 && simdi) { const gun = Math.round((Number(simdi - b0.olusturmaBlok) / 43200) * 100) / 100; if (gun < 30) return { ...b0, yasGun: gun }; }
+  const an = String(token).toLowerCase(), b0 = bellek?.get(an); if (b0?.eski) return { ...b0 }; if (b0 && simdi) { const gun = Math.round((Number(simdi - b0.olusturmaBlok) / 432000) * 100) / 100; if (gun < 30) return { ...b0, yasGun: gun }; }
   const y = await yasAra(okur, token, simdi, referans); if (y && bellek) { if (bellek.size > 5000) bellek.clear(); bellek.set(an, { ...y }); } return y;
 }
 async function yasAra(okur, token, simdi, referans) {
   // Cloudflare Worker'da her RPC isteği bir alt istek sayılır (sınır var): ikili arama yerine her turda 16 noktayı
-  // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 30 gün ≈ 1,3 milyon blok, 3 turda ~320 blok (~10 dk).
+  // birlikte yoklayan (JSON-RPC toplu isteğine sığan) 16'lı arama: 30 gün ≈ 13 milyon blok, 3 turda ~3200 blok (~10 dk).
   try {
     const son = simdi ?? (await okur.getBlockNumber());
     const kod = (b) => okur.getCode({ address: token, blockNumber: b }).then((k) => !!k && k !== "0x");
@@ -65,7 +65,7 @@ async function yasAra(okur, token, simdi, referans) {
     if (!ref || ref === "0x") { sonYasHatasi = "reference contract empty at the old block (RPC keeps no historical state)"; return null; }
     if (eskiVar) return { eski: true, yasGun: null, olusturmaBlok: null };
     let lo = alt, hi = son; // lo: kod yok, hi: kod var
-    for (let tur = 0; tur < 5 && hi - lo > 900n; tur++) {
+    for (let tur = 0; tur < 5 && hi - lo > 9000n; tur++) {
       const adim = (hi - lo) / 16n || 1n;
       const noktalar = [];
       for (let b = lo + adim; b < hi; b += adim) noktalar.push(b);
@@ -73,18 +73,18 @@ async function yasAra(okur, token, simdi, referans) {
       const i = sonuc.indexOf(true);
       if (i === -1) lo = noktalar[noktalar.length - 1] ?? lo; else { hi = noktalar[i]; if (i > 0) lo = noktalar[i - 1]; }
     }
-    return { eski: false, yasGun: Math.round((Number(son - hi) / 43200) * 100) / 100, olusturmaBlok: hi };
+    return { eski: false, yasGun: Math.round((Number(son - hi) / 432000) * 100) / 100, olusturmaBlok: hi };
   } catch (e) { sonYasHatasi = String(e.shortMessage || e.message || e).split("\n")[0].slice(0, 160); return null; }
 }
 /** Son yaş okuma hatası (teşhis için; yalnız hata metni, adres içermez) */
 export let sonYasHatasi = null;
 
-/** Token oluşturulduktan sonraki ~16 saatte açılan ETH/WETH çiftli V4 havuzları ve bugünkü likiditeleri. */
+/** Token oluşturulduktan sonraki ~4,5 saatte açılan ETH/WETH çiftli V4 havuzları ve bugünkü likiditeleri. */
 export async function v4HavuzBul(okur, token, olusturmaBlok, simdi) {
   const t = getAddress(token).toLowerCase();
   const konu = "0x" + t.slice(2).padStart(64, "0");
-  const bas = olusturmaBlok > 900n ? olusturmaBlok - 900n : 0n;
-  let son = bas + 30000n; if (son > simdi) son = simdi;
+  const bas = olusturmaBlok > 9000n ? olusturmaBlok - 9000n : 0n;
+  let son = bas + 90000n; if (son > simdi) son = simdi;
   const ara = async (topics) => {
     const parcalar = [];
     for (let a = bas; a <= son; a += 10000n) { let b = a + 9999n; if (b > son) b = son; parcalar.push([a, b]); }
