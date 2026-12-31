@@ -49,7 +49,8 @@ export const TOOL_MANIFESTS = {
     outputs: {
       type: "object",
       properties: {
-        verdict: { type: "string", description: "LOCKED_OR_BURNED, MOSTLY_LOCKED, PARTIAL, NOT_LOCKED, MAIN_LIQUIDITY_IN_V3 or NO_POOL" },
+        locked: { type: "string", description: "YES, MOSTLY, PARTLY, NO or HELD_BY_CONTRACT. Nothing is charged when it is UNKNOWN." },
+        verdict: { type: "string", description: "LOCKED_OR_BURNED, MOSTLY_LOCKED, PARTIAL, NOT_LOCKED, MAIN_LIQUIDITY_IN_V3 or MAIN_LIQUIDITY_IN_V4" },
         rugRisk: { type: "string", description: "LOW, MEDIUM, HIGH, NOT_ASSESSED or NO_LIQUIDITY" },
         protectedPctWeightedByLiquidity: { type: ["number", "null"] },
         v2Pools: { type: "array" },

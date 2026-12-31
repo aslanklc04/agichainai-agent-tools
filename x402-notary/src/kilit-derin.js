@@ -4,6 +4,7 @@
 import { getAddress, parseAbi, zeroAddress } from "viem"; import { lpKilitAnalizi } from "./lplock.js"; import { derinFiyat } from "./derin.js"; import { tokenYasi, hookSinifi } from "./yas-v4.js";
 const MINT = "0x7a53080ba414158be7ec69b987b5fb7d07dee101fe85488f0853ae16239d0bde", ARTIR = "0x3067048beee31b25b2f1681f88dac838c8bba36af25bfb2b7cf7473a5847e35f";
 const PAY = parseAbi(["function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)"]), NPM = parseAbi(["function ownerOf(uint256) view returns (address)", "function positions(uint256) view returns (uint96 nonce, address operator, address token0, address token1, uint24 feeOrSpacing, int24 tickLower, int24 tickUpper, uint128 liquidity)"]), HAVUZ = parseAbi(["function slot0() view returns (uint160, int24)", "function liquidity() view returns (uint128)"]);
+const STK = parseAbi(["function stakedLiquidity() view returns (uint128)", "function liquidity() view returns (uint128)"]);
 const OLU = ["0x000000000000000000000000000000000000dead", zeroAddress], hex = (n) => "0x" + n.toString(16);
 export async function v3Sahipler(okur, havuz, blok, simdi) {
   const bas = blok > 900n ? blok - 900n : 0n, son = bas + 30000n > simdi ? simdi : bas + 30000n, P = []; for (let a = bas; a <= son; a += 10000n) P.push([a, a + 9999n > son ? son : a + 9999n]);
@@ -30,6 +31,42 @@ export async function lpTam(okur, ay, token, { arsiv, lp = null, derin = null, y
   if (yas && !yas.eski) { const simdi = await okur.getBlockNumber(), v = await v3Sahipler(istemci, ana.pool, yas.olusturmaBlok, simdi).catch(() => null);
     if (v && (v.pozisyonlar.length || v.dogrudan.length)) { const pay = (k) => Math.round(v.pozisyonlar.filter((p) => p.heldBy === k).reduce((a, p) => a + p.sharePct, 0) * 100) / 100, yanik = pay("burned"), cuzdan = pay("wallet"), soz = pay("contract"), x = { v3Positions: v.pozisyonlar, ...(v.dogrudan.length ? { openedDirectlyBy: v.dogrudan } : {}), sharePct: { burned: yanik, heldByWallets: cuzdan, heldByContracts: soz, notIdentified: Math.max(0, Math.round((100 - yanik - cuzdan - soz) * 100) / 100) } };
       if (yanik >= 95) return bitir("LOW", "At least 95% of the liquidity at the current price is in positions that were sent to a burn address: nobody can withdraw it.", x); if (cuzdan >= 20) return bitir("HIGH", `${cuzdan}% of the liquidity at the current price is in positions held by a normal wallet, which can withdraw it at any time.`, x); if (soz + yanik >= 80) return bitir("MEDIUM", "The first positions are held by a contract. It may be a locker or a launchpad; look at that contract to see who can withdraw.", x); if (v.dogrudan.length) return bitir("MEDIUM", "The liquidity was added directly by a contract, not through position NFTs. Look at that contract to see who can withdraw.", x); return bitir("MEDIUM", "Most of the liquidity at the current price was added later by others and is not identified here.", x); } }
-  if (buyuk) return bitir("MEDIUM", `The main pool is ${ana.dex} with about $${Math.round(ana.liquidityUsd)} in it. Position owners were not checked one by one; for an established token of this size many separate providers are normal, and each can withdraw its own part.`);
+  if (buyuk) { let stk = null; if (/slipstream/.test(ana.dex)) { const [a, b] = await Promise.all(["stakedLiquidity", "liquidity"].map((functionName) => okur.readContract({ address: ana.pool, abi: STK, functionName }).catch(() => null))); if (a !== null && b) stk = Math.min(100, Math.round(Number((a * 10000n) / b)) / 100); }
+    return bitir("MEDIUM", `The main pool is ${ana.dex} with about $${Math.round(ana.liquidityUsd)} in it. Position owners were not checked one by one; for an established token of this size many separate providers are normal, and each can withdraw its own part.${stk ? ` ${stk}% of the liquidity at the current price is staked for rewards: that is not a lock.` : ""}`, { ownersChecked: false, ...(stk !== null ? { stakedForRewardsPct: stk } : {}) }); }
   return bos("the main pool is of the V3 type and small, and we could not find who holds its positions, so we cannot say if the liquidity is locked");
+}
+
+/** Tek bakışta cevap: "kilitli mi?" (31 Ara 2026). Ajan uzun açıklamayı okumadan karar verebilsin. */
+export function kilitliMi(r) {
+  const v = r.verdict, k = r.rugRisk;
+  if (v === "LOCKED_OR_BURNED") return ["YES", "At least 95% of the liquidity is burned or in a known locker. Check the unlock dates."];
+  if (v === "MOSTLY_LOCKED") return ["MOSTLY", "80-95% of the liquidity is burned or in a known locker."];
+  if (v === "PARTIAL") return ["PARTLY", "A large share of the liquidity can be withdrawn by whoever holds it."];
+  if (v === "NOT_LOCKED") return ["NO", "The liquidity is not burned and not in a known locker, so its holders can withdraw it."];
+  if (v === "MAIN_LIQUIDITY_IN_V4" && k === "LOW") return ["YES", "The launchpad's own contract holds the liquidity."];
+  if (v === "MAIN_LIQUIDITY_IN_V4") return ["NO", "Nothing in this pool stops a provider from withdrawing."];
+  if (v === "MAIN_LIQUIDITY_IN_V3" && k === "LOW") return ["YES", "The positions were sent to a burn address."];
+  if (v === "MAIN_LIQUIDITY_IN_V3" && k === "HIGH") return ["NO", "A normal wallet holds a large share of the positions and can withdraw it at any time."];
+  if (r.sharePct?.heldByContracts >= 80 || r.openedDirectlyBy) return ["HELD_BY_CONTRACT", "A contract holds the liquidity. It may be a locker; read that contract to see who can withdraw."];
+  return ["UNKNOWN", "We could not establish who holds the liquidity."];
+}
+/** Satılan cevap: emin olamadığımız iki durumda para alınmaz (ilan sözü: "nothing is charged when we cannot tell"). */
+export async function lpSatis(...a) {
+  const r = await lpTam(...a), dur = (m, kod, partial) => { throw Object.assign(new Error(m), { kullanici: true, kod, durum: 422, ek: { locked: "UNKNOWN", partial } }); };
+  if (r.verdict === "NO_POOL") dur("we found no pool for this token among the pool types we can look up (Uniswap V2, V3 and common V4 pools, Aerodrome, PancakeSwap). It can still trade elsewhere, for example in a V4 pool with its own hook", "no_pool_found", { token: r.token });
+  const [locked, why] = kilitliMi(r); if (locked === "UNKNOWN") dur(r.interpretation + " So we cannot say if it is locked", "not_assessed", { token: r.token, mainPool: r.mainPool, priceUsd: r.priceUsd, ...(r.age ? { age: r.age } : {}), ...(r.stakedForRewardsPct !== undefined ? { stakedForRewardsPct: r.stakedForRewardsPct } : {}), v2Pools: (r.v2Pools || []).slice(0, 3) });
+  return { locked, lockedWhy: why, ...r };
+}
+const HV = parseAbi(["function token0() view returns (address)", "function token1() view returns (address)"]), PARA = ["0x4200000000000000000000000000000000000006", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", "0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b"];
+/** Fiyat söylemeden önce yanlış adresi yakala: Solana, başka ağ, havuz adresi. Sorun yoksa ya da zincir okunamazsa null (asla engellemez). */
+export async function adresNotu(okur, token, kok, yol, bul) {
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(token)) return { error: `This looks like a Solana mint. ${yol} covers tokens on Base; for Solana use /sol/token-check, which also looks at the pool. Nothing was charged.`, code: "solana_mint", charged: false, solana: { full: `${kok}/sol/token-check?mint=${token}`, freeLite: `${kok}/sol/token-check/lite?mint=${token}` } };
+  if (!/^0x[0-9a-fA-F]{40}$/.test(token)) return null;
+  try {
+    const kod = await okur.getCode({ address: token });
+    if (!kod || kod === "0x" || /^0xef0100/i.test(kod)) { const ag = await bul(token); return { error: ag.length ? `This address is a contract on ${ag.join(" and ")}, not on Base, and ${yol} covers Base only. Nothing was charged.` : "There is no token contract at this address on Base. Nothing was charged.", code: "not_on_base", charged: false, ...(ag.length ? { foundOn: ag } : {}) }; }
+    const [a, b] = await Promise.all(["token0", "token1"].map((functionName) => okur.readContract({ address: token, abi: HV, functionName }).catch(() => null)));
+    if (a && b) { const L = [a, b].filter((x) => !PARA.includes(x.toLowerCase())), T = L.length ? L : [a, b]; return { error: `This is the address of a pool, not of a token. Ask with the token in it: ${T.map((x) => `${yol}?token=${x}`).join(" or ")}. Nothing was charged.`, code: "pool_address", charged: false, tryInstead: T.map((x) => `${kok}${yol}?token=${x}`) }; }
+  } catch {}
+  return null;
 }

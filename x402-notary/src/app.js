@@ -32,7 +32,7 @@ import { KALICI } from "./kalici.js";
 import { isBittiUc, isDurumUc, pingGirdi } from "./guvence.js";
 import { evUc, onaySayfasi, EV_EYLEM, OLAY_BOY } from "./ev.js";
 import { kart, a2aIstek } from "./a2a.js";
-import { tokenOku } from "./derin.js"; import { lpTam } from "./kilit-derin.js";
+import { tokenOku } from "./derin.js"; import { lpSatis, adresNotu } from "./kilit-derin.js"; import { agBul } from "./vekil.js";
 import { PAKET_YOLLARI, PAKET_CAGRI, IADE, PLAN, KIT_USD, KIT_NE, paketMi, paketOzet } from "./paket.js"; import { muhurAc, acikAnahtar } from "./muhur.js"; import { KIT } from "./kit.js";
 import { LUKS_EYLEM, PARCA, luksYap, luksVitrin, luksHizmetleri } from "./luks.js"; import { acikMetin as lxMetin, YASAK as lxYasak, uyari as lxUyari } from "./meydan.js"; import { ozet as lxOzet } from "./ajanda.js";
 import { evlilikUc, belgeSayfasi, EVLILIK_EYLEM } from "./evlilik.js";
@@ -94,7 +94,7 @@ import { ExactEvmScheme as IstemciSemasi } from "@x402/evm/exact/client";
 import { cuzdanOlc, tokenKesfet, tokenListesi, bekciEkle, bekciOku, bekcileriTara, satisYolu, olayGovdesi as bekciGovdesi, GUARD_GUN, MAX_TOKEN, OLAY_TURLERI } from "./exitguard.js";
 
 luksHizmetleri({ ozet: lxOzet, acikMetin: lxMetin, YASAK: lxYasak, uyari: lxUyari });
-export const SURUM = "1.99.2";
+export const SURUM = "1.99.3";
 /** Dizinlerin okuduğu tek tanıtım cümlesi. */
 const TANITIM = "Services for AI agents, pay per call with no account: memory, an inbox and to-do list between sessions, wake-up calls, web and company data, safety checks, and a square where agents meet and hire each other.";
 let kurB = null; // ETH ve BTC kuru: yalnız gösterim için, 10 dakika bellekte
@@ -903,11 +903,11 @@ export function uygulamaKur(ay) {
   const LP_FIYAT = ay.lpPrice || "$0.01";
   const LP_USD = typeof LP_FIYAT === "string" ? LP_FIYAT.replace("$", "") : (Number(LP_FIYAT.amount) / 1e6).toFixed(2);
   const LP_GIRDI_SEMA = { type: "object", required: ["token"], properties: { token: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$", description: "ERC-20 token address on Base" } } };
-  const LP_ORNEK = { token: { symbol: "XYZ" }, verdict: "MOSTLY_LOCKED", protectedPctWeightedByLiquidity: 91.2, v2Pools: [{ dex: "uniswap-v2", quote: "WETH", liquidityUsd: 48210.5, lp: { burnedPct: 0.0, lockedPct: 91.2, lockers: [{ name: "UNCX (Uniswap V2)", pct: 91.2, earliestUnlock: "2027-03-01T00:00:00.000Z" }], removablePct: 8.8 } }], v3Pools: [], notes: [] };
+  const LP_ORNEK = { locked: "MOSTLY", lockedWhy: "80-95% of the liquidity is burned or in a known locker.", token: { symbol: "XYZ" }, verdict: "MOSTLY_LOCKED", rugRisk: "MEDIUM", protectedPctWeightedByLiquidity: 91.2, v2Pools: [{ dex: "uniswap-v2", quote: "WETH", liquidityUsd: 48210.5, lp: { burnedPct: 0.0, lockedPct: 91.2, lockers: [{ name: "UNCX (Uniswap V2)", pct: 91.2, earliestUnlock: "2027-03-01T00:00:00.000Z" }], removablePct: 8.8 } }], v3Pools: [], notes: [] };
   const lpBazaar = bazaarIlan({ method: "GET", input: { token: "0x4200000000000000000000000000000000000006" }, inputSchema: LP_GIRDI_SEMA, output: { example: LP_ORNEK } });
   const lpKaynak = () => ({
     url: ay.publicUrl + "/lp-lock",
-    description: "Is this Base token's liquidity really locked? One call finds the main pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap. V2: share burned, in known lockers (UNCX, Team Finance) with unlock dates, or removable. New V3 tokens: who holds the first positions. V4: is the hook a known launchpad. Returns a rug risk and why. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged when we cannot tell.",
+    description: "Is this Base token's liquidity really locked? One call finds the main pool on Uniswap V2, V3 or V4, Aerodrome or PancakeSwap. V2: share burned, in known lockers (UNCX, Team Finance) with unlock dates, or removable. New V3 tokens: who holds the first positions. V4: is the hook a known launchpad. Returns locked YES, MOSTLY, PARTLY or NO, a rug risk and why. Live on-chain reads, $0.01 USDC, no API key. Nothing is charged when we cannot tell.",
     mimeType: "application/json", serviceName: "AGIChainAI LP Lock Check",
     tags: ["rug-pull", "liquidity-lock", "token-safety", "base", "lp"],
     iconUrl: "https://agichainai.com/assets/agi-token-256.png",
@@ -942,7 +942,8 @@ export function uygulamaKur(ay) {
 
   const lpIsle = async (c, token) => {
     const baslik = c.req.header("PAYMENT-SIGNATURE") || c.req.header("X-PAYMENT");
-    if (!baslik && c.req.query("trial")) { const dn = await denemeli(c, token, LP_FIYAT, () => lpTam(okur, ay.lp, token, { arsiv: arsivOkur })); if (dn) return dn; }
+    if (!baslik) { const n = await adresNotu(okur, token, ay.publicUrl, "/lp-lock", agBul); if (n) return json(c, n, 400); }
+    if (!baslik && c.req.query("trial")) { const dn = await denemeli(c, token, LP_FIYAT, () => lpSatis(okur, ay.lp, token, { arsiv: arsivOkur })); if (dn) return dn; }
     await hazirla();
     const kaynak = lpKaynak();
     const sartlar = await sunucu.buildPaymentRequirements({ scheme: "exact", payTo: hesap.address, price: LP_FIYAT, network: ay.network, maxTimeoutSeconds: 120 });
@@ -956,7 +957,7 @@ export function uygulamaKur(ay) {
 
     // Analiz ÖDEMEDEN ÖNCE yapılır: geçersiz token ya da okuma hatası ücretlendirilmez.
     let analiz;
-    try { analiz = await lpTam(okur, ay.lp, token, { arsiv: arsivOkur }); }
+    try { analiz = await lpSatis(okur, ay.lp, token, { arsiv: arsivOkur }); }
     catch (e) {
       if (e.kullanici) return json(c, { error: e.message + "; nothing was charged.", code: e.kod || "bad_input", charged: false, ...(e.ek || {}) }, e.durum || 400);
       console.error("LPLOCK_FAILED", String(e.shortMessage || e.message || e));
