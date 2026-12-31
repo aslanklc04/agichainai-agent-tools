@@ -29,6 +29,7 @@ export function odemeEsle(y, s, { gelir, hizmet, tavsiye }) {
 export function redAcikla(baslik, sart, hata) {
   const son = (cause, fix, detail) => ({ charged: false, cause, ...(detail ? { detail } : {}), fix });
   if (/insufficient|funds/i.test(hata || "")) return son("balance", `Fund the paying wallet with USDC on ${/^solana/.test(sart?.network) ? "Solana" : "Base (native USDC, not USDbC)"}, then sign again.`);
+  if (/^allowance/.test(hata || "")) return son("allowance", "This limit was set by the owner of the key. See yours: GET /pay/balance. Only the owner can change it: POST /pay/allowance.", hata.replace(/^allowance: /, ""));
   if (/prepaid/i.test(hata || "")) return son("prepaidBalance", "Top up at /pay/start with the same AGI-KEY header.", hata);
   let y; try { y = odemeCoz(baslik); } catch { return son("header", "PAYMENT-SIGNATURE = base64(JSON.stringify(paymentPayload))", baslikCoz(baslik).hata); }
   if (!sart || y.accepted.network !== sart.network) return son("network", "Choose one of the offers in accepts and sign for its network.", "signed for " + String(y.accepted.network).slice(0, 60));

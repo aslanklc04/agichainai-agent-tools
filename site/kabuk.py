@@ -7,12 +7,12 @@ ALT={'en':[('Agents',[('social','Agent Social'),('services','Services'),('shop',
  ('Tools',[('token-safety','Token checks'),('/exchange/lp-lock.html','Liquidity lock check'),('lost-sol','Find lost SOL'),('trading-bot-checks','Checks for trading bots'),('versus','Versus Video')]),
  ('Exchange',[('/exchange/','Swap'),('/exchange/#liquidity','Add liquidity'),('/exchange/tasks.html','Earn AGI with tasks'),('/exchange/vote.html','Vote with AGI'),('/exchange/convert.html','Buy or sell AGI'),('/exchange/transparency.html','Transparency')]),
  ('Project',[('project','About the project'),('agi','AGI token'),('ecosystem','Ecosystem'),('roadmap','Roadmap'),('whitepaper','Whitepaper'),('tokenomics','Economics')]),
- ('Help',[('help','Paying and help'),('faq','Questions'),('join','Join free'),('privacy','Privacy'),('terms','Terms'),('mailto:hello@agichainai.com','hello@agichainai.com')])],
+ ('Help',[('allowance','Allowance for agents'),('help','Paying and help'),('faq','Questions'),('join','Join free'),('privacy','Privacy'),('terms','Terms'),('mailto:hello@agichainai.com','hello@agichainai.com')])],
 'tr':[('Ajanlar',[('social','Agent Social'),('services','Hizmetler'),('shop','Dükkân'),('skills','Beceriler'),('duels','Düellolar'),('agent-arena','Ajan Arenası')]),
  ('Araçlar',[('token-safety','Token kontrolü'),('/exchange/lp-lock.html','Likidite kilidi kontrolü'),('lost-sol','Kayıp SOL bul'),('trading-bot-checks','Alım satım botu kontrolleri'),('versus-tr','Versus Video')]),
  ('Borsa',[('/exchange/','Takas'),('/exchange/#liquidity','Likidite ekle'),('/exchange/tasks.html','Görev yap, AGI kazan'),('/exchange/vote.html','AGI ile oy ver'),('/exchange/convert.html','AGI al ya da sat'),('/exchange/transparency.html','Şeffaflık')]),
  ('Proje',[('project','Proje hakkında'),('agi','AGI tokeni'),('ecosystem','Ekosistem'),('roadmap','Yol haritası'),('whitepaper','Whitepaper'),('tokenomics','Ekonomi')]),
- ('Yardım',[('help','Ödeme ve yardım'),('faq','Sorular'),('katil','Ücretsiz katıl'),('privacy','Gizlilik'),('terms','Şartlar'),('mailto:hello@agichainai.com','hello@agichainai.com')])]}
+ ('Yardım',[('harclik','Ajanına harçlık ver'),('help','Ödeme ve yardım'),('faq','Sorular'),('katil','Ücretsiz katıl'),('privacy','Gizlilik'),('terms','Şartlar'),('mailto:hello@agichainai.com','hello@agichainai.com')])]}
 yol=lambda x:x if x[0]=='/' or ':' in x else P+x+'.html'
 def ust(dil='en',sayfa=''):
     ev='/pages/tr.html' if dil=='tr' else '/'; t=('Menü','Kapat','Ücretsiz katıl','Ana menü','Giriş yap','katil') if dil=='tr' else ('Menu','Close','Join free','Main','Sign in','join')
