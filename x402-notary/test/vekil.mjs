@@ -1,0 +1,13 @@
+import assert from "node:assert/strict"; import { vekilBul, kopyaHedefi, buyukSahip, agBul } from "../src/vekil.js";
+const T = "0x" + "11".repeat(20), H = "ab".repeat(20), w = (a) => "0x" + a.padStart(64, "0"), sahte = (Y, kod = "0x6080", impl) => ({ getStorageAt: async ({ slot }) => w(Y[slot.slice(2, 6)] || "0"), readContract: async () => impl, kod });
+const bak = (o) => vekilBul(o, T, Promise.resolve(o.kod));
+assert.equal(await bak(sahte({})), null);
+assert.deepEqual((({ tur, adres, degisir }) => [tur, adres, degisir])(await bak(sahte({ 3608: H }))), ["eip1967", "0x" + H, true]);
+assert.equal((await bak(sahte({ "7050": H }))).tur, "legacy"); assert.equal((await bak(sahte({ a3f0: "cd".repeat(20) }, "0x60", "0x" + H))).adres, "0x" + H);
+const K = "0x363d3d373d3d3d363d73" + H + "5af43d82803e903d91602b57fd5bf3", k = await bak(sahte({}, K)); assert.equal(k.adres, "0x" + H); assert.equal(k.degisir, false);
+assert.equal(kopyaHedefi("0x363d3d373d3d3d363d71" + "ab".repeat(18) + "5af43d"), "0x0000" + "ab".repeat(18)); assert.equal(kopyaHedefi("0x6080604052"), null); assert.equal(kopyaHedefi("0x363d3d373d3d3d363d73" + H + "0000"), null);
+assert.equal(await bak({ getStorageAt: async () => { throw new Error("x"); }, kod: "0x60" }), null);
+const A = "0x" + "aa".repeat(20), B = "0x" + "bb".repeat(20), C = "0x" + "cc".repeat(20), o = { getLogs: async () => [{ args: { to: B } }, { args: { to: C } }], getCode: async ({ address: x }) => (x === C ? "0x60" : x === B ? "0xef0100aa" : undefined), readContract: async ({ functionName: f, args }) => (f === "totalSupply" ? 1000n : args[0] === B ? 600n : 50n) };
+const s = await buyukSahip(o, T, { sahip: A, blok: 5n }); assert.deepEqual(s, [{ address: B, role: "first holder", percentOfSupply: 60 }, { address: A, role: "owner", percentOfSupply: 5 }]);
+assert.equal(await buyukSahip(o, T, { sahip: "0x000000000000000000000000000000000000dEaD" }), null); assert.equal(await buyukSahip({}, T, { sahip: A }), null);
+assert.deepEqual(await agBul(T, async (u) => { if (/bsc/.test(u)) throw new Error("x"); return Response.json({ result: /eth/.test(u) ? "0x60" : "0x" }); }), ["Ethereum"]); console.log("ok proxies, big wallets, other chains");

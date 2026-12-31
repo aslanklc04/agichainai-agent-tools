@@ -1,5 +1,6 @@
 // Likidite kilidi analizi: bir Base token'ının V2 tarzı havuzlarında LP paylarının ne kadarı yakılmış, ne kadarı
 // bilinen kilit kontratlarında, ne kadarı çekilebilir durumda? V3 havuzları listelenir (kilit durumu NFT bazlı, ölçülmez).
+import { agBul } from "./vekil.js";
 import { parseAbi, getAddress, formatUnits, zeroAddress } from "viem";
 
 const ERC20 = parseAbi([
@@ -64,7 +65,7 @@ export async function lpKilitAnalizi(okur, ay, token, simdi) {
   // "Şimdi" zincirin son bloğunun zamanıdır: kilidin açılıp açılmadığına sözleşme de böyle karar verir.
   if (simdi === undefined) simdi = Number((await okur.getBlock()).timestamp);
   const kod = await okur.getCode({ address: token });
-  if (!kod || kod === "0x") { const e = new Error("not a contract on Base"); e.kullanici = true; throw e; }
+  if (!kod || kod === "0x") { const ag = await agBul(token), e = new Error(ag.length ? `not a contract on Base; this address is a contract on ${ag.join(" and ")}, and this check covers Base only (Solana tokens: /sol/token-check)` : "not a contract on Base"); e.kullanici = true; throw e; }
   const oku = (address, abi, functionName, args = []) => okur.readContract({ address, abi, functionName, args });
   // Sözleşme "yok/geri çevirdi" derse varsayılan değer; ağ/RPC hatasında ise hata yükselir:
   // okunamayan veri asla "kilit yok" ya da "havuz yok" sayılmaz (izleme yanlış alarm vermesin).

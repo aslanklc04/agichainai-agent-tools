@@ -6,13 +6,13 @@ import { SIM_CODE, SIM_ABI } from "./sim-bytecode.js";
 import { lpKilitAnalizi, agHatasi } from "./lplock.js";
 import { hafizaDegerlendir } from "./hafiza.js";
 import { tokenYasi, v4HavuzBul, hookSinifi } from "./yas-v4.js"; import { lpTam } from "./kilit-derin.js"; import { v3AlSat, denenir } from "./v3sim.js"; import { DERIN, derinFiyat } from "./derin.js";
+import { vekilBul, buyukSahip } from "./vekil.js";
 import * as yasModul from "./yas-v4.js";
 
 const SIM_ADRES = "0x5100000000000000000000000000000000005e11";
 const SIM_GONDEREN = "0x5100000000000000000000000000000000c0ffee";
 const WETH = "0x4200000000000000000000000000000000000006";
 const DEAD = ["0x0000000000000000000000000000000000000000", "0x000000000000000000000000000000000000dead"];
-const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 
 // Riskli yetki imzaları: bayt kodunda seçici (PUSH4) olarak aranır.
 const YETKILER = {
@@ -79,13 +79,14 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
   // Hız: yaş ve derin fiyat, kilit analiziyle aynı anda başlar.
   const blokSozu = okur.getBlockNumber(), derinSozu = derinFiyat(okur, ay, token); derinSozu.catch(() => {});
   const yasSozu = blokSozu.then(async (b) => { let g = okur, y = await tokenYasi(okur, token, b, yasReferans, yasBellek); if (!y && arsiv) { g = arsiv; y = await tokenYasi(arsiv, token, b, yasReferans, yasBellek); } return { y, g }; }); yasSozu.catch(() => {});
-  let [lp, kod, impl, sahip] = await Promise.all([
+  const kodSozu = okur.getCode({ address: token }); kodSozu.catch(() => {});
+  let [lp, kod, vekil, sahip] = await Promise.all([
     lpKilitAnalizi(okur, ay, token, simdi),
-    okur.getCode({ address: token }),
-    okur.getStorageAt({ address: token, slot: IMPL_SLOT }).catch(() => null),
+    kodSozu,
+    vekilBul(okur, token, kodSozu).catch(() => null),
     sahipBul(okur, token),
   ]);
-  const proxy = impl && BigInt(impl) !== 0n ? getAddress("0x" + impl.slice(-40)) : null;
+  const proxy = vekil ? getAddress(vekil.adres) : null;
   let yetki = yetkiTara(kod || "0x");
   if (proxy) { try { yetki = { ...yetki, ...yetkiTara(await okur.getCode({ address: proxy })) }; } catch {} }
   const renounced = sahip ? DEAD.includes(sahip.toLowerCase()) : null;
@@ -140,25 +141,31 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
       else ekle("caution", "V4_LIQUIDITY_REMOVABLE", `${ayrinti} Not a verified launchpad hook.`);
     }
   }
+  // Havuzların karşı parası (USDC…): çıkaranı bellidir; yetkileri söylenir ama uyarı sayılmaz.
+  const karsiPara = DERIN.karsi.some((k) => k[1] === token.toLowerCase()), yetkiSeviye = karsiPara ? "info" : "caution";
   if (!renounced) {
-    if (yetki.mint) ekle("caution", "OWNER_CAN_MINT", "Owner-callable mint function present: " + yetki.mint.join(", "));
-    if (yetki.blacklist) ekle("caution", "OWNER_CAN_BLACKLIST", "Blacklist function present: " + yetki.blacklist.join(", "));
-    if (yetki.pause) ekle("caution", "OWNER_CAN_PAUSE", "Pause function present: " + yetki.pause.join(", "));
-    if (yetki.feeChange) ekle("caution", "OWNER_CAN_CHANGE_FEES", "Fee-change function present: " + yetki.feeChange.join(", "));
+    if (yetki.mint) ekle(yetkiSeviye, "OWNER_CAN_MINT", "Owner-callable mint function present: " + yetki.mint.join(", "));
+    if (yetki.blacklist) ekle(yetkiSeviye, "OWNER_CAN_BLACKLIST", "Blacklist function present: " + yetki.blacklist.join(", "));
+    if (yetki.pause) ekle(yetkiSeviye, "OWNER_CAN_PAUSE", "Pause function present: " + yetki.pause.join(", "));
+    if (yetki.feeChange) ekle(yetkiSeviye, "OWNER_CAN_CHANGE_FEES", "Fee-change function present: " + yetki.feeChange.join(", "));
     if (yetki.tradingToggle) ekle("info", "TRADING_TOGGLE", "Owner-controlled trading switch present: " + yetki.tradingToggle.join(", "));
     if (yetki.maxTx) ekle("info", "MAX_TX_LIMITS", "Max transaction/wallet limits can be set: " + yetki.maxTx.join(", "));
   }
-  if (proxy) ekle("caution", "UPGRADEABLE_PROXY", `EIP-1967 proxy: the logic (${proxy}) can be replaced by its admin.`);
+  if (vekil?.degisir) ekle(yetkiSeviye, "UPGRADEABLE_PROXY", `${vekil.ne[0].toUpperCase() + vekil.ne.slice(1)}: the logic (${proxy}) can be replaced by its admin.`);
   // Dolandırıcılık hafızası: yalnız risk ekler (aynı şablondan önceki rug'lar, rug çekmiş sahip, kara liste)
   const hf = hafizaDegerlendir(hafiza, kod, { owner: sahip, token });
   // Havuzların karşı parası (USDC, WETH…) ya da derin havuzu olan eski token, bir başkasının havuzu boşaltıldı diye dolandırıcı sayılmaz (26 Ara: USDC "DANGER" çıkıyordu).
-  const karsiPara = DERIN.karsi.some((k) => k[1] === token.toLowerCase()), yerlesik = karsiPara || (yas?.eski && (lp.liquidityUsd?.v2Style || 0) + (lp.liquidityUsd?.v3 || 0) >= 250_000);
+  const yerlesik = karsiPara || (yas?.eski && (lp.liquidityUsd?.v2Style || 0) + (lp.liquidityUsd?.v3 || 0) >= 250_000);
   for (const r of hf.risks) if (yerlesik && r.code === "LIQUIDITY_PULLED_AFTER_BUYS") { if (!karsiPara) ekle("info", "ONE_POOL_WAS_PULLED", "One of this token's pools was emptied once after outside buys. The token still has deep liquidity elsewhere, so this is not counted as a scam sign."); } else ekle(r.level, r.code, r.detail);
+
+  // Tek cüzdandaki büyük pay: sahip ya da ilk basımı alan cüzdan toptan satabilir.
+  const buyuk = karsiPara ? null : await buyukSahip(okur, token, { sahip, blok: yas && !yas.eski ? yas.olusturmaBlok : null, gecmis }), enBuyuk = buyuk?.[0];
+  if (enBuyuk?.percentOfSupply >= 20) ekle("caution", "ONE_WALLET_HOLDS_MUCH", `The ${enBuyuk.role === "owner" ? "owner" : "wallet that got the first tokens"} (${enBuyuk.address}) still holds ${enBuyuk.percentOfSupply}% of the supply and can sell it at any time.`);
 
   const danger = riskler.filter((r) => r.level === "danger").length;
   const caution = riskler.filter((r) => r.level === "caution").length;
   const verdict = danger ? "DANGER" : caution ? "CAUTION" : sim.simulated && !inceHavuz ? "SAFE" : "UNVERIFIED";
-  const score = Math.max(0, 100 - danger * 45 - caution * 12);
+  const score = Math.max(0, 100 - danger * 45 - caution * 12 - (riskler.some((r) => r.code === "LIQUIDITY_NOT_ASSESSED" && r.level === "info") ? 10 : 0));
 
   return {
     token: lp.token,
@@ -166,12 +173,12 @@ export async function tokenKontrol(okur, ay, token, simdi, hafiza = null, { arsi
     summary: verdict === "DANGER" ? riskler.filter((r) => r.level === "danger").map((r) => r.detail).join(" ") : verdict === "CAUTION" ? riskler.filter((r) => r.level === "caution").map((r) => r.code).join(", ") : verdict === "SAFE" ? "Buy, transfer and sell simulate cleanly; no major owner powers or removable liquidity found." : "Not enough to call it safe: the main pool could not be simulated; see the liquidity details.",
     risks: riskler,
     simulation: sim,
-    owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy },
+    owner: { address: sahip, renounced, powers: yetki, proxyImplementation: proxy, ...(vekil ? { proxyType: vekil.ne } : {}), ...(buyuk?.length ? { bigWallets: buyuk } : {}) },
     liquidity: { verdict: lp.verdict, rugRisk: lp.rugRisk, protectedPctWeightedByLiquidity: lp.protectedPctWeightedByLiquidity, liquidityUsd: lp.liquidityUsd, v2Pools: lp.v2Pools, v3Pools: lp.v3Pools, notes: lp.notes, ...(lp.mainPool ? { mainPool: lp.mainPool } : {}), ...(lp.v3Positions ? { v3Positions: lp.v3Positions } : {}) },
     ...(hf.memory ? { scamMemory: hf.memory } : {}),
     age: yas ? { olderThan30Days: yas.eski, days: yas.yasGun, createdBlock: yas.olusturmaBlok !== null && yas.olusturmaBlok !== undefined ? String(yas.olusturmaBlok) : null } : { unknown: true, reason: yasModul.sonYasHatasi },
     ...(v4 && v4.length ? { v4Pools: v4 } : {}),
     checkedAt: lp.checkedAt,
-    method: "Buy → wallet transfer → sell simulated in an eth_call against the main pool: Uniswap V2 or V3, Aerodrome or PancakeSwap (no transaction is sent; V4 pools are not simulated); owner powers from function selectors in the bytecode (and proxy implementation); LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
+    method: "Buy → wallet transfer → sell simulated in an eth_call against the main pool: Uniswap V2 or V3, Aerodrome or PancakeSwap (no transaction is sent; V4 pools are not simulated); owner powers from function selectors in the bytecode (and behind proxies and copies); share of the owner and of the first holders; LP lock from on-chain LP balances of burn addresses and known lockers. Heuristics, not an audit.",
   };
 }
