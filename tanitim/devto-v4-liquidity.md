@@ -1,10 +1,12 @@
 ---
-title: "We followed 81 plain new Uniswap V4 pools on Base. 71 lost their opening liquidity."
+title: "We followed 260 plain new Uniswap V4 pools on Base. 202 lost their opening liquidity."
 tags: web3, ai, javascript, security
 published: https://dev.to/aslanklc04/we-followed-81-plain-new-uniswap-v4-pools-on-base-71-lost-their-opening-liquidity-33cb (31 Aralık 2026; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the paid service named at the end. This post was written with the help of AI. The numbers come from our own on-chain readings, the script is public, and the example code works without our service. Nothing here is advice to buy or sell.*
+
+**Correction, 31 December 2026.** The first version of this post had wrong times. Base makes a block every 0.2 seconds since November, and our script still counted 2 seconds. So "27 days" were 2.7 days and "25 minutes" were about 2.5 minutes. We fixed the script and measured again. All numbers below are from the new run.
 
 If your agent buys new tokens on Base, one question matters more than the chart: can somebody take the liquidity out after you buy?
 
@@ -12,30 +14,31 @@ On Uniswap V2 you could look at who holds the LP tokens. Most new pools on Base 
 
 ## What we measured
 
-We read every pool opened on Uniswap V4 on Base over 27 days, up to 31 December 2026: 44,781 pools with 523 different hooks.
+We read every pool opened on Uniswap V4 on Base over 7 days, 24 to 31 December 2026: 111,984 pools with 1,290 different hooks.
 
 A hook is a contract attached to a pool, and it is part of the pool's identity. A launchpad normally uses the same hook for all its pools, so the hook tells you who made the rules.
 
-For the most common hooks we took up to 81 pools each, at least five days old. We added up the liquidity put in during the first 30 minutes and checked if at least 80% of it was taken out later.
+For the most common hooks we took up to 81 pools each, and 260 plain pools, all at least two days old. We added up the liquidity put in during the first 30 minutes and checked if at least 80% of it was taken out later.
 
 ## What we found
 
 | Pool type | Pools followed | Opening liquidity withdrawn |
 |---|---|---|
-| 8 hooks, mostly launchpads | 36 to 81 each | 0 |
-| No hook (a plain pool) | 81 | 71 |
-| Hook `0x72a6…e8cc` | 81 | 81 |
+| 12 hooks, mostly launchpads | 41 to 81 each | 0 |
+| No hook (a plain pool) | 260 | 202 |
+| Hook `0xabe0…8088` | 81 | 81 |
+| Hook `0x72a6…e8cc` | 74 | 74 |
 | Hook `0x26c5…a8cc` | 64 | 64 |
-| Hook `0xc5ce…4088` | 80 | 22 |
-| Hook `0x0c6a…68cc` | 80 | 11 |
+| Hook `0xc5ce…4088` | 74 | 26 |
+| Hook `0x0c6a…68cc` | 81 | 20 |
 
-In the plain pools that lost their liquidity, half had lost it within about 25 minutes.
+In the plain pools that lost their liquidity, half had lost it within about 3 minutes, and 187 of the 202 within an hour.
 
 One hook alone, `0x0469…50c0`, made 83% of all the pools. In the 80 we followed, nobody took the opening liquidity out.
 
 ## Check a token yourself
 
-This prints the hook of every V4 pool opened with a token in the last five hours or so. It needs only `npm i viem`:
+This prints the hook of every V4 pool opened with a token in the last 30 minutes. It needs only `npm i viem`:
 
 ```js
 import { createPublicClient, http, parseAbiItem } from "viem";
@@ -51,7 +54,7 @@ const latest = await client.getBlockNumber();
 const range = {
   address: "0x498581ff718922c3f8e6a244956af099b2652b2b", // Uniswap V4 PoolManager on Base
   event,
-  fromBlock: latest - 9000n, // about 5 hours
+  fromBlock: latest - 9000n, // 30 minutes: Base makes 5 blocks a second
   toBlock: latest,
 };
 const pools = [
@@ -72,7 +75,8 @@ Save it as `check.mjs` and run `node check.mjs 0xYourToken`. For an older token,
 - A withdrawal is not proof of a scam. People also close test pools or move their money to another pool.
 - Zero withdrawals in 80 pools is a record, not a guarantee. We did not audit those contracts.
 - Safe liquidity does not make a token safe. It can still fall to zero because everybody sells, or have a tax or a blocked sell.
-- 81 plain pools is a small sample. The true share could reasonably be anywhere from about 79% to 93%.
+- 260 plain pools is still a sample of one week. The true share for that week is likely between about 72% and 82%.
+- We followed the pools for two to seven days. Some may lose their liquidity later.
 - One common hook is missing from the table: it adds and removes its liquidity all the time by design, so this method says nothing about it.
 
 ## A rule you can put in a bot
