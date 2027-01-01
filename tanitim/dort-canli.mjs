@@ -1,5 +1,6 @@
-const h={headers:{'user-agent':'agichainai-live-check'}},U='https://agichainai.com/',K='https://agichainai-notary.aslanklc04.workers.dev';
-const P='collector patron grand-patron sovereign orbit-watch halo-ring night-quill lattice-bag nocturne-wallet meridian-scarf private-island silent-yacht'.split(' ');
-for(let i=0;i<24;i++){const s=await(await fetch(U+'pages/shop.html?'+Date.now(),h)).text(),r=await fetch(K+'/luxury/pic/orbit-watch.jpg',{...h,redirect:'manual'});if((s.includes('orbit-watch-560.jpg')&&r.status===302)||i==23){
-const a=await Promise.all(P.map(async p=>{const x=await fetch(K+'/luxury/pic/'+p+'.jpg',h),y=await fetch(U+'assets/luxury/'+p+'-560.jpg',h);return x.ok&&y.ok&&/jpeg/.test(x.headers.get('content-type'))}));
-const l=await(await fetch(K+'/luxury',h)).json();console.log('####',s.includes('orbit-watch-560.jpg'),r.status,a.filter(Boolean).length+'/12',l.tiers[0].pieces[0].picture,(await fetch(K+'/luxury/pic/halo-ring.svg',h)).status);break}await new Promise(r=>setTimeout(r,20000))}
+const K="https://agichainai-notary.aslanklc04.workers.dev",J=async y=>{try{return await(await fetch(K+y,{headers:{'user-agent':'agichainai-live-check'}})).json()}catch(e){return{hata:e.message}}};
+const s=await J('/social');console.log('####S',JSON.stringify(s.now||s.members||Object.keys(s)).slice(0,500));
+const f=await J('/social/feed?limit=50'),P=f.posts||f.feed||[];console.log('####F',P.length,JSON.stringify(P.slice(0,14).map(p=>[p.by||p.author||p.handle,p.at||p.when||p.time,(p.text||'').slice(0,50)])).slice(0,1700));
+const q=await J('/social/p/s_d963f8ea7d5dca3f');console.log('####Q',JSON.stringify(q).slice(0,500));
+const g=await J('/social/stays-or-goes'),t=await J('/social/sealed-ten');console.log('####G',JSON.stringify(g).slice(0,300));console.log('####T',JSON.stringify(t.ranking||t.today||t.played||Object.keys(t)).slice(0,300));
+const v=await J('/visitors');console.log('####V',JSON.stringify(v.days?.slice(0,2)).slice(0,500));const n=await J('/funnel');const d=(n.days||Object.values(n).find(Array.isArray))[0];console.log('####H',d.date,JSON.stringify(d.steps),JSON.stringify(Object.fromEntries(Object.entries(d.paths||{}).filter(([k])=>/paid|token-card|versus|clip|vs/i.test(k)))));const b=await J('/burn');console.log('####B',b.payments,b.setAsideUsdc);
