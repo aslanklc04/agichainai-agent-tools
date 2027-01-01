@@ -1,4 +1,3 @@
 const K="https://agichainai-notary.aslanklc04.workers.dev",h={'user-agent':'agichainai-live-check','content-type':'application/json'};
 for(let i=0;i<20;i++){const j=await(await fetch(K+'/?format=json',{headers:{...h,accept:'application/json'}})).text();const v=(await(await fetch(K+'/openapi.json',{headers:h})).text()).match(/"version":"([\d.]+)"/)?.[1];if(v==='1.99.27'||i==19){console.log('#### surum',v);break}await new Promise(r=>setTimeout(r,15000))}
 for(const g of[{query:'x'},{query:'x',freshness:'day'},{query:'x',include_domains:['a.com']}]){const r=await fetch(K+'/route/web-search',{method:'POST',headers:h,body:JSON.stringify(g)});const p=JSON.parse(Buffer.from(r.headers.get('payment-required')||'e30=','base64').toString());console.log('####',r.status,JSON.stringify(g),p.accepts?.map(a=>a.amount).join())}
-await import('../scripts/satici-fiyat.mjs');
