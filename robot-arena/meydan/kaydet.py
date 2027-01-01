@@ -7,11 +7,11 @@ subprocess.run(['node','-e',f"require('{NM}/esbuild').buildSync({{entryPoints:['
 open(D+'/s.html','w').write('<body style="margin:0"><script src="s.js"></script>')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--allow-file-access-from-files']);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(180000);g.on('pageerror',lambda e:print('HATA',e))
-    g.goto(f'file://{D}/s.html?s={s}&w={w}&h={h}&sure={sure}&n={os.environ.get("N","20")}');g.wait_for_function('window.hazir')
+    g.goto(f'file://{D}/s.html?s={s}&w={w}&h={h}&sure={sure}&n={os.environ.get("N","20")}&v={os.environ.get("VIDEO","")}');g.wait_for_function('window.hazir')
     k=lambda t:base64.b64decode(g.evaluate('t=>kare(t)',t).split(',')[1])
     if m!='parca':
         for t in m.split(','): open(f'{o}-{t}.jpg','wb').write(k(float(t)))
     else:
-        i,n=int(sys.argv[7]),int(sys.argv[8]);os.makedirs(o,exist_ok=True);T=sure*FPS;t0=time.time();L=range(T*i//n,T*(i+1)//n)
+        i,n=int(sys.argv[7]),int(sys.argv[8]);os.makedirs(o,exist_ok=True);T=int(os.environ.get('UZ') or sure)*FPS;t0=time.time();L=range(T*i//n,T*(i+1)//n)
         for f in L: open(f'{o}/{f:04d}.jpg','wb').write(k(f/FPS))
         print(len(L),'kare',round(time.time()-t0),'sn')
