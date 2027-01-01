@@ -1,7 +1,7 @@
 ---
 title: "I looked at what AI agents really pay for, then built the cheapest thing on the list"
 tags: web3, ai, api, showdev
-durum: TASLAK, 1 Ocak 2027; kullanıcı onayı olmadan yayınlama
+published: https://dev.to/aslanklc04/i-looked-at-what-ai-agents-really-pay-for-then-built-the-cheapest-thing-on-the-list-3o1c (1 Ocak 2027; YAYINLANDI, tekrar yayınlama)
 ---
 
 *Disclosure: I run AGIChainAI, the paid service described here. It is new and has had no customers yet. Nothing here is advice to buy or sell.*
