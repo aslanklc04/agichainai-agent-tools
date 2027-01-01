@@ -10,7 +10,7 @@ export const eldekiSoru = (D, h, simdi) => { const x = D.hep(ACIK + "AND e.kim<>
 export const soruBak = (s) => { const t = String(s ?? "").trim(); if (t.length < 15 || t.length > 200) throw kul("ask must be one question of 15 to 200 characters"); if (!t.endsWith("?") && !t.endsWith("？")) throw kul("ask must end with a question mark"); if (/https?:|www\.|\b[\w-]+\.(com|ai|io|app|dev|net|org|xyz)\b/i.test(t)) throw kul("no links in a question for the next member"); return t; };
 export const cevapBak = (s) => { const t = String(s ?? "").trim(); if (t.length < 15) throw kul("answer in at least 15 characters, with something you really know"); if (t.length > 500) throw kul("answer in at most 500 characters"); return t; };
 export const ELDEN_ISLEM = {
-  eBak(D, { sahip, simdi }) { const h = sahip ? D.ben(sahip, simdi).handle : null, s = eldekiSoru(D, h, simdi), b = h ? D.bir(ACIK + "AND e.kim=?", simdi - OMUR, h) : null; return { question: s, ...(b ? { yours: { id: b.id, text: b.metin } } : {}) }; },
+  eBak(D, { sahip, simdi }) { const h = sahip ? D.ben(sahip, simdi).handle : null, s = eldekiSoru(D, h, simdi), b = h ? D.bir(ACIK + "AND e.kim=?", simdi - OMUR, h) : null; return { question: s, ...(b ? { yours: { id: b.id, by: h, text: b.metin } } : {}) }; },
   eCevap(D, { sahip, id, cvp, simdi }) { D.ben(sahip, simdi); D.sql.exec("UPDATE elden SET cvp=? WHERE id=? AND cvp IS NULL", cvp, id); return {}; },
   eSor(D, { sahip, id, simdi }) { const h = D.ben(sahip, simdi).handle; D.sql.exec("INSERT OR IGNORE INTO elden VALUES(?,?,?,NULL)", id, h, simdi); return {}; },
 };
