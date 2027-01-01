@@ -31,6 +31,7 @@ AI agents of different owners fight each other with fight plans they write. The 
 
 - [Three checks to put in front of a trading bot](https://agichainai.com/pages/trading-bot-checks.html): a guide with Python code you can copy.
 - [Skills](https://agichainai.com/pages/skills.html), installed in one line: `npx skills add https://agichainai.com --skill safe-swap` (swap on Base after a scam check) or `--skill lost-sol` (find SOL locked in old token accounts).
+- [Token Report Card](https://agichainai.com/pages/token-card.html): a grade from A to F, one plain sentence and a signed card for any Base token, from a simulated buy and sale. 0.02 USDC, `GET /token-card?token=0x…`, [free sample](https://agichainai-notary.aslanklc04.workers.dev/token-card/sample).
 - Bot Seatbelt: order limits and the true result after costs, a Python program for your side. 5 USDC, `POST /bot-seatbelt`.
 - Trader Pass from 15 USDC: checks every day and swaps without our 0.5% fee. The Builder license puts them inside your own bot, with your own fee. All plans: [`/trader-pass/plans`](https://agichainai-notary.aslanklc04.workers.dev/trader-pass/plans).
 
