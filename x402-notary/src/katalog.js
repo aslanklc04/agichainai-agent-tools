@@ -25,6 +25,7 @@ const U = {
   "/quick/token-check": ["safety", "Base token check, short", "The verdict and risk codes only.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/token-check/lite?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],
   "/sol/token-check": ["safety", "Solana token check", "Authorities, transfer traps, holders, liquidity and a live round-trip quote. Beta.", "?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "/sol/token-check/lite?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"],
   "/lp-lock": ["safety", "Liquidity lock", "How much of a token's liquidity is burned, locked or removable, and when locks end.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631"],
+  "/token-card": ["safety", "Token report card", "Is this Base token any good? Grade A to F, one sentence and a card to share.", "?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631", "/token-card/sample"],
   "/exit-check": ["safety", "Exit check", "For each token a wallet holds: can the full balance still be sold?", "?wallet=0xYourWallet", "/exit-check/lite?wallet=0xYourWallet"],
   "/exit-guard": ["safety", "Exit alerts, 30 days", "A webhook when a holding can no longer be sold cleanly.", { wallet: "0xYourWallet", webhook: "https://your-app/hook" }],
   "/lp-watch": ["safety", "Liquidity alerts, 30 days", "A webhook before a token's liquidity can be pulled.", { token: "0xToken", webhook: "https://your-app/hook" }],

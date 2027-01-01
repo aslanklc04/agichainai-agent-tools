@@ -2,7 +2,7 @@
 // Neden sabit ücret: para işlemden değil yazılımdan alınır. Bu dosya hiçbir şey içe aktarmaz (kalici.js paket döngüsü).
 const kul = (m, kod = "bad_input", durum = 400) => Object.assign(new Error(m), { kullanici: true, kod, durum }), GUN = 864e5, iso = (t) => new Date(t).toISOString();
 export const PAKET_GUN = 30, PAKET_CAGRI = 2000, PAKET_CUZDAN = 3, PAKET_USD = 15;
-export const PAKET_YOLLARI = ["/token-check", "/quick/token-check", "/sol/token-check", "/lp-lock", "/exit-check", "/tx-check", "/agent-check", "/sanctions/check", "/base/price", "/base/balance", "/base/gas", "/base/tx", "/base/call", "/evm/decode"];
+export const PAKET_YOLLARI = ["/token-check", "/token-card", "/quick/token-check", "/sol/token-check", "/lp-lock", "/exit-check", "/tx-check", "/agent-check", "/sanctions/check", "/base/price", "/base/balance", "/base/gas", "/base/tx", "/base/call", "/evm/decode"];
 // Uzun paketler (28 Aralık 2026, kurucu isteği: 100 / 250 / 500 / 1000 USDC). azami: aynı anda en çok kaç tane; verdiğimiz sınırları kaldırabilelim diye.
 export const PLAN = {
   // Giriş paketi (31 Aralık 2026, kurucu onayı). Bot Seatbelt içermez: o da 5 USDC.

@@ -6,6 +6,7 @@ export const ARAMA_AD = {
   "/quick/token-check": ["Quick honeypot check", "Honeypot check and rug check for a Base token."],
   "/sol/token-check": ["Solana token safety check", "Solana token safety check and rug check."],
   "/tx-check": ["Transaction simulation", "Transaction simulation before signing on Base."],
+  "/token-card": ["Token report card", "Token report card: is this Base token any good? A grade, one sentence and a card."],
   "/exit-check": ["Exit liquidity check", "Exit liquidity check: can a wallet still sell its tokens?"],
   "/exit-guard": ["Token exit monitoring", "Token exit monitoring for a Base wallet."],
   "/lp-watch": ["Liquidity lock monitoring", "Liquidity monitoring for a Base token."],

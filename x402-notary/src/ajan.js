@@ -54,6 +54,7 @@ const K = {
   "/sol/token-check": [[6, /\b(mint|freeze) authority\b/], [4, /\b(solana|spl|mint authority|freeze authority|pump\.?fun)\b.*\b(token|safe|rug|scam|check|risk|honeypot|mint)\b|\b(token|safe|rug|scam|check|risk)\b.*\b(solana|spl)\b/]],
   "/lp-lock": [[8, /\b(lp|liquidity)\b.*\b(lock\w*|burn\w*|unlock\w*|remov\w*)\b|\b(lock\w*|burn\w*)\b.*\b(lp|liquidity)\b/]],
   "/lp-watch": [[11, /\b(alert|notify|monitor|watch|webhook|warn)\b.*\b(lp|liquidity|rug)\b|\b(lp|liquidity)\b.*\b(alert|notify|monitor|watch|webhook)\b/]],
+  "/token-card": [[9, /\b(roast|grade|rate|verdict|report card|score card)\b.{0,25}\b(token|coin|ca|contract)\b|\bis (this|the|my) (token|coin) (any )?good\b|\b(token|coin)\b.{0,20}\b(verdict|grade|report card)\b/]],
   "/exit-check": [[8, /\b(can i|can (it|they|my)|still|able to)\b.*\b(sell|exit|sold)\b|\bexit (check|value|liquidity)\b|\b(sell|exit)\b.*\b(all|full|every|bag|holdings?|positions?)\b/]],
   "/exit-guard": [[12, /\b(alert|notify|monitor|watch|webhook|warn)\b.*\b(sell|exit|position|holdings?|wallet)\b/]],
   "/buy": [[7, /\b(buy|purchase|pay)\b.*\b(for me|on my behalf|from (another|a) (seller|api)|only if|deliver\w*|escrow)\b/]],
