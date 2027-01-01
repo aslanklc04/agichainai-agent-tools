@@ -1,0 +1,5 @@
+MCP {'satici': 137, 'ciro_ge86': 0, 'ciro_ge2000': 0, 'ilk5_ciro': [29.6, 15.6, 15.2, 15.0, 10.0], 'ilk5_odeyen': [81, 3, 14, 1, 1], 'ortanca': 0.05}
+guvenlik/scam {'satici': 609, 'ciro_ge86': 0, 'ciro_ge2000': 0, 'ilk5_ciro': [14.9, 5.0, 4.6, 4.5, 4.0], 'ilk5_odeyen': [1, 1, 2, 2, 1], 'ortanca': 0.05}
+x402 araclari {'satici': 101, 'ciro_ge86': 1, 'ciro_ge2000': 0, 'ilk5_ciro': [222.6, 14.9, 9.0, 5.0, 2.7], 'ilk5_odeyen': [2, 1, 1, 1, 2], 'ortanca': 0.021}
+gorsel/video {'satici': 235, 'ciro_ge86': 3, 'ciro_ge2000': 0, 'ilk5_ciro': [416.9, 125.9, 122.0, 37.0, 22.3], 'ilk5_odeyen': [269, 12, 20, 2, 2], 'ortanca': 0.06}
+kazima/okuma {'satici': 414, 'ciro_ge86': 4, 'ciro_ge2000': 1, 'ilk5_ciro': [3750.0, 210.0, 166.2, 136.7, 63.8], 'ilk5_odeyen': [37, 92, 163, 24, 21], 'ortanca': 0.03}
