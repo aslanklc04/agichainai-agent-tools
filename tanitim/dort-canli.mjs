@@ -1,2 +1,7 @@
-const K="https://agichainai-notary.aslanklc04.workers.dev",J=async y=>(await fetch(K+y,{headers:{'user-agent':'agichainai-live-check'}})).json();
-const n=await J('/funnel'),L=n.days||Object.values(n).find(Array.isArray);for(const d of L.slice(0,3))console.log('####P',d.date,JSON.stringify(Object.fromEntries(Object.entries(d.paths||{}).filter(([k])=>/ paid|payment|settle/i.test(k)))),JSON.stringify(d.steps));
+const B='https://base-rpc.publicnode.com',r=async(m,p)=>{for(let i=0;i<5;i++){try{const x=await(await fetch(B,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})})).json();if(x.result!==undefined)return x.result}catch{}await new Promise(r=>setTimeout(r,1500))}return null};
+const C='0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',T='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',P=a=>'0x'+a.slice(2).toLowerCase().padStart(64,'0');
+const W={kurucu:'0x0F3A5d0f1977c2b3863a6903eD18568C55700426',hizmet:'0x36FBcbB32E384F147919ffbAA918314D9b0C04B6'},A=Object.values(W).map(P),ad=t=>t===A[0]?'kurucu':t===A[1]?'hizmet':'dis';
+for(const[n,a]of Object.entries(W))console.log('####',n,'usdc',parseInt(await r('eth_call',[{to:C,data:'0x70a08231'+P(a).slice(2)},'latest']),16)/1e6,'eth',parseInt(await r('eth_getBalance',[a,'latest']),16)/1e18);
+const h=parseInt(await r('eth_blockNumber',[]),16);let bos=0;
+for(const yon of[[null,A],[A,null]])for(let i=0;i<78;i++){const e=h-i*10000,L=await r('eth_getLogs',[{address:C,fromBlock:'0x'+(e-9999).toString(16),toBlock:'0x'+e.toString(16),topics:[T,...yon]}]);if(!L){bos++;continue}for(const l of L)console.log('####',ad(l.topics[1]),'->',ad(l.topics[2]),parseInt(l.data,16)/1e6,'USDC',(((h-parseInt(l.blockNumber,16))*.2)/3600).toFixed(1),'saat once')}
+console.log('#### okunamayan',bos);
