@@ -10,25 +10,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 0, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 1, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 2, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 3, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 4, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 5, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 6, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 7, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 8, k: 10 }
-          - { s: meydan, w: 1600, h: 700, t: 10, n: 24, i: 9, k: 10 }
-          - { s: kontrol, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 3 }
-          - { s: kontrol, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 3 }
-          - { s: kontrol, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 3 }
-          - { s: is, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 3 }
-          - { s: is, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 3 }
-          - { s: is, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 3 }
-          - { s: selam, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 3 }
-          - { s: selam, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 3 }
-          - { s: selam, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 3 }
+          - { s: dukkan, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 4 }
+          - { s: dukkan, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 4 }
+          - { s: dukkan, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 4 }
+          - { s: dukkan, w: 1280, h: 560, t: 6, n: 20, i: 3, k: 4 }
+          - { s: borsa, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 4 }
+          - { s: borsa, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 4 }
+          - { s: borsa, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 4 }
+          - { s: borsa, w: 1280, h: 560, t: 6, n: 20, i: 3, k: 4 }
+          - { s: beceri, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 4 }
+          - { s: beceri, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 4 }
+          - { s: beceri, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 4 }
+          - { s: beceri, w: 1280, h: 560, t: 6, n: 20, i: 3, k: 4 }
+          - { s: duello, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 4 }
+          - { s: duello, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 4 }
+          - { s: duello, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 4 }
+          - { s: duello, w: 1280, h: 560, t: 6, n: 20, i: 3, k: 4 }
+          - { s: yol, w: 1280, h: 560, t: 6, n: 20, i: 0, k: 4 }
+          - { s: yol, w: 1280, h: 560, t: 6, n: 20, i: 1, k: 4 }
+          - { s: yol, w: 1280, h: 560, t: 6, n: 20, i: 2, k: 4 }
+          - { s: yol, w: 1280, h: 560, t: 6, n: 20, i: 3, k: 4 }
     steps:
       - uses: actions/checkout@v5
       - run: mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null && npm i three@0.170.0 esbuild@0.25.4 --silent && pip install playwright -q && python3 -m playwright install --with-deps --only-shell chromium >/dev/null
@@ -45,5 +46,5 @@ jobs:
         with: { path: f, merge-multiple: true }
       - run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
-          mkdir o; for s in meydan kontrol is selam; do ffmpeg -y -loglevel error -framerate 24 -i f/$s/%04d.jpg -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 16 -colorspace bt709 -color_primaries bt709 -color_trc bt709 o/$s.mp4; done; ls -la o
+          mkdir o; for s in $(ls f); do ffmpeg -y -loglevel error -framerate 24 -i f/$s/%04d.jpg -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 16 -colorspace bt709 -color_primaries bt709 -color_trc bt709 o/$s.mp4; done; ls -la o
           cd o && git init -q -b film && git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Site films" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git film
