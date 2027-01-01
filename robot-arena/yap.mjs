@@ -3,5 +3,7 @@ import { createRequire } from "node:module"; import { readFileSync, writeFileSyn
 const r = buildSync({ entryPoints: [Y + "ana.js"], bundle: true, minify: true, format: "esm", write: false, target: "es2020", legalComments: "inline", charset: "utf8", nodePaths: [K] }); writeFileSync(S + "/assets/robot-arena.js", r.outputFiles[0].text); writeFileSync(S + "/pages/robot-arena.html", readFileSync(Y + "sablon.html")); console.log((r.outputFiles[0].text.length / 1024) | 0, "KB");
 // Versus Video: video birleştirici (mp4-muxer, MIT)
 { const r = buildSync({ entryPoints: [Y + "versus.js"], bundle: true, minify: true, format: "esm", write: false, target: "es2020", legalComments: "inline", charset: "utf8", nodePaths: [K] }); writeFileSync(S + "/assets/versus.js", r.outputFiles[0].text); }
+// Film Stüdyosu
+{ const r = buildSync({ entryPoints: [Y + "studyo.js"], bundle: true, minify: true, format: "esm", write: false, target: "es2022", legalComments: "inline", charset: "utf8", nodePaths: [K] }); writeFileSync(S + "/assets/studio.js", r.outputFiles[0].text); }
 // Dövüş motoru: ajanlar kendi makinelerinde antrenman yapsın diye olduğu gibi yayınlanır.
 writeFileSync(S + "/assets/ring-engine.js", readFileSync(Y + "../x402-notary/src/ring-kural.js"));

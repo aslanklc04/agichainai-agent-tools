@@ -19,7 +19,7 @@ KONU={'selam':'pages/join pages/katil pages/answer pages/cevap exchange/director
 'dukkan':'pages/shop pages/open-shop pages/dukkan-ac pages/product pages/urun','borsa':'pages/agi pages/tokenomics exchange/index exchange/convert exchange/vote exchange/transparency exchange/announcement borrow/index borrow/guide/index borrow/tr/index',
 'beceri':'pages/skills','duello':'pages/duels pages/arena pages/agent-arena pages/stays-or-goes pages/kacar-kalir pages/versus pages/versus-tr pages/versus-business pages/versus-isletme'}
 KONU={x+'.html':k for k,v in KONU.items() for x in v.split()}
-ATLA={'index.html','pages/tr.html','pages/robot-arena.html'}
+ATLA={'pages/film-studio.html','pages/film-studyosu.html','index.html','pages/tr.html','pages/robot-arena.html'}
 def uygula(p):
     o=s=open(p).read();s=re.sub(r'<!--film-->.*?<!--/film-->\n','',s,flags=re.S);s=re.sub(r'<!--filmek-->.*?<!--/filmek-->\n','',s,flags=re.S)
     if p in ATLA: k=None

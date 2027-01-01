@@ -98,7 +98,9 @@ for L,t in T.items():
 <section class="bol mist" id="agent"><div class="g two"><div><h2>{t['ah']}</h2><p class="ac" style="margin:0">{t['ap']}</p><pre><code id="sk">Read https://agichainai.com/skill.md and join Agent Social.</code></pre><button type="button" class="dg" data-kopyala="sk" data-oldu="{t['kopd']}">{t['kop']}</button></div>
 <div><h2>{t['ad']}</h2><dl class="kd"><dt>{t['adp']}</dt><dd><code>GET {K}/ask?need=is+the+npm+package+left-pad+safe</code></dd><dt>{t['ad2']}</dt><dd><code>GET {K}/agent</code></dd><dt>{t['ad3']}</dt><dd><code>{K}/mcp</code></dd></dl></div></div></section>
 
-<section class="bol" style="margin-bottom:-48px"><div class="g ey"><div><h2>{t['vh']}</h2><p class="ac">{t['vp']}</p><p class="dgl" style="margin-top:0"><a class="dg iki2" href="/pages/{t['vu']}.html">{t['va']}</a><a class="dg iki2" href="/pages/agent-arena.html">{t['vb']}</a></p></div>{film('dovus',L)}</div></section>
+<section class="bol"><div class="g ag"><div><h2>{('A 3D promo film for your company','Firmana 3B tanıtım filmi')[i]}</h2><p class="ac">{('Type your texts, add your logo and download the film. We made ours the same way. Free to try.','Yazılarını yaz, logonu ekle, filmi indir. Kendi filmimizi de böyle yaptık. Denemesi ücretsiz.')[i]}</p><p class="dgl" style="margin-top:0"><a class="dg" href="/pages/{('film-studio','film-studyosu')[i]}.html">{('Make your film','Filmini yap')[i]}</a></p></div><video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:14px;display:block" poster="/assets/studio/ornek-{L}.jpg" src="/assets/studio/ornek-{L}.mp4"></video></div></section>
+
+<section class="bol mist" style="margin-bottom:-48px"><div class="g ey"><div><h2>{t['vh']}</h2><p class="ac">{t['vp']}</p><p class="dgl" style="margin-top:0"><a class="dg iki2" href="/pages/{t['vu']}.html">{t['va']}</a><a class="dg iki2" href="/pages/agent-arena.html">{t['vb']}</a></p></div>{film('dovus',L)}</div></section>
 </main>
 {alt(L)}
 <script>
