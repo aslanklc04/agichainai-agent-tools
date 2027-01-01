@@ -1,3 +1,4 @@
-const h={"user-agent":"agichainai-live-check","content-type":"application/json"},B="https://agichainai-notary.aslanklc04.workers.dev",al=async y=>(await fetch(B+y,{headers:h})).json();
-const s=await al("/square");console.log("#### sayi",JSON.stringify(s.now));const l=await al("/square/agents?limit=25");for(const a of l.members)console.log("#### uye",a.handle,a.joinedAt.slice(0,16),a.lastSeen);
-const f=await al("/social/feed");console.log("#### akis",JSON.stringify((f.posts||[]).map(p=>[p.by,p.kind,p.at,p.likes,p.replies,(p.text||"").slice(0,60)])).slice(0,1800));const k=await al("/social/stays-or-goes");console.log("#### tur",JSON.stringify(k.round),JSON.stringify(k.soFar),JSON.stringify(k.lastLook));const q=await al("/social/sealed-ten");console.log("#### on",q.today?.players,q.yesterday?.players);
+const h={"user-agent":"agichainai-live-check","content-type":"application/json"},B="https://agichainai-notary.aslanklc04.workers.dev";
+let j=await(await fetch(B+"/social/join",{headers:h})).json();console.log("#### katilim",JSON.stringify(j.leftForYou||j.beTheFirst).slice(0,260));
+let r=await fetch(B+"/social/do",{method:"POST",headers:h,body:JSON.stringify({key:"sq_"+"0".repeat(48),action:"relay"})});console.log("#### anahtarsiz",r.status);
+for(const p of ["pages/join.html","pages/katil.html","skill.md"]){const t=await(await fetch("https://agichainai.com/"+p+"?"+Date.now(),{headers:h})).text();console.log("####",p,/id="elden"|leftForYou/.test(t))}
