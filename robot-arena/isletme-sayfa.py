@@ -11,8 +11,8 @@ o='Good to know',ol=['We do not ask your customers for a name or an e-mail.','Th
 h='Ürünlerin müşteri için dövüşsün',l='Müşteri tarafını seçer, kısa bir 3B dövüş izler ve indirim kodunu alır. Kim kazanırsa kazansın kodu herkes alır.',
 b='Kendi ürünlerinle dene',n1='Birinci ürün',n2='İkinci ürün',x1='Latte',x2='Türk kahvesi',s='Soru',sv='Latte mi, Türk kahvesi mi?',m='Dövüşten sonraki mesaj',mv='Kasada bu ekranı göster.',k='İndirim kodu',kv='KAHVE10',g='Dövüşümü göster',fr='Örnek dövüş',
 w='Nerede kullanırsın?',wl=['<b>Dükkânında.</b> QR kodu bastır, masaya, kasaya ya da vitrine koy.','<b>Web sitende.</b> Tek satır kodu istediğin sayfaya yapıştır.','<b>Paylaşımlarında.</b> Aynı dövüşün videosunu yap, takipçine hangi tarafta olduğunu sor.'],
-p='Fiyatı',pf='30 gün 29 dolar',pl=['Kendi isim, renk, mesaj ve bağlantınla 10 dövüşe kadar','Her dövüş için QR kod','Adımız yazmayan videolar','Kendiliğinden yenilenmez. Süre bitince dövüşler durur.'],buy='İşletme paketini al',
-o='Bilmen gerekenler',ol=['Müşterinden isim ya da e-posta istemeyiz.','Kod herkes için aynıdır. Kullanım sınırını kendi kasanda ya da mağaza sisteminde belirle.','Şansa bağlı ödül ve çekiliş yoktur. Kimse oynamak için para ödemez.','Ödeme USDC, ETH ya da SOL iledir. Kartla ödeme henüz yok, gerekiyorsa bize yaz: <a href="mailto:hello@agichainai.com?subject=Versus%20Video%20isletme">hello@agichainai.com</a>.','Dövüşün altında küçük bir Versus Video bağlantısı kalır.'])}
+p='Fiyatı',pf='30 gün 29 dolar',pl=['Kendi isim, renk, mesaj ve bağlantınla 10 dövüşe kadar','Her dövüş için QR kod','Adımız yazmayan videolar','Kendiliğinden yenilenmez. Süre bitince dövüşler durur.'],buy='Kripto ile al',sh=' <a class="bt" style="margin-top:6px" href="https://www.shopier.com/agichainairapor/54913511" target="_blank" rel="noopener">Kartla al, 1.500 TL</a>',
+o='Bilmen gerekenler',ol=['Müşterinden isim ya da e-posta istemeyiz.','Kod herkes için aynıdır. Kullanım sınırını kendi kasanda ya da mağaza sisteminde belirle.','Şansa bağlı ödül ve çekiliş yoktur. Kimse oynamak için para ödemez.','Kartla ödersen etkinleştirme kodun en geç 24 saat içinde e-posta ile gelir, <a href="/pages/versus-tr.html#kodal">buraya</a> yazarsın. USDC, ETH ya da SOL ile ödersen paket hemen açılır.','Dövüşün altında küçük bir Versus Video bağlantısı kalır.'])}
 for L,t in T.items():
     li=lambda x:''.join(f'<li>{i}</li>' for i in x)
     alan=lambda i,e,v,n:f'<label>{e}<input id="{i}" maxlength="{n}" value="{v}" autocomplete="off"></label>'
@@ -47,7 +47,7 @@ for L,t in T.items():
 
 <h2>{t["w"]}</h2><ul class="r">{li(t["wl"])}</ul>
 <h2>{t["p"]}</h2><p class="fy">{t["pf"]}</p><ul class="r">{li(t["pl"])}</ul>
-<a class="bt" id="al" style="margin-top:6px" href="/pages/{t["v"]}.html#fiyat">{t["buy"]}</a>
+<a class="bt" id="al" style="margin-top:6px" href="/pages/{t["v"]}.html#fiyat">{t["buy"]}</a>{t.get("sh","")}
 <h2>{t["o"]}</h2><ul class="r">{li(t["ol"])}</ul>
 </main>
 {ft}
