@@ -1,8 +1,52 @@
 {
- "guncelleme": "2026-12-31T11:45:51.549Z",
+ "guncelleme": "2027-01-01T12:01:53.168Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2026-12-31",
+   "ad": "Liberty Swap",
+   "tutarUsd": 15579,
+   "zincir": [
+    "PulseChain"
+   ],
+   "sinif": "Protocol Logic",
+   "teknik": "Missing Slippage Check",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-30",
+   "ad": "FlashMall",
+   "tutarUsd": 143700,
+   "zincir": [
+    "BSC"
+   ],
+   "sinif": "Input Validation",
+   "teknik": "Missing Input Validation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-30",
+   "ad": "WhaleBit CES",
+   "tutarUsd": 133511,
+   "zincir": [
+    "Polygon"
+   ],
+   "sinif": "Oracle Manipulation",
+   "teknik": "Spot Price Manipulation",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-30",
+   "ad": "Minswap (Farming Wallet)",
+   "tutarUsd": 132377,
+   "zincir": [
+    "Cardano"
+   ],
+   "sinif": null,
+   "teknik": null,
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-30",
    "ad": "Pumper Launchpad",
@@ -1278,28 +1322,6 @@
    ],
    "sinif": "Bridge & Cross-Chain",
    "teknik": "Bridge Logic Flaw",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-17",
-   "ad": "Hegic",
-   "tutarUsd": 1000000,
-   "zincir": [
-    "Arbitrum"
-   ],
-   "sinif": "Oracle Manipulation",
-   "teknik": "Oracle Misconfiguration",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-17",
-   "ad": "B18 TimeBank",
-   "tutarUsd": 404540,
-   "zincir": [
-    "Base"
-   ],
-   "sinif": "Protocol Logic",
-   "teknik": "Unknown",
    "kaynak": ""
   }
  ]
