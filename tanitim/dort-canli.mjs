@@ -1,7 +1,8 @@
-const B='https://base-rpc.publicnode.com',r=async(m,p)=>{for(let i=0;i<5;i++){try{const x=await(await fetch(B,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})})).json();if(x.result!==undefined)return x.result}catch{}await new Promise(r=>setTimeout(r,1500))}return null};
-const C='0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',T='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',P=a=>'0x'+a.slice(2).toLowerCase().padStart(64,'0');
-const W={kurucu:'0x0F3A5d0f1977c2b3863a6903eD18568C55700426',hizmet:'0x36FBcbB32E384F147919ffbAA918314D9b0C04B6'},A=Object.values(W).map(P),ad=t=>t===A[0]?'kurucu':t===A[1]?'hizmet':'dis';
-for(const[n,a]of Object.entries(W))console.log('####',n,'usdc',parseInt(await r('eth_call',[{to:C,data:'0x70a08231'+P(a).slice(2)},'latest']),16)/1e6,'eth',parseInt(await r('eth_getBalance',[a,'latest']),16)/1e18);
-const h=parseInt(await r('eth_blockNumber',[]),16);let bos=0;
-for(const yon of[[null,A],[A,null]])for(let i=0;i<78;i++){const e=h-i*10000,L=await r('eth_getLogs',[{address:C,fromBlock:'0x'+(e-9999).toString(16),toBlock:'0x'+e.toString(16),topics:[T,...yon]}]);if(!L){bos++;continue}for(const l of L)console.log('####',ad(l.topics[1]),'->',ad(l.topics[2]),parseInt(l.data,16)/1e6,'USDC',(((h-parseInt(l.blockNumber,16))*.2)/3600).toFixed(1),'saat once')}
-console.log('#### okunamayan',bos);
+// Ucuz web araması satıcıları: Coinbase Bazaar, 0,002 USDC ve altı, Base. Ödemesiz.
+const C='https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources?type=http&limit=100',h={'user-agent':'agichainai-live-check'};
+const al=async o=>{for(let i=0;i<4;i++){try{const r=await fetch(C+'&offset='+o,{headers:h,signal:AbortSignal.timeout(20000)});if(r.ok)return await r.json()}catch{}await new Promise(r=>setTimeout(r,1500*(i+1)))}return null};
+const ilk=await al(0),top=ilk?.pagination?.total||0,S=[ilk];let sira=[];for(let o=100;o<top;o+=100)sira.push(o);console.log('#### toplam',top);
+let bos=0;await Promise.all(Array.from({length:6},async()=>{while(sira.length){const x=await al(sira.shift());x?S.push(x):bos++}}));
+const L=S.flatMap(x=>x?.items||x?.resources||[]);const V='0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',G=new Map();
+for(const x of L){const d=(x.resource+' '+(x.metadata?.description||x.description||x.accepts?.[0]?.description||''));if(!/web.?search|search.?web|serp\b|google.?search|search the (web|internet)|internet search|news.?search/i.test(d))continue;for(const a of x.accepts||[]){if(!/8453|^base$/.test(a.network)||String(a.asset).toLowerCase()!==V||a.scheme!=='exact')continue;const f=Number(a.amount??a.maxAmountRequired);if(f>2000||f<1)continue;const q=x.quality||x.metadata?.quality||{};G.set(x.resource,[f,q.l30DaysUniquePayers??'?',q.l30DaysTotalCalls??'?',x.resource,a.payTo,(x.metadata?.description||x.description||a.description||'').replace(/\s+/g,' ').slice(0,130)])}}
+const A=[...G.values()].sort((a,b)=>(Number(b[1])||0)-(Number(a[1])||0));console.log('#### okunan',L.length,'bos',bos,'aday',A.length);for(const a of A.slice(0,45))console.log('####',a.join(' | '));
