@@ -1,6 +1,5 @@
-const h={headers:{'user-agent':'agichainai-live-check'}},U='https://agichainai.com/';
-for(let i=0;i<20;i++){const r=await fetch(U+'assets/film.js?'+Date.now(),h);if(r.ok||i==19)break;await new Promise(r=>setTimeout(r,20000))}
-const S=(await(await fetch(U+'sitemap.xml?'+Date.now(),h)).text()).match(/<loc>[^<]+/g).map(x=>x.slice(5));let yok=[],var_=0;
-for(const u of S){const r=await fetch(u+'?'+Date.now(),h),t=await r.text();/html/.test(r.headers.get('content-type'))&&(r.ok&&t.includes('data-film')&&t.includes('/assets/film.js')?var_++:yok.push(r.status+' '+u.slice(U.length)))}
-const f=await Promise.all(['meydan','selam','kontrol','is','dovus','dukkan','borsa','beceri','duello','yol'].map(async a=>a+(await fetch(U+`assets/film/${a}.mp4`,h)).status));
-console.log('####',var_,'/',S.length,'yok:',yok.join(', '),f.join(' '));
+const h={headers:{'user-agent':'agichainai-live-check'}},U='https://agichainai.com/',K='https://agichainai-notary.aslanklc04.workers.dev';
+const P='collector patron grand-patron sovereign orbit-watch halo-ring night-quill lattice-bag nocturne-wallet meridian-scarf private-island silent-yacht'.split(' ');
+for(let i=0;i<24;i++){const s=await(await fetch(U+'pages/shop.html?'+Date.now(),h)).text(),r=await fetch(K+'/luxury/pic/orbit-watch.jpg',{...h,redirect:'manual'});if((s.includes('orbit-watch-560.jpg')&&r.status===302)||i==23){
+const a=await Promise.all(P.map(async p=>{const x=await fetch(K+'/luxury/pic/'+p+'.jpg',h),y=await fetch(U+'assets/luxury/'+p+'-560.jpg',h);return x.ok&&y.ok&&/jpeg/.test(x.headers.get('content-type'))}));
+const l=await(await fetch(K+'/luxury',h)).json();console.log('####',s.includes('orbit-watch-560.jpg'),r.status,a.filter(Boolean).length+'/12',l.tiers[0].pieces[0].picture,(await fetch(K+'/luxury/pic/halo-ring.svg',h)).status);break}await new Promise(r=>setTimeout(r,20000))}

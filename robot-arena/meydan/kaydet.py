@@ -3,7 +3,7 @@ import sys,base64,subprocess,os,time
 from playwright.sync_api import sync_playwright
 s,w,h,sure,o,m=sys.argv[1],*map(int,sys.argv[2:5]),sys.argv[5],sys.argv[6];FPS=24
 Y=os.path.dirname(os.path.abspath(__file__));NM=os.environ.get('ARENA_NM','/home/claude/arena3d/node_modules');D='/tmp/meydan';os.makedirs(D,exist_ok=True)
-subprocess.run(['node','-e',f"require('{NM}/esbuild').buildSync({{entryPoints:['{Y}/sahne.js'],bundle:true,format:'iife',outfile:'{D}/s.js',nodePaths:['{NM}']}})"],check=True)
+subprocess.run(['node','-e',f"require('{NM}/esbuild').buildSync({{entryPoints:['{Y}/{os.environ.get("SAHNE","sahne")}.js'],bundle:true,format:'iife',outfile:'{D}/s.js',nodePaths:['{NM}']}})"],check=True)
 open(D+'/s.html','w').write('<body style="margin:0"><script src="s.js"></script>')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--allow-file-access-from-files']);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(180000);g.on('pageerror',lambda e:print('HATA',e))
