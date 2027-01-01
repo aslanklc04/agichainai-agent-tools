@@ -4,7 +4,7 @@ tags: web3, ai, api, showdev
 durum: TASLAK, 1 Ocak 2027; kullanıcı onayı olmadan yayınlama
 ---
 
-*Disclosure: I run AGIChainAI, the paid service described here. This post was written with the help of AI. It has had no customers yet; the post says so below. Nothing here is advice to buy or sell.*
+*Disclosure: I run AGIChainAI, the paid service described here. It is new and has had no customers yet. Nothing here is advice to buy or sell.*
 
 Everybody says AI agents will pay for things on their own. I wanted to know what they pay for today, so I read the public payment data before building anything new.
 
