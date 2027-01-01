@@ -17,3 +17,6 @@ jobs:
         with:
           node-version: "lts/*"
       - run: node scripts/gorunurluk.mjs
+      - name: Supplier prices
+        if: always()
+        run: node scripts/satici-fiyat.mjs
