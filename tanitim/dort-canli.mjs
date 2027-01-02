@@ -1,4 +1,3 @@
-// Herkese açık günlük toplamları okur: ödeme, üye, ziyaret. Anahtar ve kişi bilgisi yok.
-const K="https://agichainai-notary.aslanklc04.workers.dev",J=async y=>(await fetch(K+y,{headers:{'user-agent':'agichainai-live-check'}})).json();
-const n=await J('/funnel'),L=n.days||Object.values(n).find(Array.isArray);for(const d of L.slice(0,3))console.log('####P',d.date,JSON.stringify(Object.fromEntries(Object.entries(d.paths||{}).filter(([k])=>/ paid|payment|settle/i.test(k)))),JSON.stringify(d.steps),JSON.stringify(d.clients||{}));
-console.log('####U',JSON.stringify((await J('/square')).now));
+// Yeni sürüm yayında mı ve ödeme istekleri normal dönüyor mu? (ödeme yapılmaz)
+const K="https://agichainai-notary.aslanklc04.workers.dev",h={headers:{'user-agent':'agichainai-live-check'}};
+for(let i=0;i<30;i++){const k=await(await fetch(K+'/.well-known/agent-card.json',h)).json();if(k.version==='1.99.29'||i==29){console.log('####',k.version);for(const y of ['/base/price?token=0x4200000000000000000000000000000000000006','/token-card?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631']){const s=Date.now(),r=await fetch(K+y,h);await r.text();console.log('####',y.split('?')[0],r.status,!!r.headers.get('payment-required'),Date.now()-s+'ms')}break}await new Promise(r=>setTimeout(r,15000))}
