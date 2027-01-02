@@ -4,7 +4,7 @@ import { TOOL_MANIFESTS } from "./manifests.js";
 import { base } from "viem/chains";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { createFacilitatorConfig } from "@coinbase/x402";
-import { uygulamaKur } from "./app.js";
+import { uygulamaKur } from "./app.js"; import { destekSakla } from "./odeme-liste.js";
 import { BASE_LP } from "./lplock.js";
 export { Ziyaret } from "./ziyaret.js";
 export { Kasa } from "./kasa.js";
@@ -47,9 +47,10 @@ function kur(env, url) {
     ]),
     privateKey: env.SERVICE_PRIVATE_KEY.startsWith("0x") ? env.SERVICE_PRIVATE_KEY : "0x" + env.SERVICE_PRIVATE_KEY,
     // Coinbase (CDP) anahtarları girilmişse Coinbase'in ödeme onayı kullanılır (Bazaar kataloğuna giriş bunu ister); yoksa PayAI.
+    // Kabul edilen ödemelerin listesi saklanır: onaylayıcı bir an cevap vermezse müşteri geri çevrilmez (src/odeme-liste.js).
     facilitator: env.CDP_API_KEY_ID && env.CDP_API_KEY_SECRET
-      ? new HTTPFacilitatorClient(createFacilitatorConfig(env.CDP_API_KEY_ID, env.CDP_API_KEY_SECRET))
-      : new HTTPFacilitatorClient({ url: env.FACILITATOR_URL || "https://facilitator.payai.network" }),
+      ? destekSakla(new HTTPFacilitatorClient(createFacilitatorConfig(env.CDP_API_KEY_ID, env.CDP_API_KEY_SECRET)), env.WATCH_KV, { ad: "cdp" })
+      : destekSakla(new HTTPFacilitatorClient({ url: env.FACILITATOR_URL || "https://facilitator.payai.network" }), env.WATCH_KV, { ad: "payai" }),
     facilitatorName: env.CDP_API_KEY_ID && env.CDP_API_KEY_SECRET ? "coinbase-cdp" : "payai",
     price: env.PRICE || "$0.02",
     adres: BASE,

@@ -1,0 +1,15 @@
+import assert from "node:assert";
+import { destekSakla, yeniBellek } from "../src/odeme-liste.js";
+const L = { kinds: [{ x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: {} };
+let t = 1e12, n = 0, bozuk = false, asili = false; const D = new Map(), kv = { get: async (k) => D.get(k) ?? null, put: async (k, v) => void D.set(k, v) };
+const yeni = (bellek) => destekSakla({ getSupported: async () => { n++; if (asili) return new Promise(() => {}); if (bozuk) throw new Error("down"); return L; }, verify: async () => "canli" }, kv, { bellek, simdi: () => t, bekle: 20 });
+let b = yeniBellek(), f = yeni(b);
+assert.deepEqual(await f.getSupported(), L); await yeni(b).getSupported(); assert.equal(n, 1, "10 dakika içinde yeniden sorulmaz");
+t += 700_000; await f.getSupported(); assert.equal(n, 2);
+bozuk = true; t += 700_000; assert.deepEqual(await f.getSupported(), L, "onaylayıcı düşünce eski liste");
+assert.deepEqual(await yeni(yeniBellek()).getSupported(), L, "yeni sunucu kopyası depodan okur");
+bozuk = false; asili = true; t += 700_000; assert.deepEqual(await f.getSupported(), L, "cevap gelmezse beklemez");
+asili = false; bozuk = true; t += 8 * 86_400_000; await assert.rejects(f.getSupported(), /down/, "7 günden eski liste kullanılmaz");
+D.clear(); await assert.rejects(yeni(yeniBellek()).getSupported(), /down/, "hiç liste yoksa dürüstçe hata");
+const bos = destekSakla({ getSupported: async () => ({ kinds: [] }) }, null, { bellek: yeniBellek() }); await assert.rejects(bos.getSupported(), /no payment kinds/);
+assert.equal(await f.verify(), "canli"); console.log("odeme-liste: tamam");
