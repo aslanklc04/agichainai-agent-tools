@@ -1,0 +1,28 @@
+
+## TÜM satıcılar (zincir üstü): 2311 satıcı; 14 günde ≥40 $: 25; ≥1 müşterisi olan: 740; ≥10 müşteri: 45; ortanca 14g gelir: 0 $; toplam 14g: 79369.08 $
+  67330.78 $  müşteri    3  geri gelen    3  TRUSTED   witan.markets  (Bazaar c30×fiyat: 2 $)
+   3547.69 $  müşteri  127  geri gelen    3  TRUSTED   api.bitrefill.com  (Bazaar c30×fiyat: 1 $)
+   3174.59 $  müşteri   15  geri gelen   11  TRUSTED   www.api-xpay.com  (Bazaar c30×fiyat: 15990 $)
+   1705.20 $  müşteri   27  geri gelen   25  OK        x402.dtelecom.org  (Bazaar c30×fiyat: 83120 $)
+    539.44 $  müşteri  156  geri gelen  124  TRUSTED   x402.clashofcoins.com  (Bazaar c30×fiyat: 13 $)
+    452.75 $  müşteri    9  geri gelen    2  TRUSTED   api.gondola-ai.com  (Bazaar c30×fiyat: 12 $)
+    347.47 $  müşteri    1  geri gelen    1  WEAK      agentapi.rozo.ai  (Bazaar c30×fiyat: 0 $)
+    248.51 $  müşteri   42  geri gelen   14  TRUSTED   laso.finance  (Bazaar c30×fiyat: 0 $)
+
+## Token karnesi / risk / scam: 214 satıcı; 14 günde ≥40 $: 2; ≥1 müşterisi olan: 106; ≥10 müşteri: 7; ortanca 14g gelir: 0.01 $; toplam 14g: 196.44 $
+     90.92 $  müşteri    6  geri gelen    2  WEAK      win.oneshotagent.com  (Bazaar c30×fiyat: 412 $)
+     44.34 $  müşteri  269  geri gelen   12  TRUSTED   api.129833.xyz  (Bazaar c30×fiyat: 1 $)
+     38.02 $  müşteri  129  geri gelen  121  TRUSTED   console.ax1.vc  (Bazaar c30×fiyat: 71412 $)
+      5.04 $  müşteri    7  geri gelen    1  OK        402.com.tr  (Bazaar c30×fiyat: 5 $)
+      3.28 $  müşteri    2  geri gelen    0  UNPROVEN  a2a.kaeloracle.xyz  (Bazaar c30×fiyat: 3 $)
+      2.24 $  müşteri    2  geri gelen    1  WEAK      marvelous-turbo-tabs.replit.app  (Bazaar c30×fiyat: 2 $)
+      1.27 $  müşteri    5  geri gelen    3  OK        1gateway.dev  (Bazaar c30×fiyat: 1 $)
+      0.97 $  müşteri    3  geri gelen    2  OK        spreaddesk.co  (Bazaar c30×fiyat: 0 $)
+
+Yöntem: Bazaar c30×fiyat toplamı 179220 $/30g; aynı satıcıların zincir üstü 14g toplamı 79369 $ (×30/14 ≈ 170077 $/30g).
+Nişte ilk satıcının gelir payı: %46; ilk satıcı dışındaki 213 satıcının toplamı 105.52 $/14g
+  Senaryo: ikinci satıcı lider müşterilerinin %5'ini alır → 0 müşteri, ≈9.7 $/ay
+  Senaryo: ikinci satıcı lider müşterilerinin %10'ini alır → 1 müşteri, ≈19.5 $/ay
+  Senaryo: ikinci satıcı lider müşterilerinin %20'ini alır → 1 müşteri, ≈39.0 $/ay
+
+Ek (aynı veri): Bazaar ilan sayıları ile zincir üstü ödemeler, 1.992 satıcı: ilanı zincirin 10 katından fazla gösteren 41, tersi 26; ilana göre ≥86 $/30g 21 satıcı, zincire göre 24, ikisinde de 11.
