@@ -1,8 +1,40 @@
 {
- "guncelleme": "2027-01-01T12:01:53.168Z",
+ "guncelleme": "2027-01-02T11:10:25.983Z",
  "scamsnifferAdresSayisi": 2530,
  "scamsnifferYeni": 0,
  "defillama": [
+  {
+   "tarih": "2027-01-01",
+   "ad": "Relay",
+   "tutarUsd": 10900000,
+   "zincir": [
+    "Ethereum",
+    "Base",
+    "Polygon",
+    "Arbitrum",
+    "Optimism",
+    "Unichain",
+    "BSC",
+    "Robinhood Chain",
+    "Ink",
+    "Avalanche",
+    "Monad"
+   ],
+   "sinif": "Bridge & Cross-Chain",
+   "teknik": "Bridge Logic Flaw",
+   "kaynak": ""
+  },
+  {
+   "tarih": "2026-12-31",
+   "ad": "ARESSHIELD",
+   "tutarUsd": 7447,
+   "zincir": [
+    "Ethereum"
+   ],
+   "sinif": "Access Control",
+   "teknik": "Delegatecall Hijack",
+   "kaynak": ""
+  },
   {
    "tarih": "2026-12-31",
    "ad": "Liberty Swap",
@@ -1269,59 +1301,6 @@
    ],
    "sinif": "Frontend & Infrastructure",
    "teknik": "Key Leaked via Infrastructure",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-18",
-   "ad": "RNT Lend",
-   "tutarUsd": 954703,
-   "zincir": [
-    "Polygon"
-   ],
-   "sinif": "Key Compromise",
-   "teknik": "Private Key Compromised",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-18",
-   "ad": "Peapods Finance",
-   "tutarUsd": null,
-   "zincir": null,
-   "sinif": "Key Compromise",
-   "teknik": "Deployer Key Compromised",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-18",
-   "ad": "LUKSO",
-   "tutarUsd": 496000,
-   "zincir": [
-    "LUKSO"
-   ],
-   "sinif": "Access Control",
-   "teknik": "Improper Access Control",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-18",
-   "ad": "K3 Capital",
-   "tutarUsd": 3428800,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Input Validation",
-   "teknik": "Missing Input Validation",
-   "kaynak": ""
-  },
-  {
-   "tarih": "2026-11-18",
-   "ad": "Gonka AI",
-   "tutarUsd": 1050000,
-   "zincir": [
-    "Ethereum"
-   ],
-   "sinif": "Bridge & Cross-Chain",
-   "teknik": "Bridge Logic Flaw",
    "kaynak": ""
   }
  ]
