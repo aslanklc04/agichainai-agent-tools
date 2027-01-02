@@ -12,6 +12,6 @@ We compared the 30-day figures in the Coinbase x402 discovery listings with what
 
 The listing is a snapshot from the facilitator, and the docs don't describe any ranking by quality. Before your agent pays, check what the seller actually earns from real customers.
 
-**Free check:** `GET https://agichainai-notary.aslanklc04.workers.dev/agent-check?url=<seller endpoint>` returns the seller's verdict (TRUSTED / OK / WEAK / UNPROVEN), paying customers in 14 days, returning customers and live measurements. The daily record covers every Base-USDC seller in the listings.
+**Check before paying:** `GET https://agichainai-notary.aslanklc04.workers.dev/agent-check/lite?url=<seller endpoint>` (free, daily limit per IP; the full `/agent-check` is a paid x402 call and says so) returns the seller's verdict (TRUSTED / OK / WEAK / UNPROVEN), paying customers in 14 days, returning customers and live measurements. The daily record covers every Base-USDC seller in the listings.
 
 Method and limits: on-chain window 14 days, listing window 30 days; listings change daily; payments to a shared address are counted for every host on it. Script and daily data are public in our repository.
