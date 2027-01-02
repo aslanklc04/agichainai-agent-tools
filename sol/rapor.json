@@ -1,5 +1,5 @@
 {
-  "guncellendi": "2027-01-01T12:57:57.392Z",
+  "guncellendi": "2027-01-02T11:38:00.664Z",
   "kural": "sol-1.20.0",
   "olcutler": "backtest/SOLANA-OLCUTLER.md",
   "kohortlar": {
@@ -46,40 +46,40 @@
       "olcutler": "yetersiz veri"
     },
     "2026-12-21": {
-      "n": 219,
-      "olculen": 212,
-      "belirsiz": 7,
+      "n": 251,
+      "olculen": 243,
+      "belirsiz": 8,
       "sayilar": {
-        "K1": 143,
-        "K2": 10,
-        "SAGLAM": 37,
+        "K1": 164,
+        "K2": 12,
+        "SAGLAM": 45,
         "BASARISIZ": 22
       },
       "yakalama": {
-        "oran": 0.6928104575163399,
+        "oran": 0.6988636363636364,
         "aralik": [
-          0.616,
-          0.76
+          0.627,
+          0.762
         ],
-        "k1": 0.7412587412587412
+        "k1": 0.75
       },
       "yanlisDanger": {
         "oran": 0,
         "aralik": [
           0,
-          0.094
+          0.079
         ]
       },
       "ayrim": {
         "danger": {
-          "n": 107,
-          "kotu": 106
+          "n": 124,
+          "kotu": 123
         },
         "safe": {
-          "n": 29,
-          "kotu": 8
+          "n": 32,
+          "kotu": 9
         },
-        "kat": 3.5911214953271027
+        "kat": 3.5268817204301075
       },
       "hepsiDangerTaban": {
         "yakalama": 1,
